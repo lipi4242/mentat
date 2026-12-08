@@ -49,6 +49,9 @@ eszköz ezeknél magától megáll (5-ös kilépés).
    mondd meg, hol a piszkozat (`.mentat/bug-reports/…/draft.md`) és a kiírt linket, hogy maga
    bemásolhassa. 6-os kilépés: ma már három jelentés ment ki; holnapra marad.
 
+Ha helyben már kijavítottad egy Mentat által szállított fájlban, és az upstream-hozzájárulás be van
+kapcsolva, a `contribute-fix` skill ezt a jelentést vagy magát a javítást ajánlja fel pull requestként.
+
 ## Korlátok
 
 A jóváhagyási kód a pontos szöveghez köti az igent; azt nem bizonyítja, ki mondta. Ez a 4. lépésben

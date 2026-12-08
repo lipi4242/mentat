@@ -81,7 +81,7 @@ export function createBridge(CFG, deps = {}) {
   const help = createHelp({ resolveRepo: () => paneRepo(CFG.session, { BRIDGE_HELP_REPO: CFG.helpRepo }),
     tg, bot: () => botIdentity, log });
   const handlers = createHandlers({
-    groupId: CFG.groupId, allowIds: CFG.allowIds, requireMention: CFG.requireMention,
+    groupId: CFG.groupId, allowIds: CFG.allowIds, guestGroups: CFG.guestGroups, requireMention: CFG.requireMention,
     maxFileBytes: CFG.maxFileBytes, bot: () => botIdentity, deliver: delivery.deliver,
     enqueueMedia: (item) => {
       mediaQueue.enqueue(item);
@@ -111,7 +111,7 @@ async function main() {
   // Egy tokenre EGY poller (H5) — MINDEN halozati hivas elott; foglalt: exit 75.
   holdTokenLockOrExit({ lockDir: CFG.lockDir, token: CFG.token, checkMs: CFG.lockCheckMs });
   const b = createBridge(CFG);
-  log(`starting. session=${CFG.session} group=${CFG.groupId} allow=${CFG.allowIds.join(",")} inbox=${CFG.inboxDir} ${b.webhook.summary} ${b.todo.summary}`);
+  log(`starting. session=${CFG.session} group=${CFG.groupId} allow=${CFG.allowIds.join(",")} guests=${[...CFG.guestGroups].map(([c, u]) => `${c}:${[...u].join("+")}`).join(",") || "-"} inbox=${CFG.inboxDir} ${b.webhook.summary} ${b.todo.summary}`);
   // A getMe valaszat VALIDALJUK: enelkul requireMention=true mellett a hid
   // MINDEN csoport-uzenetet nemán eldobna. Nincs degradalt mod — a systemd visszahoz.
   const me = await b.tg("getMe", {}).catch((e) => ({ body: { ok: false, error: e.message } }));

@@ -1,0 +1,309 @@
+<!-- Mentat plan-artifact template (skills/terv). No data in it: the agent publishes a copy (mentat_terv.py page) with capabilities db + user and fills it with ArtifactData batch writes. UI text follows meta.lang (hu|en). -->
+<title>Terv</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: egy keskeny oszlop, kevés keret; minden sor ugyanarra a rácsra fut: nyitó · szám · szöveg · státusz · menü. */
+:root{
+  --bg:#fafbfb; --fg:#1b242c; --muted:#6b7882; --faint:#a7b1b8; --line:#e4e8eb; --hover:#f0f3f4;
+  --accent:#0f6e78; --menu:#ffffff;
+  --s-none:#a7b1b8; --s-def:#3b7cc0; --s-rev:#c08410; --s-done:#2c8a55;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12181c; --fg:#e2e8ec; --muted:#93a1ab; --faint:#5d6b74; --line:#253038; --hover:#1a2329;
+  --accent:#55b6c0; --menu:#1a2329;
+  --s-none:#5d6b74; --s-def:#6ea6e3; --s-rev:#e0aa45; --s-done:#5cc28a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12181c; --fg:#e2e8ec; --muted:#93a1ab; --faint:#5d6b74; --line:#253038; --hover:#1a2329;
+  --accent:#55b6c0; --menu:#1a2329;
+  --s-none:#5d6b74; --s-def:#6ea6e3; --s-rev:#e0aa45; --s-done:#5cc28a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans)}
+.wrap{max-width:820px;margin:0 auto;padding-block:28px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font:500 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:600 26px/1.2 var(--sans);margin:6px 0 10px;text-wrap:balance;letter-spacing:-.01em}
+h2{font:600 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+section{margin-top:36px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.summary{margin:0 0 14px;max-width:66ch}
+.meta{display:grid;grid-template-columns:110px 1fr;gap:4px 16px;font-size:13.5px;color:var(--muted);margin:0}
+.meta dt{font:500 11px/1.9 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+.meta dd{margin:0;min-width:0;color:var(--fg)}
+.crumbs a,.crumbs span{white-space:nowrap}
+.crumbs .sep{color:var(--faint);margin:0 6px}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+.can-edit .ed{cursor:text}
+.can-edit .ed:hover{background:var(--hover);border-radius:3px}
+.progress{margin-top:22px}
+.ptext{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:13.5px;color:var(--muted)}
+.ptext b{color:var(--fg);font-weight:600}
+.bar{display:flex;height:4px;border-radius:2px;overflow:hidden;background:var(--line);margin-top:8px}
+.bar i{display:block;height:100%}
+.add{font:500 13px var(--sans);color:var(--muted);background:none;border:0;cursor:pointer;padding:2px 0}
+.add:hover{color:var(--accent)}
+.row{display:grid;grid-template-columns:18px 40px minmax(0,1fr) 128px 28px;gap:0 8px;align-items:start;padding:6px 0;border-radius:4px}
+.row:hover{background:var(--hover)}
+.row.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.row.drop-into{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.tog{border:0;background:none;color:var(--faint);cursor:pointer;font:12px/1.9 var(--mono);padding:0;width:18px;text-align:center}
+.tog:hover{color:var(--accent)}
+.num{font:500 12px/1.95 var(--mono);color:var(--faint);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:clip;white-space:nowrap}
+.txt{min-width:0;overflow-wrap:anywhere}
+.sub{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font:12px/1.5 var(--mono);color:var(--muted)}
+.sub a{color:var(--accent)}
+.children{margin-left:26px;border-left:1px solid var(--line);padding-left:0}
+select.st{appearance:none;-webkit-appearance:none;font:500 12.5px/1.9 var(--sans);border:0;background:transparent;cursor:pointer;padding:0 0 0 14px;width:100%;color:inherit;
+  background-image:radial-gradient(circle,currentColor 3.5px,transparent 4px);background-repeat:no-repeat;background-position:0 50%;background-size:9px 9px}
+select.st:disabled{cursor:default}
+.c-ac-none{color:var(--s-none)} .c-ac-defined{color:var(--s-def)} .c-ac-review{color:var(--s-rev)} .c-ac-done{color:var(--s-done)}
+.c-step-todo{color:var(--s-none)} .c-step-doing{color:var(--s-rev)} .c-step-done{color:var(--s-done)}
+.more{border:0;background:none;color:var(--faint);cursor:pointer;font:600 16px/1.3 var(--sans);width:28px;border-radius:4px;opacity:0}
+.row:hover .more,.more:focus-visible,.row:focus-within .more{opacity:1}
+@media (hover:none){.more{opacity:1}}
+.more:hover{color:var(--accent);background:var(--line)}
+.phase{margin-top:18px}
+.phase-head{display:grid;grid-template-columns:58px minmax(0,1fr) 28px;gap:0 8px;align-items:baseline;padding:4px 0}
+.phase-head .num{color:var(--muted)}
+.phase-head h3{font:600 15px/1.4 var(--sans);margin:0}
+.phase-head:hover .more{opacity:1}
+.steps .row{grid-template-columns:0 58px minmax(0,1fr) 128px 28px;gap:0 8px}
+.addrow{padding:4px 0 0 66px}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}
+.banner{margin-top:18px;padding:10px 14px;border-left:3px solid var(--s-rev);background:color-mix(in srgb,var(--s-rev) 9%,transparent);font-size:14px}
+.banner.ok{border-color:var(--s-done);background:color-mix(in srgb,var(--s-done) 9%,transparent)}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log li:last-child{border-bottom:0}
+.log time{font:12px/1.9 var(--mono);color:var(--faint)}
+textarea.inl,input.inl{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;width:100%;resize:none;display:block;line-height:1.55}
+.menu{position:absolute;z-index:30;min-width:200px;max-width:min(380px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:var(--menu);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:14px/1.4 var(--sans);padding:7px 10px;border-radius:5px;cursor:pointer}
+.menu button:hover,.menu button:focus-visible{background:var(--hover)}
+.menu button.danger{color:#c0392b}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:5px 8px}
+.menu .mrow{display:flex;justify-content:flex-end;gap:6px;padding:6px 4px 2px}
+.menu .mrow button{width:auto;border:1px solid var(--line)}
+.menu .mrow button.pri{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.foot{margin-top:40px;font-size:12px;color:var(--faint)}
+.hint{font-size:12.5px;color:var(--faint);margin:6px 0 2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ro .more,.ro .add,.ro .hint{display:none}
+@media (max-width:620px){
+  .row{grid-template-columns:18px 34px minmax(0,1fr) 28px}
+  .row .stc{grid-column:3;grid-row:2;margin-top:2px}
+  .steps .row{grid-template-columns:0 40px minmax(0,1fr) 28px}
+  .phase-head{grid-template-columns:40px minmax(0,1fr) 28px}
+  .addrow{padding-left:48px}
+  .meta{grid-template-columns:1fr}.meta dt{margin-top:6px}
+  .log li{grid-template-columns:1fr;gap:0}
+  .children{margin-left:12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap" id="app">
+  <header>
+    <div class="eyebrow" id="eyebrow">Terv</div>
+    <h1 id="title" class="ed" data-field="title">Terv betöltése…</h1>
+    <p class="summary ed" id="summary" data-field="summary" data-multi="1"></p>
+    <dl class="meta">
+      <dt data-t="where">Hely</dt><dd class="crumbs" id="crumbs"></dd>
+      <dt data-t="source">Forrás</dt><dd class="ed" id="source" data-field="source" data-multi="1"></dd>
+      <dt data-t="workplace">Munka</dt><dd class="ed" id="workplace" data-field="workplace" data-multi="1"></dd>
+      <dt data-t="children">Al-tervek</dt><dd id="children"></dd>
+    </dl>
+    <div class="progress">
+      <div class="ptext"><span id="prog"></span><span id="next"></span></div>
+      <div class="bar" id="bar" aria-hidden="true"></div>
+    </div>
+    <div id="banner" hidden></div>
+  </header>
+
+  <section aria-labelledby="ac-h">
+    <div class="sechead"><h2 id="ac-h" data-t="acs">Elfogadási kritériumok</h2><span><button class="add" id="expand-all" type="button">Mind kinyit</button> · <button class="add" id="add-ac" type="button" data-t="addAc">+ Kritérium</button></span></div>
+    <p class="hint" data-t="hint">Sort húzni egy másik sor felső felére: elé kerül; alsó felére: alá. A ⋯ menüben ugyanez gombokkal.</p>
+    <div id="ac-tree"><p class="empty">Betöltés…</p></div>
+  </section>
+
+  <section aria-labelledby="plan-h">
+    <div class="sechead"><h2 id="plan-h" data-t="plan">Terv</h2><button class="add" id="add-phase" type="button" data-t="addPhase">+ Fázis</button></div>
+    <div id="phases"><p class="empty">Betöltés…</p></div>
+  </section>
+
+  <section aria-labelledby="log-h">
+    <div class="sechead"><h2 id="log-h" data-t="log">Döntések</h2><button class="add" id="add-log" type="button" data-t="addLog">+ Döntés</button></div>
+    <ul class="log" id="log"></ul>
+  </section>
+  <p class="foot" id="conn">Kapcsolódás…</p>
+</div>
+
+<script>
+(function(){
+const AC_ST=["none","defined","review","done"], STEP_ST=["todo","doing","done"];
+/* values written before 0.8 (Hungarian): read as the English ones; every write uses the English */
+const LEGACY={acs:{nincs:"none",kesz:"defined",elkeszult:"done"},steps:{folyamatban:"doing"}};
+const norm=(c,d)=>LEGACY[c]&&LEGACY[c][d.status]?{...d,status:LEGACY[c][d.status]}:d;
+const S={meta:{},acs:[],phases:[],steps:[],log:[]};
+/* UI text: meta.lang (hu|en), hu by default */
+const L={
+"hu": {"where": "Hely", "source": "Forrás", "workplace": "Munka", "children": "Al-tervek", "acs": "Elfogadási kritériumok", "addAc": "+ Kritérium", "hint": "Sort húzni egy másik sor felső felére: elé kerül; alsó felére: alá. A ⋯ menüben ugyanez gombokkal.", "plan": "Terv", "addPhase": "+ Fázis", "log": "Döntések", "addLog": "+ Döntés", "expandAll": "Mind kinyit", "collapseAll": "Mind becsuk", "ac": {"none": "Definíció nincs kész", "defined": "Definíció kész", "review": "Review-ra vár", "done": "Elkészült"}, "step": {"todo": "Teendő", "doing": "Folyamatban", "done": "Kész"}, "mayClose": "Minden lépés kész és minden kritérium elkészült. A terv lezárható.", "mayStart": "Minden lépés kész: indulhat a review. Ami teljesült, „Elkészült”; ami nem, vissza „Definíció kész”-be, új lépéssel.", "saveFail": "Mentés nem sikerült: ", "err": "hiba", "collapse": "Becsuk", "expand": "Kinyit", "empty": "(üres)", "subN": " al-kritérium · ", "subDone": " elkészült", "addSub": "Al-kritérium hozzáadása", "newSub": "Új al-kritérium", "up": "Feljebb", "down": "Lejjebb", "in": "Beljebb (az előző alá)", "out": "Kijjebb (egy szinttel feljebb)", "del": "Törlés", "kidsFirst": "Előbb az al-kritériumokat helyezd át vagy töröld.", "sure": "Biztosan? Kattints újra", "actions": "Műveletek", "status": "Státusz", "noAc": "Még nincs kritérium. Kezdd a „+ Kritérium” gombbal.", "cancel": "Mégse", "save": "Mentés", "childTitle": "Al-terv címe", "childUrl": "https://claude.ai/… link", "detach": "Leválaszt", "httpsOnly": "A link csak https:// kezdetű lehet.", "noPhase": "Még nincs fázis. Kezdd a „+ Fázis” gombbal.", "unnamedPhase": "(névtelen fázis)", "newStep": "Új lépés", "phaseUp": "Fázis feljebb", "phaseDown": "Fázis lejjebb", "phaseDel": "Fázis törlése", "stepsFirst": "Előbb a fázis lépéseit töröld vagy helyezd át.", "assign": "Kritériumok…", "attach": "Al-terv…", "moveTo": "Áthelyezés: F", "stepDel": "Lépés törlése", "addStep": "+ Lépés", "noStep": "Ebben a fázisban még nincs lépés.", "unnamed": "Névtelen terv", "delegate": "delegálás", "focus": "fókusz", "started": "indult ", "noSummary": "Rövid leírás még nincs.", "thisPlan": "ez a terv", "progAc": " kritérium elkészült · ", "progSteps": " lépés kész · ", "progRev": " review-ra vár", "next": "Következő: ", "noLog": "Még nincs rögzített döntés.", "live": "Élő: minden változás azonnal mentődik, az ágens is látja.", "ro": "Csak olvasható nézet.", "noDb": "Az adatbázis nem érhető el ebben a nézetben: a terv bejelentkezve látszik.", "newAc": "Új kritérium", "newPhase": "Új fázis", "newLog": "Új döntés", "readFail": "Olvasási hiba: "},
+"en": {"where": "Place", "source": "Source", "workplace": "Work", "children": "Sub-plans", "acs": "Acceptance criteria", "addAc": "+ Criterion", "hint": "Drag a row onto the top half of another: it goes before it; onto the bottom half: under it. The ⋯ menu does the same with buttons.", "plan": "Plan", "addPhase": "+ Phase", "log": "Decisions", "addLog": "+ Decision", "expandAll": "Expand all", "collapseAll": "Collapse all", "ac": {"none": "Definition not ready", "defined": "Definition ready", "review": "Awaiting review", "done": "Done"}, "step": {"todo": "To do", "doing": "In progress", "done": "Done"}, "mayClose": "Every step and every criterion is done. The plan may close.", "mayStart": "Every step is done: the review may start. What is met becomes “Done”; what is not goes back to “Definition ready” with a new step.", "saveFail": "Could not save: ", "err": "error", "collapse": "Collapse", "expand": "Expand", "empty": "(empty)", "subN": " sub-criteria · ", "subDone": " done", "addSub": "Add a sub-criterion", "newSub": "New sub-criterion", "up": "Up", "down": "Down", "in": "In (under the previous one)", "out": "Out (one level up)", "del": "Delete", "kidsFirst": "Move or delete its sub-criteria first.", "sure": "Sure? Click again", "actions": "Actions", "status": "Status", "noAc": "No criterion yet. Start with “+ Criterion”.", "cancel": "Cancel", "save": "Save", "childTitle": "Sub-plan title", "childUrl": "https://claude.ai/… link", "detach": "Detach", "httpsOnly": "The link must start with https://.", "noPhase": "No phase yet. Start with “+ Phase”.", "unnamedPhase": "(unnamed phase)", "newStep": "New step", "phaseUp": "Phase up", "phaseDown": "Phase down", "phaseDel": "Delete phase", "stepsFirst": "Delete or move the phase's steps first.", "assign": "Criteria…", "attach": "Sub-plan…", "moveTo": "Move to: F", "stepDel": "Delete step", "addStep": "+ Step", "noStep": "No step in this phase yet.", "unnamed": "Untitled plan", "delegate": "delegate", "focus": "focus", "started": "started ", "noSummary": "No short description yet.", "thisPlan": "this plan", "progAc": " criteria done · ", "progSteps": " steps done · ", "progRev": " awaiting review", "next": "Next: ", "noLog": "No decision recorded yet.", "live": "Live: every change saves at once, and the agent sees it.", "ro": "Read-only view.", "noDb": "The database is not available in this view: the plan shows when signed in.", "newAc": "New criterion", "newPhase": "New phase", "newLog": "New decision", "readFail": "Read error: "}};
+const T=()=>L[S.meta.lang]||L.hu;
+let db=null,canWrite=false,drag=null,active=null,pending=false;
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const rid=()=>Math.random().toString(36).slice(2,10);
+const safeUrl=u=>typeof u==="string"&&/^https:\/\/[^\s]+$/.test(u)?u:null;
+const byOrder=(a,b)=>(a.order??0)-(b.order??0);
+const between=(lo,hi)=>lo==null&&hi==null?1:lo==null?hi-1:hi==null?lo+1:(lo+hi)/2;
+const lastOrder=l=>l.length?l[l.length-1].order:0;
+const KEY="terv-nyitva:"+location.pathname;
+let open=new Set();try{open=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(_){}
+const saveOpen=()=>{try{localStorage.setItem(KEY,JSON.stringify([...open]))}catch(_){}};
+
+/* írás */
+const fail=e=>flash(T().saveFail+(e&&(e.message||e.code)||T().err));
+function write(c,id,d){if(db&&canWrite)db.collection(c).doc(id).update(d).catch(fail)}
+function create(c,d){if(db&&canWrite)db.collection(c).doc(rid()).set(d).catch(fail)}
+function remove(c,id){if(db&&canWrite)db.collection(c).doc(id).delete().catch(fail)}
+
+/* kritériumfa */
+const kids=p=>S.acs.filter(a=>(a.parent||null)===(p||null)).sort(byOrder);
+function numbering(){const m={};(function w(p,pre){kids(p).forEach((a,i)=>{const n=pre?pre+"."+(i+1):String(i+1);m[a.id]=n;w(a.id,n)})})(null,"");return m}
+function isDesc(id,anc){let a=S.acs.find(x=>x.id===id);while(a&&a.parent){if(a.parent===anc)return true;a=S.acs.find(x=>x.id===a.parent)}return false}
+function descendants(id){const out=[];(function w(p){kids(p).forEach(k=>{out.push(k);w(k.id)})})(id);return out}
+function moveAc(a,dir){const sib=kids(a.parent),i=sib.findIndex(x=>x.id===a.id);
+  if(dir==="up"&&i>0)write("acs",a.id,{order:between(sib[i-2]?.order??null,sib[i-1].order)});
+  if(dir==="down"&&i<sib.length-1)write("acs",a.id,{order:between(sib[i+1].order,sib[i+2]?.order??null)});
+  if(dir==="in"&&i>0){const p=sib[i-1];write("acs",a.id,{parent:p.id,order:lastOrder(kids(p.id))+1});open.add(p.id);saveOpen()}
+  if(dir==="out"&&a.parent){const p=S.acs.find(x=>x.id===a.parent),ps=kids(p.parent),j=ps.findIndex(x=>x.id===p.id);write("acs",a.id,{parent:p.parent||null,order:between(p.order,ps[j+1]?.order??null)})}}
+function dropAc(src,t,mode){if(src===t.id||isDesc(t.id,src))return;
+  if(mode==="into"){write("acs",src,{parent:t.id,order:lastOrder(kids(t.id).filter(x=>x.id!==src))+1});open.add(t.id);saveOpen();return}
+  const sib=kids(t.parent).filter(x=>x.id!==src),i=sib.findIndex(x=>x.id===t.id);write("acs",src,{parent:t.parent||null,order:between(sib[i-1]?.order??null,t.order)})}
+
+/* szerkesztés: kívülre koppintás vagy Enter ment, Esc elvet */
+function edit(node,value,multi,save){if(!canWrite)return;commitActive();
+  const inp=el(multi?"textarea":"input","inl");inp.value=value||"";const rw=node.closest(".row");if(rw)rw.draggable=false;node.replaceWith(inp);
+  const fit=()=>{if(multi){inp.style.height="auto";inp.style.height=inp.scrollHeight+"px"}};fit();inp.addEventListener("input",fit);
+  inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(_){}
+  const fin=ok=>{if(active!==me)return;active=null;const v=inp.value.trim();if(ok&&v!==(value||"").trim())save(v);render(true)};
+  const me={el:inp,commit:()=>fin(true),cancel:()=>fin(false)};active=me;
+  inp.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();fin(false)}else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();fin(true)}});
+  inp.addEventListener("blur",()=>setTimeout(()=>{if(active===me)fin(true)},0))}
+function commitActive(){if(active)active.commit()}
+
+/* menü */
+function closeMenu(){const m=document.querySelector(".menu");if(m){m.remove();if(pending)render(true)}}
+function place(m,anchor){document.body.appendChild(m);const r=anchor.getBoundingClientRect();
+  m.style.top=(window.scrollY+r.bottom+4)+"px";m.style.left=Math.max(16,Math.min(window.scrollX+r.right-m.offsetWidth,window.scrollX+window.innerWidth-m.offsetWidth-16))+"px"}
+function menu(anchor,items){closeMenu();commitActive();const m=el("div","menu");m.setAttribute("role","menu");
+  items.forEach(it=>{if(it==="-"){m.appendChild(el("hr"));return}const b=el("button",it.danger?"danger":null,it.label);b.type="button";b.setAttribute("role","menuitem");
+    let armed=false;b.addEventListener("click",()=>{if(it.danger&&!armed){armed=true;b.textContent=T().sure;return}closeMenu();it.run()});m.appendChild(b)});
+  place(m,anchor);m.querySelector("button")?.focus()}
+function moreBtn(items){const b=el("button","more","⋯");b.type="button";b.title=T().actions;b.setAttribute("aria-label",T().actions);b.addEventListener("click",e=>{e.stopPropagation();menu(b,items())});return b}
+function statusSel(kind,cur,onchg){const list=kind==="ac"?AC_ST:STEP_ST,v=cur||list[0];const s=el("select","st c-"+kind+"-"+v);s.setAttribute("aria-label",T().status);
+  list.forEach(k=>{const o=el("option",null,T()[kind][k]);o.value=k;o.selected=k===v;s.appendChild(o)});s.disabled=!canWrite;s.addEventListener("change",()=>onchg(s.value));
+  const w=el("div","stc");w.appendChild(s);return w}
+
+function renderTree(nums){const box=$("ac-tree");box.replaceChildren();const wk=S.acs.filter(a=>kids(a.id).length);$("expand-all").textContent=wk.length&&wk.every(a=>open.has(a.id))?T().collapseAll:T().expandAll;
+  if(!S.acs.length){box.appendChild(el("p","empty",T().noAc));return}
+  (function build(p,into){kids(p).forEach(a=>{const ks=kids(a.id),isOpen=open.has(a.id);const row=el("div","row");row.dataset.id=a.id;row.draggable=canWrite;
+    const tog=el("button","tog",ks.length?(isOpen?"▾":"▸"):"");tog.type="button";if(ks.length){tog.setAttribute("aria-expanded",String(isOpen));tog.setAttribute("aria-label",isOpen?T().collapse:T().expand);
+      tog.addEventListener("click",()=>{isOpen?open.delete(a.id):open.add(a.id);saveOpen();render(true)})}else tog.tabIndex=-1;
+    const body=el("div","txt");const t=el("div","ed",a.text||T().empty);t.addEventListener("click",()=>edit(t,a.text,true,v=>write("acs",a.id,{text:v})));body.appendChild(t);
+    if(ks.length&&!isOpen){const d=descendants(a.id),done=d.filter(x=>x.status==="done").length;body.appendChild(el("div","sub",d.length+T().subN+done+T().subDone))}
+    row.append(tog,el("span","num",nums[a.id]),body,statusSel("ac",a.status,v=>write("acs",a.id,{status:v})),moreBtn(()=>[
+      {label:T().addSub,run:()=>{create("acs",{text:T().newSub,parent:a.id,order:lastOrder(ks)+1,status:"none"});open.add(a.id);saveOpen()}},"-",
+      {label:T().up,run:()=>moveAc(a,"up")},{label:T().down,run:()=>moveAc(a,"down")},{label:T().in,run:()=>moveAc(a,"in")},{label:T().out,run:()=>moveAc(a,"out")},"-",
+      {label:T().del,danger:true,run:()=>{if(ks.length){flash(T().kidsFirst);return}remove("acs",a.id)}}]));
+    row.addEventListener("dragstart",e=>{if(e.target!==row)return;drag=a.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",a.id)}catch(_){}});
+    row.addEventListener("dragend",()=>{drag=null;document.querySelectorAll(".drop-before,.drop-into").forEach(n=>n.classList.remove("drop-before","drop-into"))});
+    row.addEventListener("dragover",e=>{if(!drag)return;e.preventDefault();const r=row.getBoundingClientRect(),into=e.clientY>r.top+r.height/2;row.classList.toggle("drop-into",into);row.classList.toggle("drop-before",!into)});
+    row.addEventListener("dragleave",()=>row.classList.remove("drop-before","drop-into"));
+    row.addEventListener("drop",e=>{e.preventDefault();const into=row.classList.contains("drop-into");row.classList.remove("drop-before","drop-into");if(drag)dropAc(drag,a,into?"into":"before");drag=null});
+    into.appendChild(row);if(ks.length&&isOpen){const c=el("div","children");build(a.id,c);into.appendChild(c)}})})(null,box)}
+
+/* fázisok és lépések */
+function acPicker(anchor,s,nums){closeMenu();const m=el("div","menu");const sel=new Set(s.acs||[]);
+  Object.keys(nums).sort((x,y)=>nums[x].localeCompare(nums[y],undefined,{numeric:true})).forEach(id=>{const a=S.acs.find(x=>x.id===id);const l=el("label");const cb=el("input");cb.type="checkbox";cb.checked=sel.has(id);
+    cb.addEventListener("change",()=>cb.checked?sel.add(id):sel.delete(id));l.append(cb,el("span",null,nums[id]+"  "+(a.text||"")));m.appendChild(l)});
+  const r=el("div","mrow"),no=el("button",null,T().cancel),ok=el("button","pri",T().save);no.type=ok.type="button";no.onclick=closeMenu;ok.onclick=()=>{write("steps",s.id,{acs:[...sel]});closeMenu()};r.append(no,ok);m.appendChild(r);place(m,anchor)}
+function childForm(anchor,s){closeMenu();const m=el("div","menu");m.style.padding="10px";const t=el("input","inl");t.placeholder=T().childTitle;t.value=s.child?.title||"";
+  const u=el("input","inl");u.placeholder=T().childUrl;u.value=s.child?.url||"";u.style.marginTop="6px";
+  const r=el("div","mrow"),rm=el("button",null,T().detach),ok=el("button","pri",T().save);rm.type=ok.type="button";
+  rm.onclick=()=>{write("steps",s.id,{child:null});closeMenu()};ok.onclick=()=>{const url=safeUrl(u.value.trim());if(u.value.trim()&&!url){flash(T().httpsOnly);return}write("steps",s.id,{child:t.value.trim()?{title:t.value.trim(),url}:null});closeMenu()};
+  r.append(rm,ok);m.append(t,u,r);place(m,anchor);t.focus()}
+
+function renderPhases(nums){const box=$("phases");box.replaceChildren();const ph=[...S.phases].sort(byOrder);
+  if(!ph.length){box.appendChild(el("p","empty",T().noPhase));return}
+  ph.forEach((p,pi)=>{const sec=el("div","phase"),head=el("div","phase-head");const st=S.steps.filter(s=>s.phase===p.id).sort(byOrder);
+    const h=el("h3","ed",p.title||T().unnamedPhase);h.addEventListener("click",()=>edit(h,p.title,false,v=>write("phases",p.id,{title:v})));
+    head.append(el("span","num","F"+(pi+1)),h,moreBtn(()=>[{label:T().newStep,run:()=>create("steps",{phase:p.id,text:T().newStep,order:lastOrder(st)+1,status:"todo",acs:[],child:null})},"-",
+      {label:T().phaseUp,run:()=>{if(pi>0)write("phases",p.id,{order:between(ph[pi-2]?.order??null,ph[pi-1].order)})}},
+      {label:T().phaseDown,run:()=>{if(pi<ph.length-1)write("phases",p.id,{order:between(ph[pi+1].order,ph[pi+2]?.order??null)})}},"-",
+      {label:T().phaseDel,danger:true,run:()=>{if(st.length){flash(T().stepsFirst);return}remove("phases",p.id)}}]));
+    sec.appendChild(head);const list=el("div","steps");
+    st.forEach((s,si)=>{const row=el("div","row");const body=el("div","txt");const t=el("div","ed",s.text||T().empty);t.addEventListener("click",()=>edit(t,s.text,true,v=>write("steps",s.id,{text:v})));body.appendChild(t);
+      const sub=el("div","sub");const refs=(s.acs||[]).filter(id=>nums[id]).sort((x,y)=>nums[x].localeCompare(nums[y],undefined,{numeric:true}));
+      if(refs.length){const sp=el("span",null,"AC "+refs.map(id=>nums[id]).join(", "));sp.title=refs.map(id=>nums[id]+" "+(S.acs.find(x=>x.id===id)?.text||"")).join("\n");sub.appendChild(sp)}
+      if(s.child&&s.child.title){const url=safeUrl(s.child.url);const c=url?el("a",null,"↳ "+s.child.title):el("span",null,"↳ "+s.child.title);if(url){c.href=url;c.target="_blank";c.rel="noopener"}sub.appendChild(c)}
+      if(sub.children.length)body.appendChild(sub);
+      const other=ph.filter(x=>x.id!==p.id);
+      row.append(el("span"),el("span","num",(pi+1)+"."+(si+1)),body,statusSel("step",s.status,v=>write("steps",s.id,{status:v})),moreBtn(()=>[
+        {label:T().assign,run:()=>acPicker(row.querySelector(".more"),s,nums)},{label:T().attach,run:()=>childForm(row.querySelector(".more"),s)},"-",
+        {label:T().up,run:()=>{if(si>0)write("steps",s.id,{order:between(st[si-2]?.order??null,st[si-1].order)})}},
+        {label:T().down,run:()=>{if(si<st.length-1)write("steps",s.id,{order:between(st[si+1].order,st[si+2]?.order??null)})}},
+        ...other.map(o=>({label:T().moveTo+(ph.indexOf(o)+1)+" "+(o.title||""),run:()=>write("steps",s.id,{phase:o.id,order:lastOrder(S.steps.filter(x=>x.phase===o.id).sort(byOrder))+1})})),"-",
+        {label:T().stepDel,danger:true,run:()=>remove("steps",s.id)}]));
+      list.appendChild(row)});
+    sec.appendChild(list);
+    if(canWrite){const ar=el("div","addrow"),b=el("button","add",T().addStep);b.type="button";b.onclick=()=>create("steps",{phase:p.id,text:T().newStep,order:lastOrder(st)+1,status:"todo",acs:[],child:null});ar.appendChild(b);sec.appendChild(ar)}
+    else if(!st.length)sec.appendChild(el("p","empty",T().noStep));
+    box.appendChild(sec)})}
+
+/* fejléc, előrehaladás, napló */
+function link(title,url){const u=safeUrl(url);const n=u?el("a",null,title):el("span",null,title);if(u){n.href=u;n.target="_blank";n.rel="noopener"}return n}
+function renderHeader(){const m=S.meta,t=T();document.documentElement.lang=L[m.lang]?m.lang:"hu";
+  document.querySelectorAll("[data-t]").forEach(n=>{if(typeof t[n.dataset.t]==="string")n.textContent=t[n.dataset.t]});
+  $("title").textContent=m.title||T().unnamed;document.title=m.title||T().plan;
+  $("eyebrow").textContent=[T().plan,m.kind==="delegate"?T().delegate:T().focus,m.started?T().started+m.started:null].filter(Boolean).join(" · ");
+  $("summary").textContent=m.summary||T().noSummary;$("source").textContent=m.source||"—";$("workplace").textContent=m.workplace||"—";
+  const cr=$("crumbs");cr.replaceChildren();(m.path||[]).forEach(p=>{cr.append(link(p.title,p.url),el("span","sep","›"))});cr.appendChild(el("span",null,m.title||T().thisPlan));
+  const ch=$("children");ch.replaceChildren();const kp=S.steps.filter(s=>s.child&&s.child.title);if(!kp.length)ch.textContent="—";else kp.forEach((s,i)=>{if(i)ch.append(", ");ch.appendChild(link(s.child.title,s.child.url))})}
+function renderProgress(){const c={none:0,defined:0,review:0,done:0};S.acs.forEach(a=>{if(a.status in c)c[a.status]++;else c.none++});const total=S.acs.length,done=S.steps.filter(s=>s.status==="done").length;
+  const prog=$("prog");prog.replaceChildren();const b1=el("b",null,c.done+"/"+total);const b2=el("b",null,done+"/"+S.steps.length);prog.append(b1,T().progAc,b2,T().progSteps+c.review+T().progRev);
+  const bar=$("bar");bar.replaceChildren();[["done","--s-done"],["review","--s-rev"],["defined","--s-def"]].forEach(([k,v])=>{if(!total||!c[k])return;const i=el("i");i.style.width=(100*c[k]/total)+"%";i.style.background="var("+v+")";bar.appendChild(i)});
+  let nx=null;for(const p of [...S.phases].sort(byOrder)){const st=S.steps.filter(s=>s.phase===p.id&&s.status!=="done").sort(byOrder);if(st.length){nx=st.find(s=>s.status==="doing")||st[0];break}}
+  $("next").textContent=nx?T().next+nx.text:"";
+  const bn=$("banner"),allSteps=S.steps.length&&done===S.steps.length,allAc=total&&c.done===total;
+  /* mentat_terv_io.review: every step done -> may start; and every AC done too -> may close */
+  if(allSteps&&allAc){bn.hidden=false;bn.className="banner ok";bn.textContent=T().mayClose}
+  else if(allSteps){bn.hidden=false;bn.className="banner";bn.textContent=T().mayStart}else bn.hidden=true}
+function renderLog(){const ul=$("log");ul.replaceChildren();const l=[...S.log].sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));
+  if(!l.length){ul.appendChild(el("li","empty",T().noLog));return}
+  l.forEach(d=>{const li=el("li");const t=el("span","ed",d.text||"");t.addEventListener("click",()=>edit(t,d.text,true,v=>write("log",d.id,{text:v})));li.append(el("time",null,d.at||""),t);ul.appendChild(li)})}
+
+function render(force){if(active||(!force&&document.querySelector(".menu"))){pending=true;return}if(document.querySelector(".menu")&&force){pending=true;return}pending=false;
+  document.body.classList.toggle("can-edit",canWrite);$("app").classList.toggle("ro",!canWrite);const nums=numbering();renderHeader();renderTree(nums);renderPhases(nums);renderProgress();renderLog();if(!ft&&db)status()}  /* the footer follows meta.lang too */
+let ft=null;function flash(msg){const c=$("conn");c.textContent=msg;clearTimeout(ft);ft=setTimeout(()=>{ft=null;status()},5000)}
+function status(){$("conn").textContent=db?(canWrite?T().live:T().ro):T().noDb}
+
+document.querySelectorAll("header .ed").forEach(n=>n.addEventListener("click",()=>{const f=n.dataset.field;edit(n,S.meta[f],!!n.dataset.multi,v=>{if(db&&canWrite)db.doc("meta/plan").update({[f]:v}).catch(fail)})}));
+$("add-ac").onclick=()=>create("acs",{text:T().newAc,parent:null,order:lastOrder(kids(null))+1,status:"none"});
+$("expand-all").onclick=()=>{const withKids=S.acs.filter(a=>kids(a.id).length).map(a=>a.id);const all=withKids.every(id=>open.has(id));open=all?new Set():new Set(withKids);saveOpen();render(true)};
+$("add-phase").onclick=()=>create("phases",{title:T().newPhase,order:lastOrder([...S.phases].sort(byOrder))+1});
+$("add-log").onclick=()=>create("log",{at:new Date().toISOString().slice(0,10),text:T().newLog});
+document.addEventListener("pointerdown",e=>{if(active&&!active.el.contains(e.target))active.commit();if(!e.target.closest(".menu")&&!e.target.closest(".more"))closeMenu()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
+
+render(true);
+(async()=>{const tm=setTimeout(()=>{if(!db)status()},10000);db=window.claude?await window.claude.use("db"):null;clearTimeout(tm);if(!db){status();return}
+  const user=await window.claude.use("user");try{const w=user?await user.can("data.write"):null;canWrite=w!==false}catch(_){canWrite=true}status();
+  const err=e=>flash(T().readFail+(e&&(e.message||e.code)||""));
+  db.doc("meta/plan").onSnapshot(s=>{S.meta=s.exists?(s.data()||{}):{};render()},err);
+  ["acs","phases","steps","log"].forEach(c=>db.collection(c).onSnapshot(q=>{S[c]=q.docs.map(d=>norm(c,{id:d.id,...d.data()}));render()},err))})();
+})();
+</script>

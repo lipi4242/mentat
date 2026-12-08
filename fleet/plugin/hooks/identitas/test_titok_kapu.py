@@ -9,6 +9,7 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import tmpclean
 import unittest
 from unittest import mock
 
@@ -22,7 +23,7 @@ FAKE = "HAMIS-ERTEK-NEM-VALODI-0123456789"
 class Base(unittest.TestCase):
     def setUp(self):
         self.old = {k: os.environ.get(k) for k in ("HOME", "CLAUDE_CONFIG_DIR")}
-        self.home = os.path.realpath(tempfile.mkdtemp())
+        self.home = os.path.realpath(tmpclean.mkdtemp(self))
         self.addCleanup(shutil.rmtree, self.home, True)
         os.environ["HOME"] = self.home
         os.environ.pop("CLAUDE_CONFIG_DIR", None)

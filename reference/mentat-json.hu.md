@@ -60,6 +60,10 @@ agy gyökere jellemzően `agy`, a nyelv `hu`.
    telepített (különben hiba), egyébként a `roles.default`; munkamenetben a
    `/szerep` váltja. A jogosultságot a szerep-őr hook érvényesíti, nem ez a
    fájl (lásd `bekotes/BEKOTES.hu.md`).
+9. **Upstream-hozzájárulás.** `agent.upstream_contributions` (logikai, az agyé): ha hiányzik,
+   vagy nem `true`, kikapcsolt. Telepítéskor vagy frissítéskor egyszer állítódik be
+   (`upstream-contribution.hu.md`), csak a `mentat_contribute.py setting on|off` írja; bekapcsolva
+   az ágens FELAJÁNLHAT egy javítást (`skills/contribute-fix`), a FELHASZNÁLÓ igenje nélkül sosem küld.
 
 **Jelen van** egy elem, ha a `mentat.json` `components`-ében szerepel, ezen a
 gépen telepítve van (local `installed.<x>`; az adminnál `admin.url`), és a

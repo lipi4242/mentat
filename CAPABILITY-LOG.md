@@ -2,6 +2,19 @@
 
 Generated from `capability-log.json` - do not edit by hand.
 
+## 0.8.0 (not released yet)
+
+### Work and projects
+
+- A live plan page for a large, important task. The terv skill decides delegate or focus; for a focus task it keeps a plan artifact with acceptance criteria as a tree, phases and steps, a review and a decision log, mirrored to plan.json; what you change on the page, the agent sees. (New: `terv`)
+
+### Operation and flexibility
+
+- Optionally send a fix you made to Mentat back. Off unless you say yes; when the agent fixes a file Mentat shipped, it offers a bug report or a fix pull request from your GitHub account, scrubbed, after a plain yes each time, at most 2 a day. (Extended: `mentat.status`)
+- A server's secrets inventory cannot be guessed back, and no secret write follows a link. The inventory stores an HMAC-SHA256 with the box's salt (schema 2, old rows recomputed on save, an unsafe salt stops the scan); every secret, receipt, approval and token write goes folder by folder without following symlinks. (Improved: `fleet`)
+- A new release agent is asked how often to check its queue. new-agent asks for one of three tick-gate presets (regular, moderate, morning and evening); an empty check runs no model. (Improved: `fleet`)
+- A guest can talk to the agent in one named Telegram group. TELEGRAM_GUEST_GROUPS (bridge 2.4.0): a person not on the allowlist talks to the agent only in the group assigned to them, never by DM; their lines carry (guest); in that group every message reaches the agent without an @-mention. (Improved: `fleet`)
+
 ## 0.7.0 (not released yet)
 
 ### Memory and knowledge

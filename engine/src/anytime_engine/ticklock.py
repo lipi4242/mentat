@@ -13,7 +13,7 @@ import contextlib
 from pathlib import Path
 from typing import Iterator
 
-from . import config
+from . import config, filelock
 
 
 def path() -> Path:
@@ -23,17 +23,13 @@ def path() -> Path:
 @contextlib.contextmanager
 def held() -> Iterator[bool]:
     """Non-blocking: yields True with the lock held, False when another process has it."""
-    import fcntl   # here, not at the top: importing the engine must not need it
-
     p = path()
     p.parent.mkdir(parents=True, exist_ok=True)
     with open(p, "a") as f:
-        try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+        if not filelock.lock(f, wait=False):
             yield False
             return
         try:
             yield True
         finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
+            filelock.unlock(f)

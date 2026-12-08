@@ -8,6 +8,7 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import tmpclean
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -19,7 +20,7 @@ class FutasidejuUt(unittest.TestCase):
     def setUp(self):
         keys = ("HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "FLEET_AGENT", "FLEET_REGISTRY")
         self.old = {k: os.environ.get(k) for k in keys}
-        self.home = os.path.realpath(tempfile.mkdtemp())
+        self.home = os.path.realpath(tmpclean.mkdtemp(self))
         self.addCleanup(shutil.rmtree, self.home, True)
         os.environ["HOME"] = self.home
         for k in keys[1:]:

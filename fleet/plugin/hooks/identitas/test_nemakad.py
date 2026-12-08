@@ -10,6 +10,7 @@ import os
 import pathlib
 import sys
 import tempfile
+import tmpclean
 import time
 import unittest
 
@@ -22,7 +23,7 @@ import nemakad_allapot as allapot  # noqa: E402
 class Alap(unittest.TestCase):
     def setUp(self):
         self.old_env = dict(os.environ)
-        self.home = tempfile.mkdtemp()
+        self.home = tmpclean.mkdtemp(self)
         os.environ["HOME"] = self.home
         for k in allapot.ENV_JELEK:
             os.environ.pop(k, None)
@@ -62,7 +63,7 @@ class Mod(Alap):
         self.assertIsNone(self.call("ls"))
 
     def test_flotta_repo_cwd(self):
-        repo = tempfile.mkdtemp()
+        repo = tmpclean.mkdtemp(self)
         raw = json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": repo})
         self.assertIsNone(nemakad.hook(raw))
         os.makedirs(os.path.join(repo, ".claude"))

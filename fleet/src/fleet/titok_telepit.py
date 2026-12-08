@@ -27,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-from fleet import PLUGIN_DIR, REPO_ROOT, titok_hely as H
+from fleet import PLUGIN_DIR, REPO_ROOT, titok_hely as H, titok_iras as W
 
 RUNTIME = ("titok_kapu.py", "titok_minta.py", "titok_olvas.py", "titok_kod.py", "vedett.py", "vedett_ut.py",
            "agens_hatar.py", "agens_hatar_mod.py", "bash_szavak.py", "hatar_jel.py")
@@ -105,11 +105,11 @@ def _register(root: Path, home: Path, stamp: str) -> str | None:
     new = [e for e in old if not _ours(e)] + [entry(home)]
     if new == old:
         return None
-    if p.exists():
-        shutil.copy2(p, p.with_name(f"settings.json.bak-titok-{stamp}"))
-    hooks["PreToolUse"] = new
     mode = p.stat().st_mode & 0o777 if p.exists() else 0o600
-    H.write_atomic(p, json.dumps(data, indent=2, ensure_ascii=False) + "\n", mode)
+    if p.exists():
+        W.write_secret(home, p.with_name(f"settings.json.bak-titok-{stamp}"), p.read_bytes(), mode)
+    hooks["PreToolUse"] = new
+    W.write_secret(home, p, json.dumps(data, indent=2, ensure_ascii=False) + "\n", mode)
     return f"titok-kapu: {p}"
 
 

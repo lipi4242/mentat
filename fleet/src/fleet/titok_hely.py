@@ -1,10 +1,9 @@
-"""A titok-eszközök (`fleet secrets`) helyei és az atomikus 0600-írás.
+"""A titok-eszközök (`fleet secrets`) helyei. Írni a titok_iras dirfd-láncos függvényeivel kell.
 
     base()                 ~/.mentat/titkok/ (leltar.json, nyugtak.jsonl, nyugta-so, jovahagyas/<id>.json)
     receipt_salt()         a nyugta-lenyomat (HMAC) boxonkénti sója: első használatkor készül, 0600
     agent_roots(agent)     ahol egy ágens titkai laknak: repó, ~/.config/<a>/, ~/.claude-<a>/, <repó>/.mentat/
     unit_env_files(agent)  a systemd --user unitok `EnvironmentFile=` sorai, amik az ágenshez tartoznak
-    write_atomic(p, data)  0600, ideiglenes fájl + os.replace; symlinkre soha nem ír
 
 A ~/.mentat/ a kapu védett útja (security/eszkozok/identitas/vedett_ut.py): az ágens Write/Edit
 eszköze nem írhatja, csak ez a kód.
@@ -14,7 +13,6 @@ import os
 import re
 import secrets
 import stat
-import tempfile
 from pathlib import Path
 
 from fleet import RegistryNotConfigured
@@ -36,8 +34,11 @@ def receipt_salt_path(home: Path | None = None) -> Path:
     return base(home) / "nyugta-so"
 
 
-def _read_salt(p: Path) -> bytes:
-    fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))  # symlink: ELOOP
+def _read_salt(home: Path, p: Path) -> bytes:
+    """A dirfd-láncon olvas (titok_iras._parent): symlinkre cserélt szülőmappán át idegen sót nem fogad el."""
+    from fleet import titok_iras as W  # körkörös import: a titok_iras ezt a modult importálja
+    with W._parent(home, p) as (dfd, name):
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0), dir_fd=dfd)  # symlink: ELOOP
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_mode & 0o077 or st.st_uid != os.getuid():
@@ -51,53 +52,22 @@ def _read_salt(p: Path) -> bytes:
 
 
 def receipt_salt(home: Path | None = None) -> bytes:
-    """A só: ha nincs, 32 véletlen bájt kerül egy ideiglenes 0600-as fájlba, és os.link teszi
-    a helyére (két párhuzamos első használatból egy nyer, félkész sót senki nem olvas).
-    Hibás vagy idegen só: OSError, csendes újragenerálás nincs (az a régi nyugtákat elárvítaná)."""
+    """A só: ha nincs, 32 véletlen bájt kerül a helyére egyben (titok_iras.create_new: dirfd-lánc,
+    ideiglenes 0600-as fájl + link; két párhuzamos első használatból egy nyer, félkész sót senki nem olvas).
+    Hibás vagy idegen só, vagy symlinkre cserélt mappa az úton: OSError, csendes újragenerálás nincs
+    (az a régi nyugtákat elárvítaná)."""
+    from fleet import titok_iras as W
+    home = Path(home or Path.home())
     p = receipt_salt_path(home)
-    if os.path.lexists(p):
-        return _read_salt(p)
-    p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".nyugta-so.")
     try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(secrets.token_bytes(32))
-        os.chmod(tmp, 0o600)
-        try:
-            os.link(tmp, p)
-        except FileExistsError:
-            pass
-    finally:
-        Path(tmp).unlink(missing_ok=True)
-    return _read_salt(p)
+        return _read_salt(home, p)
+    except FileNotFoundError:
+        W.create_new(home, p, secrets.token_bytes(32))
+        return _read_salt(home, p)
 
 
 def approvals_dir(home: Path | None = None) -> Path:
     return base(home) / "jovahagyas"
-
-
-def write_atomic(path: Path, data: bytes | str, mode: int = 0o600) -> Path:
-    path = Path(path)
-    if path.is_symlink():
-        raise OSError(f"symlinkre nem írok: {path}")
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data.encode() if isinstance(data, str) else data)
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
-    return path
-
-
-def append_line(path: Path, line: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    with os.fdopen(fd, "a") as f:
-        f.write(line.rstrip("\n") + "\n")
 
 
 def agent_repo(agent: str, home: Path | None = None) -> Path | None:

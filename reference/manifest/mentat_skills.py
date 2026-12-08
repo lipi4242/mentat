@@ -19,7 +19,7 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 HERE = pathlib.Path(__file__).resolve().parent
-SKILLS = ("develop", "subagent", "status", "backlog", "model", "bug-report")
+SKILLS = ("develop", "subagent", "status", "backlog", "model", "bug-report", "terv")
 STATE = pathlib.Path(".mentat") / "state" / "skills.json"
 KEPT = ("a .claude/skills/%s/SKILL.md kézzel módosult, nem írtam felül; az új változat: %s "
         "(eltérés: diff -u .claude/skills/%s/SKILL.md %s)")

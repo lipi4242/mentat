@@ -69,5 +69,13 @@
    "requires": ["engine.todo"], "probe": {"module": "anytime_todo"}, "entry": "follow the backlog skill (python3 -m anytime_todo.cli me | ball | changes | task | case | item)",
    "enable_steps": ["the Admin with its todo plugin (admin/README.md, Connect your agent)", "the engine's todo pack (engine.todo)", "fetch the skill"],
    "limits": ["no estimates, cycles, roadmap or reminders", "a recurring obligation is a repeating todo, not a case"],
-   "extends": "anytime_todo", "docs": {"hu": "skills/backlog/SKILL.hu.md", "en": "skills/backlog/SKILL.en.md"}}
+   "extends": "anytime_todo", "docs": {"hu": "skills/backlog/SKILL.hu.md", "en": "skills/backlog/SKILL.en.md"}},
+  {"id": "terv", "category": "helpers", "provenance": "suite", "lifecycle": "active", "scope": "public", "audience": "user", "group": "munka",
+   "user_summary": {"hu": "Nagy, fontos feladatnál élő terv-oldalt vezet: elfogadási kritériumok fában, fázisok és lépések, review, döntésnapló; amit az oldalon átírsz, azt az ágens is látja", "en": "Keeps a live plan page for a large, important task: acceptance criteria as a tree, phases and steps, a review, a decision log; what you change on the page, the agent sees"},
+   "summary": {"hu": "Delegálás vagy fókusz; fókusznál terv-artifact (db + user) a sablonból, láncolható al-tervekkel, plan.json fájl-tükörrel és review-szabállyal", "en": "Delegate or focus; for a focus task a plan artifact (db + user) from the template, chainable sub-plans, a plan.json file mirror and the review rule"},
+   "intents": {"hu": ["tervezd meg", "fókusz-feladat", "terv-artifact", "terv-oldal", "al-terv", "delegálás vagy fókusz"], "en": ["plan this", "focus task", "plan artifact", "plan page", "sub-plan", "delegate or focus"]},
+   "requires": [], "probe": {"bin": "mentat_terv.py"}, "entry": "follow the terv skill (python3 .mentat/bin/mentat_terv.py new | check | import | batch | md | review | child | page)",
+   "enable_steps": ["installation step 1 fetches it: {BASE}reference/initialization.md"],
+   "limits": ["the live page needs the Artifact tools (claude.ai); without them plan.json in the repo is the plan", "one focus at a time"],
+   "extends": "mentat_terv_schema.py (fields, statuses) and terv.html (the page)", "docs": {"hu": "skills/terv/SKILL.hu.md", "en": "skills/terv/SKILL.en.md"}}
 ]

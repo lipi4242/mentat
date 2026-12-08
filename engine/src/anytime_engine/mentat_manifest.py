@@ -5,7 +5,7 @@ fixtures live in the brain (reference/manifest/); replace this file with that on
 it is released (same function names on purpose).
 
 Implements the parts the engine needs:
-  rule 2  one writer at a time: exclusive fcntl.flock on .mentat/lock around
+  rule 2  one writer at a time: exclusive file lock (filelock) on .mentat/lock around
           read -> merge own key (unknown fields of the section kept) -> tmp+rename
   rule 3  committed paths are repo-relative (no absolute, no `..`)
   rule 6  schema newer than known -> SchemaTooNew: read for diagnostics only,
@@ -14,12 +14,13 @@ Implements the parts the engine needs:
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
+
+from . import filelock
 
 SCHEMA = 1
 LOCAL_SECTIONS = {"installed", "fleet", "admin"}   # these live in .mentat/local.json
@@ -85,11 +86,11 @@ def _locked(root: Path) -> Iterator[None]:
     lock = Path(root) / ".mentat" / "lock"
     lock.parent.mkdir(parents=True, exist_ok=True)
     with open(lock, "a") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
+        filelock.lock(fh)
         try:
             yield
         finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
+            filelock.unlock(fh)
 
 
 def update(elem: str, section: str, data: Any, root: Path) -> dict[str, Any]:

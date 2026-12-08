@@ -18,7 +18,6 @@ sorrend (sablon / kód) nem törhet el semmit.
 from __future__ import annotations
 import os
 import subprocess
-import tempfile
 import time
 from pathlib import Path
 
@@ -122,15 +121,14 @@ def manager_token(run=run_cmd) -> str | None:
 
 def store_token(entry: dict, token: str, home: Path, unit_text: str | None = None) -> Path:
     """Upsert a `CLAUDE_CODE_OAUTH_TOKEN=` sorra, a többi sor marad; 0600."""
+    from fleet import titok_iras as W  # dirfd-lánc: a szülőmappa symlinkre cserélése nem viszi ki a tokent
     p = token_file(entry, home, unit_text)
-    p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    keep = [ln for ln in (p.read_text().splitlines() if p.exists() else [])
-            if not ln.strip().removeprefix("export ").lstrip().startswith(TOKEN_VAR + "=")]
-    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=f".{p.name}.")
-    with os.fdopen(fd, "w") as f:
-        f.write("\n".join(keep + [f"{TOKEN_VAR}={token.strip()}"]) + "\n")
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, p)
+
+    def upsert(old: str | None) -> str:
+        keep = [ln for ln in (old or "").splitlines()
+                if not ln.strip().removeprefix("export ").lstrip().startswith(TOKEN_VAR + "=")]
+        return "\n".join(keep + [f"{TOKEN_VAR}={token.strip()}"]) + "\n"
+    W.write_secret(home, p, upsert)
     return p
 
 

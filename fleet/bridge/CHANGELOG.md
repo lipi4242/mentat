@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0 — 2026-12-08 — vendég-csoportok
+
+- **`TELEGRAM_GUEST_GROUPS`: egy nem allowlistes ember egy megnevezett csoportban beszélhet az
+  ágenssel.** `<csoport-chat-id>:<user-id>` párok. A vendég csak a saját csoportjában jut a
+  pane-be (a sorban `Név (guest)`), DM-ben, a saját csoportban és idegen csoportban nem; a
+  chat-típus is számít (csak `group`/`supergroup`), így egy azonos id-jű nem-csoport chat sem
+  nyit kaput. Az allowlistes userek a vendég-csoportban is beszélhetnek. A vendég-csoportra a
+  mention-kapu nem vonatkozik: minden üzenet bemegy, az ágens dönti el, neki szól-e. Hibás
+  bejegyzés fatális. Az FL-01 elve marad: a küldő személye dönt, nem a chat-id egyedül.
+
 ## 2.3.0 — 2026-11-21 — /help és engedélykérő ablak Telegramon
 
 - **`/help` és „súgó” a híd válaszaként.** A `/help`, a `/help@bot`, a „súgó”/„sugo” (egy előtte

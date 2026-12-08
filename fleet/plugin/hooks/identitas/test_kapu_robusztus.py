@@ -20,6 +20,7 @@ import random
 import re
 import sys
 import tempfile
+import tmpclean
 import unittest
 from unittest import mock
 
@@ -101,7 +102,7 @@ class NemOmlikOssze(unittest.TestCase):
 
 class HaMegisOsszeomlik(unittest.TestCase):
     def setUp(self):
-        self.log = os.path.join(tempfile.mkdtemp(), "hibak.jsonl")
+        self.log = os.path.join(tmpclean.mkdtemp(self), "hibak.jsonl")
         self.p = mock.patch.object(tarolo, "ERRLOG", self.log)
         self.p.start()
         self.addCleanup(self.p.stop)

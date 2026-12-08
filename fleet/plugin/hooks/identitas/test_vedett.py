@@ -10,6 +10,7 @@ import os
 import pathlib
 import sys
 import tempfile
+import tmpclean
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -19,7 +20,7 @@ import vedett  # noqa: E402
 class Base(unittest.TestCase):
     def setUp(self):
         self.old = {k: os.environ.get(k) for k in ("HOME", "CLAUDE_CONFIG_DIR")}
-        self.home = os.path.realpath(tempfile.mkdtemp())
+        self.home = os.path.realpath(tmpclean.mkdtemp(self))
         os.environ["HOME"] = self.home
         os.environ.pop("CLAUDE_CONFIG_DIR", None)
         self.repo = os.path.join(self.home, "code", "repo")
@@ -87,7 +88,7 @@ class Tilt(Base):
     def test_felhasznaloi_claude_beallitas_kerdez(self):
         for p in ("~/.claude/settings.json", "~/.claude-personal/settings.local.json"):
             self.assertTrue(str(self.w("Edit", file_path=p)).startswith("beallitas:"), p)
-        cfg = tempfile.mkdtemp()
+        cfg = tmpclean.mkdtemp(self)
         os.environ["CLAUDE_CONFIG_DIR"] = cfg
         self.assertTrue(str(self.w("Bash", command="echo {} > %s/settings.json" % cfg)).startswith("beallitas:"))
 

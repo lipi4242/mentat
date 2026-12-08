@@ -55,7 +55,7 @@ class Scaffold(unittest.TestCase):
                                                 ".claude/commands/whoami.md", ".claude/commands/mentat.md"]
                                                + [d + "/_meta.md" for d in dirs]
                                                + [".claude/skills/%s/SKILL.md" % s for s in
-                                                  ("develop", "subagent", "status", "backlog", "model", "bug-report")]))
+                                                  ("develop", "subagent", "status", "backlog", "model", "bug-report", "terv")]))
         self.assertEqual(files["CLAUDE.md"], "@AGENTS.md\n")
         self.assertEqual(files[".gitignore"].split(), [".env", ".env.*", ".mentat/"])
         agents = files["AGENTS.md"]

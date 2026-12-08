@@ -3,6 +3,7 @@ import os
 import pathlib
 import sys
 import tempfile
+import tmpclean
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -62,7 +63,7 @@ class Hook(unittest.TestCase):
             self.assertIsNone(kapu.hook({"tool_name": tool, "tool_input": inp, "cwd": tempfile.gettempdir()}, IDS, ALLOW))
 
     def test_felhasznaloi_kapu_felismerese(self):
-        conf = tempfile.mkdtemp()
+        conf = tmpclean.mkdtemp(self)
         code = os.path.join(conf, "identitas-kapu", "current")
         os.makedirs(code)
         open(os.path.join(code, "kapu.py"), "w").close()
@@ -81,7 +82,7 @@ class Hook(unittest.TestCase):
             del os.environ["CLAUDE_CONFIG_DIR"]
 
     def test_cache_kor(self):
-        home = tempfile.mkdtemp()
+        home = tmpclean.mkdtemp(self)
         old = (tarolo.DIR, tarolo.CACHE)
         tarolo.DIR, tarolo.CACHE = home, os.path.join(home, "c.json")
         try:

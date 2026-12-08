@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +35,7 @@ class BoxConfig(unittest.TestCase):
         for k in _KEYS:
             os.environ.pop(k, None)
         self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
         os.environ["HOME"] = str(self.tmp / "home")
         cfg = self.tmp / "home" / ".config" / "todo"
         cfg.mkdir(parents=True)

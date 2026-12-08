@@ -19,7 +19,14 @@ from fleet.signals import Signal, UNKNOWN, transcript_path, _TS_RE
 _AUTH_FAIL = '"error":"authentication_failed"'
 _ASSISTANT = '"type":"assistant"'
 _API_ERROR = '"isApiErrorMessage":true'
-_LOGIN_HINT = "claude auth login   (azon a boxon, az ágens userével; a többi ágens ugyanazon a fiókon vele gyógyul)"
+
+
+def login_hint(entry: dict) -> str:
+    """A teendő: a `fleet login` (a Macről is) — restart nem gyógyítja. Az ugyanazon a fiókon
+    futó többi ágens ugyanazzal a loginnal gyógyul (box-szintű egy riasztás: külön munka)."""
+    acc = entry.get("claude_account") or "shared"
+    return (f"lejárt a Claude-login, futtasd: fleet login {entry.get('agent', '<ágens>')} "
+            f"(a(z) {acc} fiók többi ágense vele gyógyul; restart nem segít)")
 
 
 def auth_events(lines: list[str]) -> list[tuple[float, str]]:
@@ -43,7 +50,7 @@ def auth_events(lines: list[str]) -> list[tuple[float, str]]:
     return out
 
 
-def auth_verdict(events: list[tuple[float, str]]) -> tuple[str, str, dict]:
+def auth_verdict(events: list[tuple[float, str]], hint: str = "") -> tuple[str, str, dict]:
     """Pure. Az UTOLSÓ assistant-esemény dönt: 'expired' ha az auth-hiba,
     'ok' ha valódi üzenet; 'unknown' ha nincs esemény a vizsgált szeletben."""
     if not events:
@@ -57,7 +64,7 @@ def auth_verdict(events: list[tuple[float, str]]) -> tuple[str, str, dict]:
                 break
             first, n = e[0], n + 1
         return "expired", (f"Login expired {datetime.fromtimestamp(first).strftime('%m-%d %H:%M')} óta, "
-                           f"{n} üzenet kapott hibát — {_LOGIN_HINT}"), {"since_s": first, "failed": n}
+                           f"{n} üzenet kapott hibát — {hint}").rstrip(" —"), {"since_s": first, "failed": n}
     return "ok", f"utolsó valódi válasz {stamp}", {"last_ok_s": when}
 
 
@@ -82,7 +89,20 @@ def proven_login(entry: dict, why: str, now: float | None = None) -> Signal:
     return Signal("auth", "ok", f"{why}; a `claude auth status` (a unit szemével) {int(age // 60)} perce OK")
 
 
-def auth_signal(entry: dict, sid: str | None, scan_bytes: int = 8 * 1024 * 1024) -> Signal:
+def _pane(entry: dict, sig: Signal, line: str | None) -> Signal:
+    """A pane alján álló login-sor felülírja a nem-lejárt ítéletet (a transzkript lehet idegen,
+    hiányzó vagy rekord nélküli; a telepítéskori bizonyíték nem látja a lejáratot)."""
+    if not line or sig.state == "expired":
+        return sig
+    return Signal("auth", "expired", f"a pane-ben: „{line}” — {login_hint(entry)}", {"source": "pane"})
+
+
+def auth_signal(entry: dict, sid: str | None, scan_bytes: int = 8 * 1024 * 1024,
+                pane_line: str | None = None) -> Signal:
+    return _pane(entry, _transcript_signal(entry, sid, scan_bytes), pane_line)
+
+
+def _transcript_signal(entry: dict, sid: str | None, scan_bytes: int) -> Signal:
     if not sid:
         return proven_login(entry, "nincs session.id")
     tp = transcript_path(entry, sid)
@@ -95,7 +115,7 @@ def auth_signal(entry: dict, sid: str | None, scan_bytes: int = 8 * 1024 * 1024)
             tail = f.read().decode("utf-8", "replace").splitlines()
     except OSError:
         return Signal("auth", UNKNOWN, "transzkript nem olvasható")
-    state, detail, data = auth_verdict(auth_events(tail))
+    state, detail, data = auth_verdict(auth_events(tail), login_hint(entry))
     if state == UNKNOWN:
         return proven_login(entry, detail)
     return Signal("auth", state, detail, data)

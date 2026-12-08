@@ -1,13 +1,13 @@
 """Egy titokfájl alakja — NEVEK és ujjlenyomatok, érték soha.
 
-    describe(path) -> dict   osztály (env/json/pem/ismeretlen), kulcsnevek (env), mezőnevek (json),
-                             private_key jelző, PEM-típus, méret, mód, dev+inode, sha256[:8] fájlra
-                             és env-kulcsonként
+    describe(path, salt) -> dict   osztály (env/json/pem/ismeretlen), kulcsnevek (env), mezőnevek
+                             (json), private_key jelző, PEM-típus, méret, mód, dev+inode, HMAC-lenyomat
+                             fájlra és env-kulcsonként
     values(path) -> {név: érték}   CSAK folyamaton belül (move/audit); a kimenetbe sosem kerül
 
-Az ujjlenyomat sha256(érték)[:8]: azonosít (ugyanaz-e a kulcs két helyen), de nem fejthető vissza.
-A nyugta lenyomata mac(érték, só): HMAC-SHA256 a boxonkénti sóval (titok_hely.receipt_salt), mert
-egy rövid kulcs sha256[:8]-a próbálgatással visszafejthető, a só nélkül a HMAC nem számolható.
+A leltár és a nyugta lenyomata mac(érték, só): HMAC-SHA256 a boxonkénti sóval (titok_hely.receipt_salt).
+Azonosít (ugyanaz-e a kulcs két helyen), de a sha256[:8]-cal ellentétben rövid kulcsnál sem fejthető
+vissza próbálgatással, mert só nélkül nem számolható. Só nélkül nincs lenyomat: ValueError.
 """
 from __future__ import annotations
 import hashlib
@@ -22,11 +22,9 @@ PEM = re.compile(r"-----BEGIN ([A-Z0-9 ]+)-----")
 SECRET_FIELD = re.compile(r"key|token|secret|passw|credential", re.I)
 
 
-def fp(value: str | bytes) -> str:
-    return hashlib.sha256(value.encode() if isinstance(value, str) else value).hexdigest()[:8]
-
-
 def mac(value: str | bytes, salt: bytes) -> str:
+    if not salt:
+        raise ValueError("só nélkül nincs lenyomat")
     return hmac.new(salt, value.encode() if isinstance(value, str) else value, hashlib.sha256).hexdigest()
 
 
@@ -66,7 +64,9 @@ def kind(raw: bytes) -> tuple[str, object]:
     return ("env", env) if env else ("ismeretlen", None)
 
 
-def describe(path: Path) -> dict:
+def describe(path: Path, salt: bytes) -> dict:
+    if not salt:
+        raise ValueError("só nélkül nincs lenyomat")
     st = path.stat()
     out = {"path": str(path), "size": st.st_size, "mode": oct(st.st_mode & 0o777), "dev": st.st_dev,
            "ino": st.st_ino}
@@ -75,9 +75,9 @@ def describe(path: Path) -> dict:
     except OSError as e:
         return {**out, "class": "olvashatatlan", "error": type(e).__name__}
     cls, data = kind(raw)
-    out.update({"class": cls, "fp": fp(raw)})
+    out.update({"class": cls, "hmac": mac(raw, salt)})
     if cls == "env":
-        out["keys"] = [{"name": k, "fp": fp(v)} for k, v in data.items()]
+        out["keys"] = [{"name": k, "hmac": mac(v, salt)} for k, v in data.items()]
     elif cls == "json":
         out["fields"] = sorted(data)
         out["private_key"] = "private_key" in data

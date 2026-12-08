@@ -14,7 +14,6 @@ A Claude Code a settings-hookokat azonnal újraolvassa: ami beíródik, az a fut
 from __future__ import annotations
 import json
 import os
-import shutil
 from pathlib import Path
 
 from fleet import essentials as E
@@ -34,18 +33,18 @@ def _registered(root: Path) -> str | None:
     return own[0].get("command") if own else None
 
 
-def _rollback(root: Path, stamp: str) -> None:
-    from fleet import titok_telepit as T
+def _rollback(root: Path, stamp: str, home: Path) -> None:
+    from fleet import titok_iras as W, titok_telepit as T
     p, bak = root / "settings.json", root / f"settings.json.bak-titok-{stamp}"
     if bak.exists():
-        shutil.copy2(bak, p)
+        W.write_secret(home, p, bak.read_bytes(), bak.stat().st_mode & 0o777)
         return
     if not p.exists():
         return
     data = json.loads(p.read_text())
     pre = data.get("hooks", {}).get("PreToolUse") or []
     data["hooks"]["PreToolUse"] = [e for e in pre if not T._ours(e)]
-    p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    W.write_secret(home, p, json.dumps(data, indent=2, ensure_ascii=False) + "\n", p.stat().st_mode & 0o777)
 
 
 def _gate_or_raise(res: dict, force: bool, what: str, notes: list[str]) -> None:
@@ -83,7 +82,7 @@ def rollout(home: Path, sha: str, stamp: str, agents: list[dict], force: bool = 
         _gate_or_raise(E.probe(agents, home, command=cmd), force, f"kanári: {canary.name}", notes)
     except Refused:
         if n:
-            _rollback(canary, stamp)
+            _rollback(canary, stamp, home)
         if prev:
             T._switch(home, prev)
         raise

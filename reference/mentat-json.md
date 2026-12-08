@@ -79,6 +79,10 @@ repository — each work on their own. Two files in the agent's repo tie them to
    `roles.default`, switched in a session with `/szerep`. Permissions are
    enforced by the role-guard hook, not by this file (see
    `bekotes/BEKOTES.en.md`).
+9. **Upstream contributions.** `agent.upstream_contributions` (boolean, brain-owned): absent
+   or anything but `true` is off. Set once at install or upgrade (`upstream-contribution.md`),
+   only through `mentat_contribute.py setting on|off`; on, the agent may OFFER a fix back
+   (`skills/contribute-fix`), never send one without the USER's yes.
 
 **Present** means: declared in `mentat.json` `components`, installed here
 (`installed.<x>` in local; for the admin: `admin.url`), and without errors in

@@ -65,8 +65,13 @@ def create(items: list[dict], owner_text: str, ttl_min: int = MAX_TTL_MIN, appro
     doc = {"schema": 1, "id": approval_id, "created": now, "expires": now + ttl_min * 60,
            "owner_text": owner_text.strip(), "owner_msg": (owner_msg or "").strip() or None, "items": items,
            "consumed": False}
-    H.write_atomic(p, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    _write(p, json.dumps(doc, ensure_ascii=False, indent=1) + "\n", home)
     return approval_id
+
+
+def _write(p: Path, text: str, home: Path | None) -> None:
+    from fleet import titok_iras as W  # körkörös import: a titok_iras innen veszi a Refused-ot
+    W.write_secret(Path(home or Path.home()), p, text)
 
 
 def self_declared(home: Path | None = None) -> list[str]:
@@ -89,11 +94,9 @@ def _marker(approval_id: str, op: str, name: str, src: str, dst: str, home: Path
 
 def claim(approval_id: str, op: str, name: str, src: str, dst: str, home: Path | None = None) -> None:
     """Atomikus, egyszeri lefoglalás az írás előtt; a második hívó Refused-ot kap (check→írás verseny)."""
-    try:
-        os.close(os.open(_marker(approval_id, op, name, src, dst, home),
-                         os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0), 0o600))
-    except FileExistsError:
-        raise Refused(f"ez a tétel már elhasználva: {op} {name}") from None
+    from fleet import titok_iras as W  # körkörös import: a titok_iras innen veszi a Refused-ot
+    if not W.create_new(Path(home or Path.home()), _marker(approval_id, op, name, src, dst, home)):
+        raise Refused(f"ez a tétel már elhasználva: {op} {name}")
 
 
 def check(approval_id: str, op: str, name: str, src: str, dst: str, home: Path | None = None,
@@ -127,5 +130,5 @@ def consume(approval_id: str, op: str, name: str, src: str, dst: str, home: Path
     item = next(i for i in doc["items"] if all(i.get(k) == v for k, v in want.items()))
     item["consumed"] = time.time() if now is None else now
     doc["consumed"] = all(i.get("consumed") for i in doc["items"])
-    H.write_atomic(p, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    _write(p, json.dumps(doc, ensure_ascii=False, indent=1) + "\n", home)
     return item

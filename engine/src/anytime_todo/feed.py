@@ -21,7 +21,6 @@ todo-cursor.lock, and the file is replaced atomically (tmp + fsync + rename).
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import json
 import os
 import tempfile
@@ -29,7 +28,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Iterator
 
-from anytime_engine import config
+from anytime_engine import config, filelock
 
 from .api import Client, TodoApiError
 
@@ -50,13 +49,13 @@ def _locked() -> Iterator[dict[str, Any]]:
     p = path()
     p.parent.mkdir(parents=True, exist_ok=True)
     with open(p.with_suffix(".lock"), "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        filelock.lock(lock)
         try:
             doc = _read(p)
             yield doc
             _write(p, doc)
         finally:
-            fcntl.flock(lock, fcntl.LOCK_UN)
+            filelock.unlock(lock)
 
 
 def _read(p: Path) -> dict[str, Any]:

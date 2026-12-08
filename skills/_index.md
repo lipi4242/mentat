@@ -11,8 +11,10 @@ in a defined order.
 | [`status`](status/SKILL.en.md) · [HU](status/SKILL.hu.md) | Someone asks what is installed, or building blocks that should work together do not | `reference/mentat-json.md` |
 | [`bekotes`](../reference/bekotes/BEKOTES.en.md) · [HU](../reference/bekotes/BEKOTES.hu.md) | The USER asks this agent to take over a business (repos, old agent memories, Linear) | `status`, the role guard, `reference/mentat-json.md` |
 | [`backlog`](backlog/SKILL.en.md) · [HU](backlog/SKILL.hu.md) | You hand work to someone or take it, decide whether finished work is accepted, track a long process as a case, or the plan has `todo_labda` | the Admin's todo + backlog, `backlog/ac-form.en.md` |
+| [`terv`](terv/SKILL.en.md) · [HU](terv/SKILL.hu.md) | Before a larger task (delegate or focus?), when the USER asks for a plan, or while a focus is open | `.mentat/bin/mentat_terv.py` (plan.json mirror, check, batch, review), `terv.html` (the plan page), `backlog` (the AC form) |
 | [`model`](model/SKILL.en.md) · [HU](model/SKILL.hu.md) | The USER wants this agent on another model (a measured open model via OpenRouter) or back on Claude | `reference/manifest/mentat_model.py` |
 | [`bug-report`](bug-report/SKILL.en.md) · [HU](bug-report/SKILL.hu.md) | Mentat itself fails in a way the docs do not explain, or the USER says "report this bug" | `.mentat/bin/mentat_bugreport.py` (redaction, duplicate search, the USER's yes before posting) |
+| [`contribute-fix`](contribute-fix/SKILL.en.md) · [HU](contribute-fix/SKILL.hu.md) | You fixed a bug in a file Mentat ships here, and upstream contributions are on (`mentat.json` `agent.upstream_contributions`) | `bug-report`, `.mentat/bin/mentat_contribute.py` (only Mentat's files, redaction of text and diff, the USER's yes before sending) |
 
 ## Installing
 

@@ -9,6 +9,7 @@ Compatible with both pytest and direct execution (stdlib unittest).
 import json
 import os
 import sys
+import shutil
 import tempfile
 import unittest
 from datetime import datetime
@@ -162,6 +163,7 @@ class TestChangesSince(unittest.TestCase):
 class TestCLI(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir, True)
         self.state = os.path.join(self.dir, "current.json")
         self.fresh = os.path.join(self.dir, "fresh.json")
 

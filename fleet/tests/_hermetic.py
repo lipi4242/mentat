@@ -72,13 +72,31 @@ CLAUDE_BEFORE = claude_settings_stat()
 # Every temp folder of the run (tempfile here and TMPDIR for child processes) lands in one
 # per-run folder, removed at exit (2026-10-23: test leftovers filled the shared tmp quota).
 REAL_TMP = tempfile.gettempdir()
+
+
+def _rm_rw(path):
+    """rmtree that also removes read-only trees (an installed hook copy is 0o444 in a 0o555 dir;
+    a plain rmtree(..., True) silently left the whole run folder behind)."""
+    def unlock(func, p, exc):
+        if issubclass(exc[0], FileNotFoundError):
+            return
+        parent = os.path.dirname(p)
+        os.chmod(parent, os.stat(parent).st_mode | 0o700)
+        if os.path.isdir(p) and not os.path.islink(p):
+            os.chmod(p, os.stat(p).st_mode | 0o700)
+            shutil.rmtree(p, onerror=unlock)
+        else:
+            func(p)
+    shutil.rmtree(path, onerror=unlock)
+
+
 _run_tmp = tempfile.mkdtemp(prefix="fleet-test-tmp-")
-atexit.register(shutil.rmtree, _run_tmp, True)
+atexit.register(_rm_rw, _run_tmp)
 os.environ["TMPDIR"] = tempfile.tempdir = _run_tmp
 
 if not os.environ.get("_FLEET_TEST_HOME"):
     _tmp = tempfile.mkdtemp(prefix="fleet-test-home-")
-    atexit.register(shutil.rmtree, _tmp, True)
+    atexit.register(_rm_rw, _tmp)
     os.environ["_FLEET_TEST_HOME"] = _tmp
 TEST_HOME = Path(os.environ["_FLEET_TEST_HOME"]).resolve()
 os.environ["HOME"] = str(TEST_HOME)

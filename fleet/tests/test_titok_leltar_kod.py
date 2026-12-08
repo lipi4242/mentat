@@ -2,8 +2,14 @@
 
 11-07: a `fleet secrets scan` a mód miatt leltárba vette, és a titok-kapu a `lel.has(...)` ágon
 megtagadta a futtatását („leltárban: todo_poll.py"). A literál titkot hordozó szkript marad titok,
-és egy valódi kulcsfájl olvasása a javítás után is tilt (a kapu tud pirosat)."""
+és egy valódi kulcsfájl olvasása a javítás után is tilt (a kapu tud pirosat).
+
+A leltár lenyomata HMAC-SHA256 a boxonkénti sóval (a nyugtáé is): a sha256[:8] rövid kulcsnál
+visszafejthető. A régi (sha256[:8]-as) sorokat a mentés újraszámolja vagy kiveszi; só nélkül
+nincs lenyomat és nincs leltár (fail-closed)."""
 import _hermetic  # noqa: F401  (első import: HOME → tmp)
+import hashlib
+import hmac
 import json
 import os
 import shutil
@@ -13,7 +19,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fleet import titok_leltar as L, titok_telepit as T
+from fleet import titok_formatum as F, titok_hely as H, titok_leltar as L, titok_telepit as T
 
 FAKE = "HAMIS-ERTEK-NEM-VALODI-0123456789"
 
@@ -86,6 +92,47 @@ class KodNemTitok(unittest.TestCase):
 
     def test_a_kapu_a_kulcsfajlt_tovabbra_is_tiltja(self):
         self.assertIn('"deny"', self._gate("cat ~/.config/vilma/telegram.env"))
+
+
+class LeltarHmac(KodNemTitok):
+    def mac(self, v: str) -> str:
+        return hmac.new(H.receipt_salt_path(self.home).read_bytes(), v.encode(), hashlib.sha256).hexdigest()
+
+    def test_uj_forma_hmac_es_nincs_rovid_hash(self):
+        tg = next(f for f in self.inv["files"] if f["path"].endswith("telegram.env"))
+        self.assertEqual(self.inv["schema"], 2)
+        self.assertEqual(tg["keys"][0]["hmac"], self.mac(FAKE))
+        blob = json.dumps(self.inv)
+        self.assertNotIn('"fp"', blob)
+        self.assertNotIn(hashlib.sha256(FAKE.encode()).hexdigest()[:8], blob)
+
+    def test_regi_leltar_betoltheto_es_ujraszamolva(self):
+        env, short = self.home / ".config/regi/regi.env", hashlib.sha256(FAKE.encode()).hexdigest()[:8]
+        env.parent.mkdir(parents=True)
+        env.write_text(f"R_TOKEN={FAKE}\n")
+        rows = [{"path": str(env), "class": "env", "agent": "regi", "fp": "0" * 8, "keys": [{"name": "R_TOKEN", "fp": short}]},
+                {"path": str(self.home / "eltunt.env"), "class": "env", "agent": "regi", "fp": "1" * 8,
+                 "keys": [{"name": "X", "fp": "2" * 8}]}]
+        H.inventory_path(self.home).parent.mkdir(parents=True, exist_ok=True)
+        H.inventory_path(self.home).write_text(json.dumps({"schema": 1, "agents": ["regi"], "files": rows}))
+        L.save(self.inv, self.home)
+        text = H.inventory_path(self.home).read_text()
+        by = {Path(f["path"]).name: f for f in json.loads(text)["files"] if f["agent"] == "regi"}
+        self.assertEqual(by["regi.env"]["keys"], [{"name": "R_TOKEN", "hmac": self.mac(FAKE)}])
+        self.assertEqual((by["regi.env"]["agent"], by["eltunt.env"]["keys"]), ("regi", [{"name": "X"}]))
+        self.assertNotIn('"fp"', text)
+        self.assertNotIn(short, text)
+
+    def test_so_nelkul_nincs_lenyomat_es_nincs_leltar(self):
+        salt = H.receipt_salt_path(self.home)
+        salt.unlink()
+        salt.symlink_to(self.home / "mashol")
+        (self.home / "mashol").write_bytes(b"x" * 32)
+        with self.assertRaises(OSError):
+            L.scan(["vilma"], home=self.home, repos={"vilma": self.home / "vilma"})
+        self.assertFalse(H.inventory_path(self.home).exists())
+        with self.assertRaises(ValueError):
+            F.describe(self.home / ".config/vilma/telegram.env", b"")
 
 
 if __name__ == "__main__":

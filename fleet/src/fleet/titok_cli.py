@@ -24,7 +24,11 @@ from fleet import titok_jovahagy as J
 def cmd_scan(a) -> int:
     from fleet import titok_hely as H, titok_leltar as L, titok_telepit as T
     repos = dict(r.split("=", 1) for r in a.repo or [] if "=" in r)
-    inv = L.scan(a.agent, repos={k: Path(v).expanduser() for k, v in repos.items()})
+    try:
+        inv = L.scan(a.agent, repos={k: Path(v).expanduser() for k, v in repos.items()})
+    except OSError as e:  # fail-closed: a só nélkül nincs lenyomat, a régi leltár marad
+        print(f"fleet secrets: nincs leltár ({e})", file=sys.stderr)
+        return 2
     path = H.inventory_path()
     if getattr(a, "dry_run", False):
         print(json.dumps(inv, ensure_ascii=False, indent=1) if a.json else L.table(inv))
@@ -56,7 +60,7 @@ def cmd_scan(a) -> int:
 
 def _leltar_breaks(old: bytes | None, path: Path, force: bool) -> bool:
     """Az élő kapu az új leltárt azonnal olvassa: ha egy ágens alapfunkcióját tiltaná, a régi marad."""
-    from fleet import essentials as E, titok_hely as H
+    from fleet import essentials as E, titok_iras as W
     res = E.probe(E.local_agents(), Path.home())
     if not E.blocking(res):
         return False
@@ -67,7 +71,7 @@ def _leltar_breaks(old: bytes | None, path: Path, force: bool) -> bool:
     if old is None:
         path.unlink(missing_ok=True)
     else:
-        H.write_atomic(path, old)
+        W.write_secret(Path.home(), path, old)
     print(f"fleet secrets: az új leltár ágens-alapfunkciót tiltana — a RÉGI leltár maradt:\n{text}", file=sys.stderr)
     return True
 

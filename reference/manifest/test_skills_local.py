@@ -1,4 +1,4 @@
-"""The brain's six skills live in the repo (.claude/skills/<name>/SKILL.md), in the USER's language:
+"""The brain's skills live in the repo (.claude/skills/<name>/SKILL.md), in the USER's language:
 downloaded once with the tools, installed without the network, never overwritten silently."""
 import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed at exit)
 import pathlib
@@ -14,7 +14,7 @@ RELEASE = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 import mentat_verify  # noqa: E402
 
-SIX = ("develop", "subagent", "status", "backlog", "model", "bug-report")
+SHIPPED = ("develop", "subagent", "status", "backlog", "model", "bug-report", "terv")
 
 
 def installed_bin(lang):
@@ -23,7 +23,7 @@ def installed_bin(lang):
     bin_dir = root / ".mentat" / "bin"
     shutil.copytree(HERE, bin_dir, ignore=shutil.ignore_patterns("test_*", "__pycache__"))
     shutil.copytree(HERE.parent / "bekotes", bin_dir / "bekotes", ignore=shutil.ignore_patterns("test_*", "__pycache__"))
-    for name in SIX:
+    for name in SHIPPED:
         (bin_dir / "skills" / name).mkdir(parents=True)
         shutil.copy(RELEASE / "skills" / name / ("SKILL.%s.md" % lang), bin_dir / "skills" / name)
     return root, bin_dir
@@ -39,10 +39,10 @@ class NoNetwork:
 
 
 class Download(unittest.TestCase):
-    def test_the_curl_step_downloads_the_six_skills_in_both_languages(self):
+    def test_the_curl_step_downloads_the_skills_in_both_languages(self):
         for doc, lang in (("initialization.md", "en"), ("initialization.hu.md", "hu")):
             got = dict(mentat_verify.listing((RELEASE / "reference" / doc).read_text(encoding="utf-8")))
-            for name in SIX:
+            for name in SHIPPED:
                 self.assertEqual(got.get("skills/%s/SKILL.%s.md" % (name, lang)),
                                  "skills/%s/SKILL.%s.md" % (name, lang), doc)
 
@@ -67,13 +67,13 @@ class Install(unittest.TestCase):
     def dst(self, name):
         return self.root / ".claude" / "skills" / name / "SKILL.md"
 
-    def test_installs_the_six_in_the_users_language_without_the_network(self):
+    def test_installs_them_in_the_users_language_without_the_network(self):
         with NoNetwork():
             log = self.skills.install(self.root, "hu", self.bin / "skills")
-        for name in SIX:
+        for name in SHIPPED:
             self.assertEqual(self.dst(name).read_text(encoding="utf-8"),
                              (RELEASE / "skills" / name / "SKILL.hu.md").read_text(encoding="utf-8"), name)
-        self.assertEqual(len([l for l in log if ".claude/skills/" in l]), 6)
+        self.assertEqual(len([l for l in log if ".claude/skills/" in l]), len(SHIPPED))
         self.assertEqual(self.skills.missing(self.root), [])
 
     def test_a_new_release_replaces_an_untouched_skill(self):
@@ -100,7 +100,7 @@ class Install(unittest.TestCase):
 
 
 class Scaffold(unittest.TestCase):
-    def test_fresh_install_has_the_six_and_the_check_is_green(self):
+    def test_fresh_install_has_them_and_the_check_is_green(self):
         root, bin_dir = installed_bin("en")
         home = tempfile.mkdtemp()
         env = {"HOME": home, "PATH": "/usr/bin:/bin:/usr/local/bin", "GIT_CONFIG_NOSYSTEM": "1",
@@ -109,7 +109,7 @@ class Scaffold(unittest.TestCase):
                                          "--repo", str(root), *a], capture_output=True, text=True, env=env, encoding="utf-8", errors="replace")
         r = run("--base", "https://example.com/kit/v9.9.9/")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for name in SIX:
+        for name in SHIPPED:
             self.assertTrue((root / ".claude" / "skills" / name / "SKILL.md").is_file(), name)
         sys.path.insert(0, str(bin_dir))
         try:

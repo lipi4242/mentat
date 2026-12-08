@@ -68,7 +68,7 @@ class Once(PutBase):
 
     def test_receipt_failure_says_the_target_changed(self):
         aid = self.approve("put:UJ_TOKEN:stdin:vilma:x")
-        with mock.patch.object(H, "append_line", side_effect=OSError("tele")):
+        with mock.patch.object(W, "append_secret", side_effect=OSError("tele")):
             rc, text = self.put(b"abc123", aid)
         self.assertEqual(rc, 1, text)
         self.assertIn("MEGVÁLTOZOTT", text)
@@ -137,6 +137,7 @@ class ReceiptMac(PutBase):
         real.write_bytes(b"x" * 32)
         p = H.receipt_salt_path(self.home)
         p.parent.mkdir(parents=True, exist_ok=True)
+        p.unlink(missing_ok=True)  # a leltár-scan (Base) már létrehozta
         p.symlink_to(real)
         rc, text = self.put(b"ertek\n", self.approve("put:UJ_TOKEN:stdin:vilma:x"))
         self.assertNotEqual(rc, 0, text)

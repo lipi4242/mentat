@@ -51,3 +51,4 @@ class FakeSend:
     def stop(self) -> None:
         for k, v in self._old.items():
             os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        shutil.rmtree(self.dir, ignore_errors=True)

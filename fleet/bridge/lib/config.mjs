@@ -16,6 +16,22 @@ const lockCheckMs = (v) => {
   return v != null && v !== "" && Number.isFinite(n) && n >= 1000 ? n : 30_000;
 };
 
+// TELEGRAM_GUEST_GROUPS: vesszovel elvalasztott `<csoport-chat-id>:<user-id>` parok.
+// A vendeg CSAK a hozza rendelt csoportban jut a pane-be (DM-ben es mas csoportban
+// soha); a csoportban az allowlistes userek is beszelhetnek. Csoport-id negativ,
+// user-id pozitiv egesz — mas alak fatalis, mert egy elirt bejegyzes csendben
+// kizarna vagy rossz chatet nyitna.
+export function parseGuestGroups(raw) {
+  const out = new Map();
+  for (const entry of String(raw ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
+    const m = /^(-\d+):(\d+)$/.exec(entry);
+    if (!m) throw new Error(`TELEGRAM_GUEST_GROUPS: invalid entry "${entry}" (want <negative group chat id>:<user id>)`);
+    if (!out.has(m[1])) out.set(m[1], new Set());
+    out.get(m[1]).add(m[2]);
+  }
+  return out;
+}
+
 export function loadConfig(env) {
   const missing = REQUIRED.filter((k) => !env[k]);
   if (missing.length) throw new Error(`missing required env: ${missing.join(", ")}`);
@@ -27,6 +43,7 @@ export function loadConfig(env) {
     token: env.TELEGRAM_BOT_TOKEN,
     groupId: String(env.TELEGRAM_GROUP_CHAT_ID),
     allowIds: env.TELEGRAM_ALLOWLIST_IDS.split(",").map((s) => s.trim()).filter(Boolean),
+    guestGroups: parseGuestGroups(env.TELEGRAM_GUEST_GROUPS),
     session: env.TMUX_SESSION,
     stateDir,
     offsetFile: env.BRIDGE_OFFSET_FILE || `${stateDir}/telegram-state/bridge-offset.json`,

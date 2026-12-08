@@ -7,7 +7,8 @@ tartalom bizonyítéka (titok_jelolt.py); a fájlmód egyedül soha — a privá
 ismeretlen fájl „átnézendő" (`review`: kiírva, a kapu nem tiltja).
 Minden ~/.claude*/projects/ (és file-history/) „atirat": az egész titoktár.
 Kimenet: ~/.mentat/titkok/leltar.json (0600, atomikus; a többi ágens korábbi sorai maradnak) és
-egy táblázat. A titok-kapu (titok_kapu.py) ebből tudja, mit nem nyithat meg senki.
+egy táblázat. Lenyomat: HMAC-SHA256 a boxonkénti sóval; só nélkül nincs leltár (OSError). A régi
+(schema 1, sha256[:8]) sorokat a mentés újraszámolja, vagy ha a fájl már nincs meg, a lenyomatot kiveszi. A titok-kapu (titok_kapu.py) ebből tudja, mit nem nyithat meg senki.
 """
 from __future__ import annotations
 import json
@@ -15,10 +16,12 @@ import os
 import time
 from pathlib import Path
 
-from fleet import titok_formatum as F, titok_hely as H, titok_jelolt as J
+from fleet import titok_formatum as F, titok_hely as H, titok_iras as W, titok_jelolt as J
 
 SKIP = {".git", "node_modules", ".venv", "__pycache__", "dist", "build", "plugins", "cache"}
 ATIRAT = ("projects", "file-history", "shell-snapshots")
+SCHEMA = 2
+LENYOMAT = ("hmac", "path", "class", "fp", "size", "mode", "dev", "ino", "keys", "fields", "private_key", "pem")
 
 
 def _walk(root: Path):
@@ -43,6 +46,7 @@ def _atirat(home: Path) -> list[dict]:
 
 def scan(agents: list[str], home: Path | None = None, repos: dict | None = None) -> dict:
     home = Path(home or Path.home())
+    salt = H.receipt_salt(home)  # fail-closed: hibás vagy idegen só = nincs leltár
     files, review, seen = [], [], set()
     for a in agents:
         found = [(label, k, p) for label, root in H.agent_roots(a, (repos or {}).get(a), home) for k, p in _walk(root)]
@@ -55,13 +59,27 @@ def scan(agents: list[str], home: Path | None = None, repos: dict | None = None)
             if kind == "atnezendo":  # 11-07: kiírjuk, de a kapu NEM tiltja (a kapu csak a `files`-t olvassa)
                 review.append({"path": str(real), "agent": a, "where": label, "shown": str(p)})
                 continue
-            d = F.describe(real)
+            d = F.describe(real, salt)
             d.update({"agent": a, "where": label, "shown": str(p)})
             if p.is_symlink():
                 d["symlink"] = True
             files.append(d)
-    return {"schema": 1, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "agents": sorted(agents),
+    return {"schema": SCHEMA, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "agents": sorted(agents),
             "files": files + _atirat(home), "review": review}
+
+
+def _upgrade(row: dict, salt: bytes) -> dict:
+    """Régi (sha256[:8]-as) sor: újraszámolva a fájlból; ha a fájl már nincs meg, lenyomat nélkül."""
+    if "fp" not in row and not any("fp" in k for k in row.get("keys", [])):
+        return row
+    try:
+        fresh = F.describe(Path(row["path"]), salt) if Path(row["path"]).is_file() else None
+    except OSError:
+        fresh = None
+    if fresh and fresh.get("class") == row.get("class"):
+        return {**{k: v for k, v in row.items() if k not in LENYOMAT}, **fresh}
+    keys = [{k: v for k, v in x.items() if k != "fp"} for x in row.get("keys", [])]
+    return {**{k: v for k, v in row.items() if k != "fp"}, **({"keys": keys} if "keys" in row else {})}
 
 
 def save(inv: dict, home: Path | None = None) -> Path:
@@ -70,10 +88,12 @@ def save(inv: dict, home: Path | None = None) -> Path:
         old = json.loads(path.read_text())
     except (OSError, ValueError):
         old = {}
-    keep = [f for f in old.get("files", []) if f.get("class") != "atirat" and f.get("agent") not in inv["agents"]]
+    salt = H.receipt_salt(home)
+    keep = [_upgrade(f, salt) for f in old.get("files", [])
+            if f.get("class") != "atirat" and f.get("agent") not in inv["agents"]]
     keep_rev = [f for f in old.get("review", []) if f.get("agent") not in inv["agents"]]
     merged = {**inv, "review": keep_rev + inv.get("review", []), "agents": sorted(set(old.get("agents", [])) | set(inv["agents"])), "files": keep + inv["files"]}
-    return H.write_atomic(path, json.dumps(merged, ensure_ascii=False, indent=1) + "\n")
+    return W.write_secret(Path(home or Path.home()), path, json.dumps(merged, ensure_ascii=False, indent=1) + "\n")
 
 
 def table(inv: dict, home: Path | None = None) -> str:

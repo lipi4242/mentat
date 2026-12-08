@@ -14,7 +14,9 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest import mock
 
-from fleet import REPO_ROOT, cli, hatar_mod as HM, outward_hold_cli, plan_merge, titok_cli
+from fleet import REPO_ROOT, cli, hatar_mod as HM, outward_hold_cli, plan_merge, titok_cli, titok_hely as H
+from test_titok_mozgat import Base as OnbBase
+from test_titok_onbevallas import ContainedMixin
 
 # the shipped copy (plugin/hooks): security/ is internal and does not reach the public repo
 sys.path.insert(0, str(REPO_ROOT / "plugin" / "hooks" / "identitas"))
@@ -84,6 +86,17 @@ class Marker(unittest.TestCase):
     def test_cli(self):
         a = cli.build_parser().parse_args(["secrets", "merge-mode", "on", "--reason", "x"])
         self.assertEqual((a.fn.__name__, a.state), ("cmd", "on"))
+
+
+
+class Contained(ContainedMixin, OnbBase):
+    """A ~/.mentat/titkok/ symlinkre cserélése után a jelző írása hibával megáll, nem ír ki a mappából."""
+    def test_on_and_partial_off(self):
+        HM.on("elso", "a", home=self.home)
+        HM.on("masodik", "b", home=self.home)
+        self.swap(H.base(self.home))
+        self.contained("on", lambda: HM.on("x", "c", home=self.home))
+        self.contained("off", lambda: HM.off("a", home=self.home))
 
 
 if __name__ == "__main__":

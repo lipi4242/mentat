@@ -17,7 +17,7 @@ function reactionEmojis(arr) {
 
 // bot(): { username, id } — a getMe utan ismert, ezert fuggveny.
 export function createHandlers({
-  groupId, allowIds, requireMention, maxFileBytes, bot,
+  groupId, allowIds, requireMention, maxFileBytes, bot, guestGroups = new Map(),
   deliver, enqueueMedia, logInbound, log = () => {}, onApprovalCandidate = () => {}, onHelp = () => false,
 }) {
   const allowedChats = new Set([String(groupId)]);
@@ -33,9 +33,19 @@ export function createHandlers({
   function allowDecision({ chatId, fromId, isBot, chatType }) {
     if (isBot || fromId == null || fromId === "" || String(fromId) === "undefined") return false;
     const chat = String(chatId), from = String(fromId);
-    if (!allowedUsers.has(from)) return false;
-    return allowedChats.has(chat) || (chatType === "private" && chat === from);
+    const isGroup = chatType === "group" || chatType === "supergroup";
+    if (!allowedUsers.has(from)) return isGuest({ chat, from, isGroup });
+    return allowedChats.has(chat) || (isGroup && guestGroups.has(chat))
+      || (chatType === "private" && chat === from);
   }
+  // Vendeg (TELEGRAM_GUEST_GROUPS): csak a hozza rendelt CSOPORTBAN — a chat-tipus
+  // is szamit, igy egy hamis/privat chat azonos id-vel sem nyit kaput.
+  function isGuest({ chat, from, isGroup }) {
+    return isGroup && chat !== from && (guestGroups.get(chat)?.has(from) ?? false);
+  }
+  const guestLabel = (who, chatId, fromId, chatType) =>
+    !allowedUsers.has(String(fromId)) && isGuest({ chat: String(chatId), from: String(fromId),
+      isGroup: chatType === "group" || chatType === "supergroup" }) ? `${who} (guest)` : who;
   // A jovahagyo webhook (3.1) jeloltje a sajat csoport NEM allowlistes tagja is
   // lehet: a jogosultsagot a szerver donti el (tg_from_id), es ez az ut a pane-t
   // NEM eri el. Csak a jelolt-kepzeshez — kezbesitesre SOHA.
@@ -66,7 +76,9 @@ export function createHandlers({
     // Kozos csoportban csak @botnev-es uzenet vagy a bot uzenetere adott reply
     // jut be (BRIDGE_REQUIRE_MENTION=false: dedikalt csoport, minden bemegy).
     const isGroupChat = msg.chat?.type === "group" || msg.chat?.type === "supergroup";
-    if (requireMention && isGroupChat) {
+    // Vendeg-csoport (TELEGRAM_GUEST_GROUPS) beszelgetos csoport: nincs mention-kapu,
+    // minden uzenet bemegy, es az agens donti el, neki szol-e (mint egy dedikalt csoport).
+    if (requireMention && isGroupChat && !guestGroups.has(chatId)) {
       const text = msg.text ?? msg.caption ?? "";
       const entities = msg.text != null ? msg.entities : msg.caption_entities;
       const mentioned = isMentioned(text, entities, bot().username);
@@ -84,7 +96,7 @@ export function createHandlers({
       }
       return;
     }
-    const who = msg.from?.first_name || msg.from?.username || fromId;
+    const who = guestLabel(msg.from?.first_name || msg.from?.username || fromId, chatId, fromId, msg.chat?.type);
     // Szerkesztett uzenetnel a mediat NEM toltjuk le ujra — szovegkent megy at.
     const media = edited ? null : pickMedia(msg, maxFileBytes);
     if (media) {
@@ -128,7 +140,7 @@ export function createHandlers({
     const oldE = reactionEmojis(mr.old_reaction);
     const added = reactionEmojis(mr.new_reaction).filter((e) => !oldE.includes(e));
     if (!added.length) return;
-    const who = mr.user?.first_name || mr.user?.username || fromId || "valaki";
+    const who = guestLabel(mr.user?.first_name || mr.user?.username || fromId || "valaki", chatId, fromId, mr.chat?.type);
     // Reakcio-jelolt (a `reaction`-illesztesu celoknak): sajat message_id nincs,
     // a reagalt uzenet a horgony celja — tg_message_id = tg_reply_to. Mint a
     // reply-nal: a tartos iras a deliver ELOTT (dobhat), a kuldes UTANA.

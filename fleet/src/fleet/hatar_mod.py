@@ -17,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-from fleet import titok_hely as H
+from fleet import titok_hely as H, titok_iras as W
 
 MAX_DAYS = 7
 
@@ -52,7 +52,7 @@ def on(reason: str, set_by: str, until: float | None = None, home: Path | None =
     reasons = [r for r in (old.get("reason", ""), reason) if r]
     doc = {"since": now, "until": until, "reason": "; ".join(dict.fromkeys(reasons)), "set_by": by,
            "until_local": _iso(until)}
-    H.write_atomic(path(home), json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+    W.write_secret(Path(home or Path.home()), path(home), json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
     return doc
 
 
@@ -65,7 +65,7 @@ def off(set_by: str | None = None, home: Path | None = None, now: float | None =
     rest = [] if set_by is None else [b for b in old.get("set_by", []) if b != set_by]
     if rest:
         old["set_by"] = rest
-        H.write_atomic(p, json.dumps(old, ensure_ascii=False, indent=1) + "\n")
+        W.write_secret(Path(home or Path.home()), p, json.dumps(old, ensure_ascii=False, indent=1) + "\n")
         return f"összeolvasztás-mód marad ({', '.join(rest)} miatt)"
     p.unlink(missing_ok=True)
     return "összeolvasztás-mód kikapcsolva"

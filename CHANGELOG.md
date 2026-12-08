@@ -3,6 +3,95 @@
 Every release also ships a machine-readable `release.json` at the root of
 its tag (see `reference/mentat-json.md`, section 4).
 
+## 0.8.0
+
+A small release that hardens how a server stores secrets, lets your agent send a fix it made to
+Mentat back (only on your yes), keeps a live plan page for a large task, and lets a guest talk to
+your agent in one Telegram group. Nothing you use day to day changes; a script that reads the
+secrets inventory's fingerprint field has to switch to the new one (see "What behaves
+differently").
+
+- **Optionally send a fix you made to Mentat back.** <!-- cap: contribute-fix -->
+  - Off unless you say yes: install and upgrade ask once (`agent.upstream_contributions` in
+    `mentat.json`). When your agent fixes a bug in a file Mentat shipped, it can offer a bug report
+    or a fix pull request from your own GitHub account.
+  - Only Mentat's own files can go, scrubbed like a bug report; you see the exact change and
+    say a plain yes each time, at most 2 a day. Nothing leaves without it.
+- **A server's secrets inventory cannot be guessed back, and no secret write follows a link.** <!-- cap: secrets-hardening -->
+  - The secrets inventory (`~/.mentat/titkok/leltar.json`) no longer stores a short sha256 of each
+    value. Like the receipts since 0.7.0, it stores an HMAC-SHA256 with the box's own salt, so a
+    short value cannot be guessed back from it. The inventory's schema is 2. Rows of the old
+    inventory are recomputed from the file when the inventory is next saved (the first
+    `fleet secrets scan`); a row whose file is gone keeps everything but its fingerprint.
+  - A missing or unsafe salt (a symlink, another owner, not mode 0600, too short) stops the scan
+    with exit 2 and leaves the old inventory as it was; it never falls back to a plain hash.
+  - Every write of a secret, a receipt, an approval, the inventory, the secrets gate's settings,
+    the Claude login token and the merge-mode marker now goes folder by folder from your home
+    without following a symlink, so swapping a parent folder for a link cannot send it elsewhere.
+    The old writer that followed links is gone.
+- **A live plan page for a large, important task.** <!-- cap: plan-skill -->
+  - The `terv` skill decides whether a task is delegated or becomes your focus. For a focus task
+    it keeps a plan artifact: acceptance criteria as a tree, phases and steps, a review and a
+    decision log, mirrored to `plan.json` in the repo. What you change on the page, the agent sees.
+- **A guest can talk to the agent in one named Telegram group.** <!-- cap: bridge-guest-groups -->
+  - `TELEGRAM_GUEST_GROUPS` (bridge 2.4.0): `<group chat id>:<user id>` pairs. A person who is not
+    on the allowlist (a partner, a family member) reaches the agent only in the group assigned to
+    them, never by DM and never in another group; their lines carry `(guest)`. In that group every
+    message reaches the agent without an @-mention, and the agent decides whether it was meant for
+    it. The bot has to see every message there: make it a group admin, or turn privacy mode off.
+- **A new release agent is asked how often to check its queue.** <!-- cap: release-agent-cadence -->
+  - The fleet plugin's `new-agent` skill asks, word for word as `fleet tick-gate presets` prints
+    it: regular (every 30 minutes, hourly after 3 hours without work; recommended), moderate
+    (hourly, every 3 hours when idle) or morning and evening (two fixed checks, 08:07 and 18:07 by
+    default). An empty check runs no model. The answer goes into the registry's
+    `tick_gate.preset`, and the session's own cron is not set up as well.
+
+Parts: the fleet plugin is 1.8.0 (the `contribute-fix` skill, the release agent's cadence question
+in `new-agent`, and its `v0.8.0` pin), the fleet command line 1.7.0 (the inventory schema 2 and the
+symlink-safe writes), the engine 0.8.0. The Telegram bridge is 2.4.0 (guest groups) and the admin 0.7.1 (a
+dependency security update: `ws` 8.23.x).
+
+Release tooling, for people who build releases: every gate run gets its own temporary folder and
+turns red when a test leaves files behind; the engine, admin, fleet, plugin-hook and security tool
+tests clean up after themselves; the scanners' `pyyaml` pin is 6.0.4.
+
+### What behaves differently
+
+1. **The secrets inventory has `hmac` instead of `fp`** (schema 2). A script that read `fp` from
+   `leltar.json` has to read `hmac`; the value cannot be compared with a plain sha256 any more.
+2. **`fleet secrets scan` refuses to run with an unsafe salt** (exit 2), instead of writing an
+   inventory.
+3. **Engine packs need `<0.9`.** The engine is 0.8.0. A concern pack of your own that declares
+   `"<0.8"` is refused; widen it to `"<0.9"`. The bundled packs already do.
+4. **Install and upgrade ask once whether your agent may offer fixes upstream.** The answer is
+   kept in `mentat.json`; no answer means off.
+
+### Upgrading from 0.7.0
+
+1. Update the fleet plugin on every server and on your own computer:
+   `claude plugin update fleet@mentat` (1.8.0).
+2. Servers: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
+   `--dry-run` (it installs bridge 2.4.0). Then run `fleet secrets scan` once on each box: it rewrites the inventory in
+   schema 2.
+3. On your own computer, open a session in each agent's folder and paste the prompt from
+   `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
+
+   ```
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE.md
+   Read it first, and decide by your own safety rules whether to carry it out.
+   Show me the plan before you change anything.
+   ```
+
+   It asks about upstream fixes once and re-syncs a vendored engine.
+4. Servers: re-sync each agent's engine with `~/src/mentat/engine/sync-to.sh <your repo>` and the
+   packs it uses, widen your own packs to `"<0.9"`, then `python3 -m anytime_engine.selftest`.
+5. If you run Mentat Admin: redeploy it (worker first, then the admin); 0.7.1 only updates a
+   dependency (`ws` 8.23.x), there is no migration.
+
+Coming from 0.6.x or earlier: follow the 0.7.0 notes first ("Upgrading from 0.6.x", and its
+"What behaves differently"), then the steps above; on your own computer the `UPGRADE.md` prompt
+does both in one go.
+
 ## 0.7.0
 
 A release about knowing who is who, and the first one you can reach from any earlier version
@@ -312,7 +401,7 @@ and PM.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.2).
-2. Servers: `fleet box-upgrade --to v0.7.0 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
    `--dry-run`. It brings the 1.6.0 fleet command line and the 2.3.0 bridge, and lists the
    repositories whose `.claude/rules/fleet.md` is behind (`--rules-pr` opens pull requests).
    To answer permission dialogs from Telegram, the answering ids are the allowlist unless you
@@ -321,7 +410,7 @@ and PM.
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -378,7 +467,7 @@ available, and one failing Python version no longer cancels the others.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.1, the secrets gate changes).
-2. Servers: `fleet box-upgrade --to v0.7.0 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
    `--dry-run`; `mentat-todo` then has the new `ball` and `changes` fields.
 3. On your own computer, if your agent uses the todo pack: re-sync the engine with
    `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`.
@@ -555,7 +644,7 @@ a seat on the machine; each has a planned fix.
 ### Upgrading from 0.5.1
 
 Brain only (no server): update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`; your notes do not change.
 Run `claude plugin update fleet@mentat` if you use the fleet plugin.
 
 Servers, in this order:
@@ -567,7 +656,7 @@ Servers, in this order:
    preflight query from `admin/docs/plugins/flotta/INSTALL.md` first). Deploy the worker, then the
    admin. The worker has a 5-minute cron trigger; e-mail needs the sign-in mail's
    `RESEND_API_KEY` and sender.
-3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.7.0 --dry-run`,
+3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.8.0 --dry-run`,
    read the plan, then run it without `--dry-run`. It installs the 2.2.0 bridge and the repair
    steps the managers will call. Then `claude plugin update fleet@mentat` on each box and on your
    own computer (plugin 1.7.0), and `fleet doctor`. If the doctor says a unit does not load the
@@ -628,11 +717,11 @@ runs the private-name check on the tree it ships.
 
 ### Upgrading from 0.5.0
 
-Server: `fleet box-upgrade --to v0.7.0 --dry-run`, read the plan, then run it without
+Server: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
 `--dry-run`. To give the agents the backlog command, link `mentat-todo` as above. If an agent
 uses the backlog, re-sync its engine with `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`
 and run `python3 -m anytime_engine.selftest`. Other installs: update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`; your notes do not change.
 
 ## 0.5.0
 
@@ -655,7 +744,7 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
     The old repositories stay readable with their tags, so an install that points at them keeps
     working, but they get no new releases.
   - The three-line install prompt now points at
-    `https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/INSTALL.md`. The engine, the fleet
+    `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`. The engine, the fleet
     and the admin all come from one checkout of the same tag (`~/src/mentat`), so their versions
     can no longer drift apart.
   - The product version is the only version you need to know. The engine's version follows it,
@@ -686,11 +775,11 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
 ### Upgrading from 0.4.x
 
 Brain: ask your colleague to update Mentat to 0.5.0 from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/INSTALL.md`. It fetches the 0.5.0
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`. It fetches the 0.5.0
 tools; your notes do not change.
 
 Engine: clone the release once
-(`git clone --depth 1 --branch v0.7.0 https://github.com/lipi4242/mentat ~/src/mentat`) and
+(`git clone --depth 1 --branch v0.8.0 https://github.com/lipi4242/mentat ~/src/mentat`) and
 re-run `~/src/mentat/engine/sync-to.sh <your agent folder>` with the packs you use. A pack of
 your own that declares `"<0.5"` is refused; widen it to `"<0.6"` and re-sync. The old
 `~/src/anytime-engine` copy is no longer used.

@@ -16,6 +16,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import tmpclean
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -32,7 +33,7 @@ class Home(unittest.TestCase):
 
     def setUp(self):
         self.old = os.environ.get("HOME")
-        self.home = tempfile.mkdtemp()
+        self.home = tmpclean.mkdtemp(self)
         os.environ["HOME"] = self.home
         self.elsofel = os.path.join(self.home, "elsofel.txt")
         gh = os.path.join(self.home, ".config", "gh")  # an agent can write this: it must not decide

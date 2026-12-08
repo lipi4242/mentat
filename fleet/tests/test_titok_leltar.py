@@ -82,7 +82,7 @@ class Scan(unittest.TestCase):
 
     def test_ujjlenyomat_es_inode(self):
         k = self.by["szervezo.env"]["keys"][0]
-        self.assertEqual(len(k["fp"]), 8)
+        self.assertEqual((len(k["hmac"]), "fp" in k), (64, False))
         st = os.stat(self.home / ".config/szervezo/szervezo.env")
         self.assertEqual((self.by["szervezo.env"]["dev"], self.by["szervezo.env"]["ino"]), (st.st_dev, st.st_ino))
 

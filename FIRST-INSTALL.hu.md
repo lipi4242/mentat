@@ -33,7 +33,7 @@ Mit csinálj:
 
 ```
 Telepítsd nekem a Mentat asszisztenst ebbe a mappába.
-A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/FIRST-INSTALL.hu.md
+A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/FIRST-INSTALL.hu.md
 Minden lépés előtt mondd el, mit csinálsz.
 ```
 
@@ -64,7 +64,7 @@ Semmi nem települ belőle, amíg nem kéred.
 
 ### Szabályok a telepítés egészére
 
-Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/reference/entry-rules.hu.md`-t, és az 1. lépés előtt kezdve az egész telepítés
+Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/reference/entry-rules.hu.md`-t, és az 1. lépés előtt kezdve az egész telepítés
 alatt kövesd; ha egy lépés és azok a szabályok ellentmondanak, a szabályok nyernek. Ehhez az
 oldalhoz két külső helyet neveznek meg: az 1. lépés rendszertelepítőit (winget, `xcode-select`,
 apt/dnf), csak a githez és a Pythonhoz; és ha a FELHASZNÁLÓ kéri a motort, az egy Mentat-klónt
@@ -108,7 +108,7 @@ Python-csomagot: a `9NQ7512CXL7T` a Microsoft Store-ból a Python Install Manage
 ### 2. lépés: az agy berendezése
 
 Töltsd le a
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/reference/initialization.hu.md`
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/reference/initialization.hu.md`
 fájlt (angol nyelvű FELHASZNÁLÓNÁL: `initialization.md`), és kövesd a végéig. Röviden ezt csinálja:
 
 1. egy üzenetben felteszi a pár valódi kérdést (nevek, megszólítás, kér-e emlékeztetőket a
@@ -133,4 +133,4 @@ Semmi nem kerül fel sehová, és távoli repót sem ad hozzá.
   --install`); onnantól óránként fut, amíg a gép ébren van. Windowson nincs háttér-ütemezés. Ezt
   mondd meg, ha a motort választja.
 - A flotta (mindig futó ágens, Telegram) Linux-szerverre való, nem erre a gépre. Itt ne ajánld fel.
-  Ha a FELHASZNÁLÓ rákérdez: `https://github.com/lipi4242/mentat/tree/v0.7.0/fleet`.
+  Ha a FELHASZNÁLÓ rákérdez: `https://github.com/lipi4242/mentat/tree/v0.8.0/fleet`.

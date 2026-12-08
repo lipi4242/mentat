@@ -25,6 +25,25 @@ https://github.com/lipi4242/mentat ~/src/mentat`.
    egy fejlesztői gépen marad felügyelet nélkül (`supervision: none`).
 4. Ha fleet: **kell-e Telegram-híd** (saját bot, a tulajdonos BotFatherén).
 5. Ha reducer: **milyen kadencia** (`tick_period_s`).
+6. Ha **kiadó ágens** (PR-okat kapuz és mergel): a kadencia a tick-kapué
+   (`tick_gate`), nem a session saját cronjáé. Kérdezd meg szó szerint
+   (`fleet tick-gate presets` kiírja):
+
+   > Milyen gyakran nézzen rá a kiadó ágens a sorra? Az üres ellenőrzés nagyon
+   > olcsó: nem fut AI, csak egy gyors lekérdezés — AI-kör csak akkor indul, ha
+   > van munka.
+   > 1. Rendszeres (aktív fejlesztéshez) (ajánlott) — 30 percenként; ha 3 órája
+   >    nem volt munka, óránként.
+   > 2. Mérsékelt — óránként; ha 3 órája nem volt munka, 3 óránként.
+   > 3. Reggel és este — napi két fix ellenőrzés (alapból 08:07 és 18:07,
+   >    átállítható).
+
+   A válasz a registry `tick_gate.preset`-je: `rendszeres` | `mersekelt` |
+   `reggel-este` (az utóbbinál `at` állítja az időpontokat). Mellé
+   `tick_cmd` (a tick promptja), `check: "builtin:release"` és a `release`
+   blokk (`repos_file` vagy `repos`, `state_file`, `todo_handle`); a
+   session saját cronját ilyenkor ne húzd fel (kettős tick). Részletek: a fleet-guide
+   „Tick-kapu” szakasza.
 
 ## 1. Repó
 ```bash
@@ -34,7 +53,7 @@ cd <név>-assistant && git commit --allow-empty -m "chore: <név> születik"
 
 ## 2. Agy (ha kell)
 Kövesd a bootstrap eljárást: `WebFetch
-https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/reference/initialization.md`
+https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/reference/initialization.md`
 és hajtsd végre a repóban (AGENTS.md, brain/, intro-chat). Jegyezd fel a
 verziót (a README-ben áll), a `fleet join --brain <verzió>` ezt teszi a
 manifestbe.
@@ -56,7 +75,7 @@ plugin engedélyezését. Commitold.
 ## 5. Registry + kihelyezés (ha boxra kerül)
 1. PR a registry-repódba (amire a `FLEET_REGISTRY` mutat): egy bejegyzés az
    `agents.json`-ban (`agent, unit, session, workdir, model, host, status,
-   rc_name, proactive, loop_cmd, tick_period_s, telegram_bot, bridge,
+   rc_name, proactive, loop_cmd, tick_period_s, tick_gate (kiadó ágensnél), telegram_bot, bridge,
    runbook`) és egy runbook `runbooks/<név>.md` (a runbook útvonala a
    registry könyvtárához relatív). Ez emberi jóváhagyású sáv.
 2. A boxon, merge után: a registry-checkout frissítése (`git pull`), aztán

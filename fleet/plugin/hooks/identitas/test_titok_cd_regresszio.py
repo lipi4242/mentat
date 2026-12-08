@@ -8,6 +8,7 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import tmpclean
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -65,7 +66,7 @@ class CdRegresszio(unittest.TestCase):
     def setUp(self):
         keys = ("HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "FLEET_AGENT", "FLEET_REGISTRY")
         self.old = {k: os.environ.get(k) for k in keys}
-        self.h = h = os.path.realpath(tempfile.mkdtemp())
+        self.h = h = os.path.realpath(tmpclean.mkdtemp(self))
         self.addCleanup(shutil.rmtree, h, True)
         os.environ["HOME"] = h
         for k in keys[1:]:

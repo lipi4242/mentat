@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tmpclean
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -16,7 +17,7 @@ import agens_hatar as A  # noqa: E402
 class Base(unittest.TestCase):
     def setUp(self):
         self.old = os.environ.get("HOME")
-        self.h = os.path.realpath(tempfile.mkdtemp())
+        self.h = os.path.realpath(tmpclean.mkdtemp(self))
         self.addCleanup(shutil.rmtree, self.h, True)
         self.addCleanup(lambda: os.environ.__setitem__("HOME", self.old) if self.old else None)
         os.environ["HOME"] = self.h

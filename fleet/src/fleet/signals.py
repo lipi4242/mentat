@@ -316,7 +316,8 @@ def rc_signal(entry: dict, sid: str | None, process_started_s: int | None,
 
 def _auth(entry: dict, sid: str | None) -> dict:
     from fleet.authsig import auth_signal   # külön modul, körkörös import nélkül
-    return auth_signal(entry, sid).as_dict()
+    from fleet.login_pane import login_line  # a pane alja a második bizonyíték (csak olvas)
+    return auth_signal(entry, sid, pane_line=login_line(entry)).as_dict()
 
 
 def measure(entry: dict, procs: list[dict] | None = None) -> dict:

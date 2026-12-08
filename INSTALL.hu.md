@@ -11,6 +11,6 @@ Az oldal azért maradt meg, hogy a régebbi linkek működjenek. Két részre v�
 ## A Claude-nak
 
 A Mentat telepítéséhez küldtek ide. Töltsd le ugyanennek a tagnek a
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/FIRST-INSTALL.hu.md` oldalát, és kövesd
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/FIRST-INSTALL.hu.md` oldalát, és kövesd
 (ugyanez a cím `UPGRADE.hu.md`-vel, ha ebben a mappában már van asszisztens: saját `AGENTS.md`).
 Pontosan annak a címnek a tagjét használd, amelyik ide hozott; ez az oldal semmi mást nem kér.

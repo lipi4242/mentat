@@ -49,6 +49,9 @@ stops on them by itself (exit 5).
    draft is (`.mentat/bug-reports/…/draft.md`) and the link it printed, so they can paste it.
    Exit 6: three reports today already; leave it for tomorrow.
 
+When you already fixed it locally in a file Mentat ships and upstream contributions are on, the
+`contribute-fix` skill offers this report or the fix itself as a pull request.
+
 ## Limits
 
 The approval code binds the yes to the exact text; it cannot prove who said yes. That is your

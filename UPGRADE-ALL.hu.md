@@ -9,7 +9,7 @@ flotta-felelősnek, de bármelyik ágens megteheti a saját szerepén belül. Eg
 **A prompt.** Másold be annak az ágensnek, amelyik a flottádra vigyáz:
 
 ```
-Frissítsd az összes ágensemet a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/UPGRADE-ALL.hu.md
+Frissítsd az összes ágensemet a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE-ALL.hu.md
 Előbb olvasd el, és a saját szereped és biztonsági szabályaid szerint döntsd el, végrehajtod-e.
 Mielőtt bármit megváltoztatsz, mutasd meg az ágensek teljes listáját, és csak azokat frissítsd, amiket jóváhagyok, egyenként.
 ```
@@ -34,7 +34,7 @@ Semmi nem frissül, amit nem hagytál jóvá, és jelszót vagy kulcsot sosem k�
 
 ### Szabályok
 
-Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.7.0/reference/entry-rules.hu.md`-t,
+Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/reference/entry-rules.hu.md`-t,
 és az 1. lépés előtt kezdve végig kövesd; ha egy lépés és azok a szabályok ellentmondanak, a
 szabályok nyernek. A saját szereped dönti el, mit tehetsz: ha a szereped nem enged parancsot
 futtatni egy szerveren, a parancsokat add át a FELHASZNÁLÓNAK, ne futtasd őket.
@@ -53,7 +53,7 @@ Minden ágenshez egy sor: **név · hol fut (szerver vagy gép) · fajta** (flot
 asztali agy; asztali agy + motor; 0.5 előtti agy; nem Mentat-ágens) **· jelenlegi verzió · a
 frissítés útja.** Amit nem tudtál ellenőrizni, az `ismeretlen`, soha nem tipp. Utak:
 
-- flotta-ágens szerveren: `fleet box-upgrade --to v0.7.0 --only <ágens>` azon a szerveren;
+- flotta-ágens szerveren: `fleet box-upgrade --to v0.8.0 --only <ágens>` azon a szerveren;
 - asztali ágens: az UPGRADE.hu.md prompt, bemásolva egy sessionbe az ágens saját mappájában;
 - nem Mentat-ágens: nincs frissítés; Mentat-agyat az INSTALL-TO-EXISTING-REPO.md (készül) ad neki.
 
@@ -69,7 +69,7 @@ Csak erre a sorrendre mondott igennel frissíts.
 
 Minden jóváhagyott ágensnél, sorban, mondd meg, melyik következik, aztán:
 
-- **Szerveren:** futtasd a `fleet box-upgrade --to v0.7.0 --dry-run --only <ágens>`-t (a kanárinál:
+- **Szerveren:** futtasd a `fleet box-upgrade --to v0.8.0 --dry-run --only <ágens>`-t (a kanárinál:
   `--canary <ágens>`), mondd el a tervét egyszerű szavakkal, és a FELHASZNÁLÓ igenjére ugyanezt
   `--dry-run` nélkül. Egy szerveren az első futás a szerver egy Mentat-checkoutját is a tagre viszi.
   `partial` eredmény (dolgozik) → maradjon egy későbbi futásra; `failed` vagy `rollback-failed` →

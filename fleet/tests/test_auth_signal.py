@@ -32,11 +32,12 @@ class TestAuthVerdict(unittest.TestCase):
         self.assertEqual(v([OK, FAIL1, FAIL2, RECOVERED]), "ok")   # a gyógyulás nyoma a későbbi valódi válasz
 
     def test_expired_reports_since_first_failure_of_the_run_and_count(self):
-        state, detail, data = authsig.auth_verdict(authsig.auth_events([FAIL1, OK, FAIL1, FAIL2]))
+        state, detail, data = authsig.auth_verdict(authsig.auth_events([FAIL1, OK, FAIL1, FAIL2]),
+                                                   authsig.login_hint({"agent": "beta"}))
         self.assertEqual(state, "expired")
         self.assertEqual(data["failed"], 2)
         self.assertEqual(data["since_s"], authsig.auth_events([FAIL1])[0][0])
-        self.assertIn("claude auth login", detail)
+        self.assertIn("fleet login beta", detail)
 
 
 def _entry():

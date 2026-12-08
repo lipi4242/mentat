@@ -2,6 +2,19 @@
 
 A `capability-log.json`-ból generált fájl, kézzel ne írd.
 
+## 0.8.0 (még nincs kiadva)
+
+### Munkavégzés és projektek
+
+- Élő terv-oldal egy nagy, fontos feladathoz. A terv skill eldönti: delegálás vagy fókusz; fókusznál terv-artifactot vezet elfogadási kritériumokkal fában, fázisokkal és lépésekkel, review-val és döntésnaplóval, plan.json tükörrel; amit az oldalon átírsz, azt az ágens is látja. (Új: `terv`)
+
+### Működés és rugalmasság
+
+- Egy saját javítás visszaküldése a Mentatnak, ha kéred. Csak igenre kapcsol be; ha az ágens a Mentat egy szállított fájlját javítja, hibajegyet vagy javító PR-t ajánl a saját GitHub-fiókodról, kitakarítva, minden alkalommal tiszta igen után, naponta legfeljebb kettőt. (Bővült: `mentat.status`)
+- A szerver titok-leltára nem fejthető vissza, és egyetlen titok-írás sem követ linket. A leltár a box sójával számolt HMAC-SHA256-ot tárol (schema 2, a régi sorok mentéskor újraszámolódnak, hibás sónál a scan megáll); minden titok-, nyugta-, jóváhagyás- és token-írás mappánként, symlink követése nélkül megy. (Javult: `fleet`)
+- Az új kiadó ágenstől megkérdezzük, milyen gyakran nézze a sort. A new-agent a három tick-kapu preset egyikét kérdezi (rendszeres, mérsékelt, reggel és este); az üres ellenőrzés nem futtat modellt. (Javult: `fleet`)
+- Egy vendég egy megnevezett Telegram-csoportban beszélhet az ágenssel. TELEGRAM_GUEST_GROUPS (híd 2.4.0): egy nem allowlistes ember csak a hozzá rendelt csoportban beszélhet az ágenssel, DM-ben soha; a sorain (guest) jelölés; abban a csoportban minden üzenet @-említés nélkül is eljut az ágenshez. (Javult: `fleet`)
+
 ## 0.7.0 (még nincs kiadva)
 
 ### Memória és tudás

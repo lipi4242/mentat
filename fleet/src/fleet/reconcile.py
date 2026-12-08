@@ -169,7 +169,7 @@ def decide(entry: dict, m: dict, st, *, unit_active: bool | None,
     if auth.get("state") == "expired":
         # restart nem gyógyítja; a kulcs a lejárat ideje, hogy egy új lejárat új riasztás legyen
         acts.append((f"alert:auth:{a}:{int(auth.get('data', {}).get('since_s') or 0)}",
-                     f"{a}: lejárt a Claude-login — {auth.get('detail', '')}"))
+                     f"{a}: {auth.get('detail') or 'lejárt a Claude-login'}"))
     rss = s["process"]["data"].get("rss_mb") or 0
     idle = (m.get("transcript_age_s") or 0) > TRANSCRIPT_FRESH_S
     if rss > MEMORY_MAX_MB:
