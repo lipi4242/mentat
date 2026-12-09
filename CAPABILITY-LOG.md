@@ -2,6 +2,12 @@
 
 Generated from `capability-log.json` - do not edit by hand.
 
+## 0.8.1 (not released yet)
+
+### Operation and flexibility
+
+- The prompt-change watcher no longer floods Telegram. Claude Code's skill-sync bookkeeping files no longer count as a prompt change, and a report-only change is one message per server, not one per agent and per flip; it repeats after 7 days. (Improved: `fleet`)
+
 ## 0.8.0 (not released yet)
 
 ### Work and projects

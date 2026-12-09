@@ -11,7 +11,7 @@ This page is kept so that older links still work. It has been split in two:
 ## For Claude
 
 You were sent here to install Mentat. Fetch the same tag's
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/FIRST-INSTALL.md` and follow it
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/FIRST-INSTALL.md` and follow it
 (the same address with `UPGRADE.md` if this folder already holds an assistant: an `AGENTS.md` of
 its own). Use exactly the tag of the address that brought you here; nothing on this page asks
 for anything else.

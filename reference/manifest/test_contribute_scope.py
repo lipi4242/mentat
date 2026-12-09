@@ -79,7 +79,7 @@ class Edges(unittest.TestCase):
         (self.i.bin / "release.json").write_text(json.dumps(rel))
         (self.i.base / "reference/manifest/notes.md").write_text("public notes\n")
         with (self.i.base / "reference/initialization.md").open("a") as fh:
-            fh.write('-o ".mentat/bin/../../notes.md" "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/'
+            fh.write('-o ".mentat/bin/../../notes.md" "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/'
                      'reference/manifest/notes.md"\n')
         r, d = self.i.draft("--file", str(self.i.repo / "notes.md"))
         self.assertEqual(r.returncode, 7, r.stdout)

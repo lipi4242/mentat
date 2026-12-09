@@ -2,6 +2,12 @@
 
 A `capability-log.json`-ból generált fájl, kézzel ne írd.
 
+## 0.8.1 (még nincs kiadva)
+
+### Működés és rugalmasság
+
+- A prompt-változás figyelő nem árasztja el a Telegramot. A Claude Code skill-szinkronjának könyvelő fájljai nem számítanak prompt-változásnak, és a csak-jelzés változásról boxonként egy üzenet megy, nem ágensenként és nem minden billenéskor; 7 nap után ismétel. (Javult: `fleet`)
+
 ## 0.8.0 (még nincs kiadva)
 
 ### Munkavégzés és projektek

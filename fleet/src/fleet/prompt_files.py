@@ -28,6 +28,10 @@ SETTINGS = ("settings.json",)
 MAX_DEPTH = 5          # az @include-lánc mélysége (a Claude Code is korlátoz)
 MAX_FILES = 2000       # egy elszabadult skill-fa se tegye lassúvá a 5 perces kört
 TIME_BUDGET_S = 20.0   # ágensenként; túllépve a mérés ebben a körben elmarad (None)
+#: a Claude Code skill-szinkronjának könyvelése (`skills/synced/<id>/…`): minden szinkronkör
+#: újraírja, a skillek tartalma nélkül; a tartalom a SKILL.md-kben és társaikban van
+SYNC_DIR = ("skills", "synced")
+SYNC_BOOKKEEPING = ("manifest.json",)
 _INCLUDE = re.compile(r"(?:^|\s)@((?:~/|\.{1,2}/|/)?[\w.\-][\w.\-/]*)")
 
 
@@ -60,6 +64,16 @@ def settings_paths(entry: dict, home: Path) -> list[Path]:
     return [Path(entry.get("workdir") or ".") / ".claude" / s for s in SETTINGS] + [config_root(entry, home) / "settings.json"]
 
 
+def sync_bookkeeping(p: Path) -> bool:
+    """Pure: a szinkron könyvelő-fájlja (dotfájl a synced alatt, vagy a mappa manifestje)."""
+    parts = p.parts
+    for i in range(len(parts) - 2):
+        if parts[i:i + 2] == SYNC_DIR:
+            rest = parts[i + 2:]
+            return any(x.startswith(".") for x in rest) or (len(rest) == 2 and rest[1] in SYNC_BOOKKEEPING)
+    return False
+
+
 def roots(entry: dict, home: Path) -> list[Path]:
     """A kiinduló fájlok (létezőek és nem létezőek is: a megjelenés is változás)."""
     wd = Path(entry.get("workdir") or ".")
@@ -72,7 +86,7 @@ def roots(entry: dict, home: Path) -> list[Path]:
     out += settings_paths(entry, home) + [cfg / "CLAUDE.md"]
     for base in (wd / ".claude", cfg):
         for t in TREES:
-            out += walk(base / t, MAX_FILES)
+            out += [p for p in walk(base / t, MAX_FILES) if not sync_bookkeeping(p)]
     return out
 
 
@@ -116,5 +130,6 @@ def newer_than(paths, t: float, slack_s: float = 2.0) -> list[str]:
 
 
 def changed(old: dict, new: dict) -> list[str]:
-    """Pure: a tartalmilag eltérő utak (új, törölt, átírt), rendezve."""
-    return sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
+    """Pure: a tartalmilag eltérő utak (új, törölt, átírt), rendezve. A szinkron
+    könyvelő-fájlja egy régebbi verzió alapvonalában sem számít (frissítés után)."""
+    return sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k) and not sync_bookkeeping(Path(k)))

@@ -3,6 +3,36 @@
   "_doc": "One entry per release step. A change moves one or more catalog capabilities (reference/manifest/capabilities/*.json): new | extended | improved | removed. Each change is one CHANGELOG bullet carrying <!-- cap: <id> -->. Check and render: python3 reference/manifest/mentat_caplog.py check | render md --lang en|hu | render json.",
   "releases": [
     {
+      "version": "0.8.1",
+      "date": null,
+      "components": {
+        "brain": "0.8.1",
+        "engine": "0.8.1",
+        "fleet": "0.8.1",
+        "admin": "0.7.1"
+      },
+      "changes": [
+        {
+          "id": "prompt-drift-quiet",
+          "component": "brain",
+          "title": {
+            "en": "The prompt-change watcher no longer floods Telegram",
+            "hu": "A prompt-változás figyelő nem árasztja el a Telegramot"
+          },
+          "summary": {
+            "en": "Claude Code's skill-sync bookkeeping files no longer count as a prompt change, and a report-only change is one message per server, not one per agent and per flip; it repeats after 7 days.",
+            "hu": "A Claude Code skill-szinkronjának könyvelő fájljai nem számítanak prompt-változásnak, és a csak-jelzés változásról boxonként egy üzenet megy, nem ágensenként és nem minden billenéskor; 7 nap után ismétel."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.8.0",
       "date": null,
       "components": {

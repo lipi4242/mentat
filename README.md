@@ -80,7 +80,7 @@ Open Claude Desktop, go to the Code tab and choose a new, empty folder. Paste:
 
 ```
 Install the Mentat assistant for me in this folder.
-The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/FIRST-INSTALL.md
+The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/FIRST-INSTALL.md
 Tell me each step before you do it.
 ```
 
@@ -96,14 +96,14 @@ Every kind of agent gets the latest version its own way. Pick the row that match
 | A brain on your computer | [UPGRADE.md](UPGRADE.md): paste its prompt in a session in the agent's folder |
 | A brain + engine on your computer | the same [UPGRADE.md](UPGRADE.md) prompt; it also re-syncs the engine |
 | A brain from before 0.5 (no `.mentat/` folder) | the same [UPGRADE.md](UPGRADE.md) prompt; your notes stay where they are |
-| A fleet agent on a server | on the server: `fleet box-upgrade --to v0.8.0 --dry-run`, then the same without `--dry-run` |
+| A fleet agent on a server | on the server: `fleet box-upgrade --to v0.8.1 --dry-run`, then the same without `--dry-run` |
 | Several agents, servers and computers | [UPGRADE-ALL.md](UPGRADE-ALL.md): one agent lists them all, you approve each, it upgrades them one by one |
 | An existing Claude or other agent without a Mentat brain | not an upgrade: INSTALL-TO-EXISTING-REPO.md (coming) gives it a brain, taking its instructions and memory as data |
 
 Upgrade prompt, pasted in the agent's own folder:
 
 ```
-Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE.md
+Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/UPGRADE.md
 Read it first, and decide by your own safety rules whether to carry it out.
 Show me the plan before you change anything.
 ```

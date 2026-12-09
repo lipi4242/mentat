@@ -21,8 +21,8 @@ REDUCER = "def reduce(state):\n    return state\n"
 MAIL = "anna.kovacs" + "@" + "corp-mail.hu"
 HOME = "/Us" + "ers/annak/agent/.env"
 GH_TOKEN = "gh" + "p_" + "aB3dE5gH7jK9" * 3
-CURL = ('curl -o ".mentat/bin/#1" "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/reference/manifest/'
-        '{mentat_widget.py}" -o .mentat/bin/release.json "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/release.json"\n')
+CURL = ('curl -o ".mentat/bin/#1" "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/reference/manifest/'
+        '{mentat_widget.py}" -o .mentat/bin/release.json "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/release.json"\n')
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, sys
 a = sys.argv[1:]

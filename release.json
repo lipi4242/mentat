@@ -1,31 +1,26 @@
 {
   "component": "mentat",
-  "version": "0.8.0",
-  "date": "2026-12-08",
-  "severity": "minor",
-  "security": true,
-  "breaking": true,
+  "version": "0.8.1",
+  "date": "2026-12-09",
+  "severity": "patch",
+  "security": false,
+  "breaking": false,
   "migrations_from": [
-    "0.5",
-    "0.6",
-    "0.7"
+    "0.8"
   ],
   "you_need_to": [
-    "Update the fleet plugin on every server and on your own computer: claude plugin update fleet@mentat (1.8.0).",
-    "Servers: fleet box-upgrade --to v0.8.0 --dry-run, read the plan, then run it without --dry-run (fleet command line 1.7.0, bridge 2.4.0); then fleet secrets scan once per box, which rewrites the secrets inventory in schema 2 (old rows are recomputed when it is saved).",
-    "On your own computer, in each agent's folder, paste the prompt from https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE.md; for a whole fleet give UPGRADE-ALL.md to the agent that looks after it.",
-    "Servers: re-sync each agent's engine with ~/src/mentat/engine/sync-to.sh <your-repo> and the packs it uses, widen your own concern packs to \"<0.9\", then python3 -m anytime_engine.selftest.",
-    "If you run Mentat Admin: redeploy it (worker first, then the admin; 0.7.1, a dependency security update, ws 8.23.x); there is no migration."
+    "Servers: fleet box-upgrade --to v0.8.1 --dry-run, read the plan, then run it without --dry-run (fleet command line 1.7.1, the quieter prompt-change watcher); no agent restart is needed.",
+    "Update the fleet plugin on every server and on your own computer: claude plugin update fleet@mentat (1.8.1, only the release pin in new-agent)."
   ],
-  "changelog": "CHANGELOG.md#080",
+  "changelog": "CHANGELOG.md#081",
   "requires_if_present": {
     "engine": ">=0.8.0,<0.9"
   },
   "components": {
-    "engine": "0.8.0",
-    "fleet_cli": "1.7.0",
+    "engine": "0.8.1",
+    "fleet_cli": "1.7.1",
     "bridge": "2.4.0",
-    "plugin": "1.8.0",
+    "plugin": "1.8.1",
     "admin": "0.7.1"
   },
   "files": {
@@ -195,10 +190,10 @@
     "skills/contribute-fix/SKILL.hu.md": "ec05fec916211b953b660b699a1f8f24d84d148c21285edc5487539c22001a81",
     "skills/develop/SKILL.en.md": "fa9654e6a9491fc386803c9bb9c88c72335e1cd33a3be5643ad6899d8aea0f80",
     "skills/develop/SKILL.hu.md": "7cfb8e1698dd8e6711feeb352da209b6cba77a162e793c6f01e34455286f9027",
-    "skills/model/SKILL.en.md": "37ae8a10a08d9b58d01351dbb045f0d92377da090e5340ffc4d3512554c8f30c",
-    "skills/model/SKILL.hu.md": "fd4eb1ddf635d73c172087304fe9764766790177644297d5ac07234bcf83da59",
-    "skills/status/SKILL.en.md": "528c7da5ba0d5b89798385d3aa4915ea60dfe79efb1f79c731764deeb39459c0",
-    "skills/status/SKILL.hu.md": "25bb4ffdd4efe4eea2683e56942839ac0893154d7d0cbd8fde78301fa2eb08ee",
+    "skills/model/SKILL.en.md": "537f34595ec68c130da4ae6648499a737895f9690584c05c855699dfbc7f554d",
+    "skills/model/SKILL.hu.md": "3ab4159c5cd5be200b8d0ce0c94a35644179c34360bed1e5498d92a86157307a",
+    "skills/status/SKILL.en.md": "4562f28efac293542713e056464a320a9a676c86c87b0170d9e5345cb6735d8b",
+    "skills/status/SKILL.hu.md": "db10369a9e01c7c82a78ce3b1c714ca64558e3e84e5d30e226b186cff92c4797",
     "skills/subagent/SKILL.en.md": "b067fe9ec0d3c67e965378d7807bb900c20e25ea8c85456be515905bf2f9bb8f",
     "skills/subagent/SKILL.hu.md": "943edd7667273233d6b9ff5757e6c175d380ee2647fdcfcc51f275ed6b9b407f",
     "skills/terv/SKILL.en.md": "368ecb0ace8035927ff65a403b05efb6147fc755f48ddd08e58f0e7ef4a7b965",

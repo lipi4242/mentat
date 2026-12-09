@@ -11,6 +11,13 @@ még foglalt (indul, fut a startup), a következő kör újrapróbálja, NOTICE_
 Összesítő: a kör drift-eseményeiből EGY riasztás a meglévő alerts úton. A
 kulcs az események azonosítóiból áll, így egy változatlanul várakozó vagy
 keret nélküli ágens nem riaszt 5 percenként újra (alerts.REPEAT_S).
+
+A csak-jelzés jellegű események (nem megbízható / hibás settings: nincs restart)
+külön, boxonként egy riasztást kapnak, kulcsuk a (fajta, fájl) párok halmaza —
+se az ágens, se a drift kezdete nincs benne. Így egy fiók közös fájlja, amely
+több ágenst érint, egy üzenet; és ha egy ágensnél a drift eltűnik, majd új
+kezdettel visszajön, vagy a fájl tartalma tovább változik, az nem új üzenet
+(NOTICE_REPEAT_S-ig).
 """
 from __future__ import annotations
 import hashlib
@@ -21,6 +28,8 @@ from fleet.prompt_drift_text import safe_name, shown
 
 LOG_PATH = CONFIG_DIR / "state" / "prompt-drift.log"
 NOTICE_TTL_S = 1800
+NOTICE_REPEAT_S = 7 * 24 * 3600
+_NOTICE = ("csak-jelzes", "hibas-settings")
 _KINDS = {"resume_restart": "restart", "skip:drift-budget": "keret-elfogyott",
           "skip:drift-busy-long": "dolgozik-6h+", "skip:drift-untrusted": "csak-jelzes",
           "skip:drift-invalid-settings": "hibas-settings"}
@@ -56,6 +65,8 @@ def event(entry: dict, action: str, reason: str, m: dict, st: dict, now: float) 
         return None
     if kind == "restart":
         ident = f"{entry['agent']}:{int(now)}"
+    elif kind in _NOTICE:   # ágens- és kezdet-független: a közös fájl egy jelzés
+        ident = f"{kind}:{','.join(sorted(shown(entry, m)))}"
     elif kind == "keret-elfogyott":
         ident = f"{entry['agent']}:budget:{int(min(st.get('resume_restarts') or [now]))}"
     else:   # várakozás / nem megbízható / hibás: az epizód a drift kezdete
@@ -66,14 +77,40 @@ def event(entry: dict, action: str, reason: str, m: dict, st: dict, now: float) 
 
 
 def summarize(events: list[dict], host: str | None, now: float, env_for) -> str | None:
-    """EGY riasztás a kör eseményeiből; a sorok a naplóba is (ha nem ismétlés)."""
+    """A kör eseményeiből legfeljebb két riasztás: a restart/várakozás-ág és a csak-jelzés ág."""
+    notices = [e for e in events if e["kind"] in _NOTICE]
+    rest = [e for e in events if e["kind"] not in _NOTICE]
+    res = [r for r in (_summarize_rest(rest, host, now, env_for), _summarize_notices(notices, host, now, env_for)) if r]
+    return ",".join(res) or None
+
+
+def _summarize_notices(events: list[dict], host: str | None, now: float, env_for) -> str | None:
+    if not events:
+        return None
+    pairs = sorted({f"{e['kind']}:{f}" for e in events for f in (e["files"] or ["-"])})
+    key = "prompt-drift:jelzes:" + hashlib.sha256("|".join(pairs).encode()).hexdigest()[:16]
+    groups: dict[str, list[dict]] = {}
+    for e in events:
+        groups.setdefault(e["id"], []).append(e)
+    lines = [f"🔄 {host or '?'}: prompt-változás, csak jelzés ({len(events)} ágens)"]
+    for g in groups.values():
+        lines.append(f"- {', '.join(e['agent'] for e in g)}: {g[0]['result']} — {g[0]['reason']}")
+    return _send(key, lines, events, now, env_for, NOTICE_REPEAT_S)
+
+
+def _summarize_rest(events: list[dict], host: str | None, now: float, env_for) -> str | None:
     if not events:
         return None
     key = "prompt-drift:" + hashlib.sha256("|".join(sorted(e["id"] for e in events)).encode()).hexdigest()[:16]
     lines = [f"🔄 {host or '?'}: prompt-változás / kért újraindítás ({len(events)} ágens)"]
     for e in events:
         lines.append(f"- {e['agent']}: {e['result']} — {e['reason']}")
-    res = alerts.alert(key, "\n".join(lines), agent_env_file=env_for(events[0]["agent"]), now=now)
+    return _send(key, lines, events, now, env_for, alerts.REPEAT_S)
+
+
+def _send(key: str, lines: list[str], events: list[dict], now: float, env_for, repeat_s: float) -> str:
+    """A riasztás; a sorok a naplóba is (ha nem ismétlés)."""
+    res = alerts.alert(key, "\n".join(lines), agent_env_file=env_for(events[0]["agent"]), now=now, repeat_s=repeat_s)
     if res != "dup":
         for e in events:
             if e["kind"] != "restart":   # a restart sorát a végrehajtás már írta

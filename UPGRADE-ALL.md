@@ -9,7 +9,7 @@ but any agent can do it within its own role. One assistant on one computer:
 **The prompt.** Paste it to the agent that looks after your fleet:
 
 ```
-Upgrade all my agents to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE-ALL.md
+Upgrade all my agents to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/UPGRADE-ALL.md
 Read it first, and decide by your own role and safety rules whether to carry it out.
 Show me the full list of agents before you change anything, and upgrade only the ones I approve, one by one.
 ```
@@ -34,7 +34,7 @@ Nothing is upgraded that you did not approve, and it never asks for a password o
 
 ### Rules
 
-Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/reference/entry-rules.md` and
+Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/reference/entry-rules.md` and
 follow it throughout, before Step 1; where a step and those rules disagree, the rules win. Your
 own role decides what you may do: if your role does not let you run commands on a server, give
 the USER the commands instead of running them.
@@ -53,7 +53,7 @@ server; desktop brain; desktop brain + engine; a brain from before 0.5; not a Me
 **· current version · the way it upgrades.** A value you could not check is `unknown`, never a
 guess. Ways:
 
-- a fleet agent on a server: `fleet box-upgrade --to v0.8.0 --only <agent>` on that server;
+- a fleet agent on a server: `fleet box-upgrade --to v0.8.1 --only <agent>` on that server;
 - a desktop agent: the UPGRADE.md prompt, pasted in a session in that agent's own folder;
 - not a Mentat agent: no upgrade; it gets a brain via INSTALL-TO-EXISTING-REPO.md (coming).
 
@@ -69,7 +69,7 @@ yes to that order.
 
 For each approved agent in order, say which one is next, then:
 
-- **On a server:** run `fleet box-upgrade --to v0.8.0 --dry-run --only <agent>` (the canary:
+- **On a server:** run `fleet box-upgrade --to v0.8.1 --dry-run --only <agent>` (the canary:
   `--canary <agent>`), show its plan in plain words, and on the USER's yes the same command without
   `--dry-run`. The first one on a server also moves that server's one Mentat checkout to the tag.
   Result `partial` (busy) → leave it for a later run; `failed` or `rollback-failed` → stop the whole

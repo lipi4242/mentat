@@ -3,6 +3,34 @@
 Every release also ships a machine-readable `release.json` at the root of
 its tag (see `reference/mentat-json.md`, section 4).
 
+## 0.8.1
+
+A fix release for servers: the prompt-change watcher stops sending the same report again and
+again. Nothing breaks.
+
+- **The prompt-change watcher no longer floods Telegram.** <!-- cap: prompt-drift-quiet -->
+  - Claude Code's skill-sync bookkeeping files (`skills/synced/*/.last-complete-round` and
+    `manifest.json`) no longer count as a prompt change. The skills' real content (`SKILL.md` and
+    the rest) is still watched, so a skill that actually changes is still reported.
+  - A report-only change (a changed prompt file, or broken settings) is one message per server,
+    not one per agent, and a file that flips back and forth does not send a new one. The same
+    report repeats after 7 days. Restarts and their limits work as before.
+  - A baseline taken before the upgrade goes quiet right away; no agent restart is needed.
+
+Parts: the fleet command line is 1.7.1 (the watcher fix above) and the fleet plugin 1.8.1 (only
+the release pin in its `new-agent` skill, which now points at `v0.8.1`). The engine is 0.8.1
+because it follows the product version; its code is unchanged. The Telegram bridge stays 2.4.0
+and the admin 0.7.1.
+
+### Upgrading from 0.8.0
+
+1. Servers: `fleet box-upgrade --to v0.8.1 --dry-run`, read the plan, then run it without
+   `--dry-run`. The watcher picks up the new code in its next round.
+2. Update the fleet plugin on every server and on your own computer:
+   `claude plugin update fleet@mentat` (1.8.1).
+
+Coming from 0.7.x or earlier: follow the 0.8.0 notes first, then the steps above.
+
 ## 0.8.0
 
 A small release that hardens how a server stores secrets, lets your agent send a fix it made to
@@ -70,14 +98,14 @@ tests clean up after themselves; the scanners' `pyyaml` pin is 6.0.4.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.0).
-2. Servers: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.1 --dry-run`, read the plan, then run it without
    `--dry-run` (it installs bridge 2.4.0). Then run `fleet secrets scan` once on each box: it rewrites the inventory in
    schema 2.
 3. On your own computer, open a session in each agent's folder and paste the prompt from
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -401,7 +429,7 @@ and PM.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.2).
-2. Servers: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.1 --dry-run`, read the plan, then run it without
    `--dry-run`. It brings the 1.6.0 fleet command line and the 2.3.0 bridge, and lists the
    repositories whose `.claude/rules/fleet.md` is behind (`--rules-pr` opens pull requests).
    To answer permission dialogs from Telegram, the answering ids are the allowlist unless you
@@ -410,7 +438,7 @@ and PM.
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -467,7 +495,7 @@ available, and one failing Python version no longer cancels the others.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.1, the secrets gate changes).
-2. Servers: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.1 --dry-run`, read the plan, then run it without
    `--dry-run`; `mentat-todo` then has the new `ball` and `changes` fields.
 3. On your own computer, if your agent uses the todo pack: re-sync the engine with
    `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`.
@@ -644,7 +672,7 @@ a seat on the machine; each has a planned fix.
 ### Upgrading from 0.5.1
 
 Brain only (no server): update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/INSTALL.md`; your notes do not change.
 Run `claude plugin update fleet@mentat` if you use the fleet plugin.
 
 Servers, in this order:
@@ -656,7 +684,7 @@ Servers, in this order:
    preflight query from `admin/docs/plugins/flotta/INSTALL.md` first). Deploy the worker, then the
    admin. The worker has a 5-minute cron trigger; e-mail needs the sign-in mail's
    `RESEND_API_KEY` and sender.
-3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.8.0 --dry-run`,
+3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.8.1 --dry-run`,
    read the plan, then run it without `--dry-run`. It installs the 2.2.0 bridge and the repair
    steps the managers will call. Then `claude plugin update fleet@mentat` on each box and on your
    own computer (plugin 1.7.0), and `fleet doctor`. If the doctor says a unit does not load the
@@ -717,11 +745,11 @@ runs the private-name check on the tree it ships.
 
 ### Upgrading from 0.5.0
 
-Server: `fleet box-upgrade --to v0.8.0 --dry-run`, read the plan, then run it without
+Server: `fleet box-upgrade --to v0.8.1 --dry-run`, read the plan, then run it without
 `--dry-run`. To give the agents the backlog command, link `mentat-todo` as above. If an agent
 uses the backlog, re-sync its engine with `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`
 and run `python3 -m anytime_engine.selftest`. Other installs: update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/INSTALL.md`; your notes do not change.
 
 ## 0.5.0
 
@@ -744,7 +772,7 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
     The old repositories stay readable with their tags, so an install that points at them keeps
     working, but they get no new releases.
   - The three-line install prompt now points at
-    `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`. The engine, the fleet
+    `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/INSTALL.md`. The engine, the fleet
     and the admin all come from one checkout of the same tag (`~/src/mentat`), so their versions
     can no longer drift apart.
   - The product version is the only version you need to know. The engine's version follows it,
@@ -775,11 +803,11 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
 ### Upgrading from 0.4.x
 
 Brain: ask your colleague to update Mentat to 0.5.0 from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.0/INSTALL.md`. It fetches the 0.5.0
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/INSTALL.md`. It fetches the 0.5.0
 tools; your notes do not change.
 
 Engine: clone the release once
-(`git clone --depth 1 --branch v0.8.0 https://github.com/lipi4242/mentat ~/src/mentat`) and
+(`git clone --depth 1 --branch v0.8.1 https://github.com/lipi4242/mentat ~/src/mentat`) and
 re-run `~/src/mentat/engine/sync-to.sh <your agent folder>` with the packs you use. A pack of
 your own that declares `"<0.5"` is refused; widen it to `"<0.6"` and re-sync. The old
 `~/src/anytime-engine` copy is no longer used.
