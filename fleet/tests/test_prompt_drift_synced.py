@@ -48,6 +48,22 @@ class TestSyncedBookkeeping(Box):
         self.assertEqual(self.restarts(), [])
         self.assertIsNone(self.st().get("prompt_drift_since"))
 
+    def test_plugin_update_trash_is_not_drift(self):
+        """A plugin-frissítés a régi skill-példányt `skills/.trash/<id>/`-be teszi: nem prompt."""
+        self.seed(T0 - 1000)
+        self.round(T0)
+        for i in range(3):
+            self.put(f"skills/.trash/1797-x/{i}/SKILL.md", "# old copy\n")
+        self.settle(T0 + 300)
+        self.assertEqual(self.alerts, [])
+        self.assertEqual(self.restarts(), [])
+        self.assertIsNone(self.st().get("prompt_drift_since"))
+
+    def test_a_visible_skill_change_still_drifts(self):
+        self.assertFalse(prompt_files.ignored(Path("/h/.claude/skills/pdf/SKILL.md")))
+        self.assertTrue(prompt_files.ignored(Path("/h/.claude/skills/.trash/1/pdf/SKILL.md")))
+        self.assertFalse(prompt_files.ignored(Path("/h/.claude/rules/.x.md")))
+
     def test_bookkeeping_newer_than_process_start_is_not_stale(self):
         self.seed(self.started + 100)          # a szinkron az indulás UTÁN írt
         self.settle(T0)
@@ -58,7 +74,7 @@ class TestSyncedBookkeeping(Box):
         """A box frissítése után a futó ágensek alapvonala még tartalmazza a könyvelő-fájlokat
         (a régi kód vette fel); a hiányuk az új mérésben nem drift."""
         self.seed(T0 - 1000)
-        with mock.patch.object(prompt_files, "sync_bookkeeping", lambda p: False):
+        with mock.patch.object(prompt_files, "ignored", lambda p: False):
             self.round(T0)
         self.assertTrue(any(k.endswith(".last-complete-round") for k in self.st()["prompt_baseline"]["hashes"]))
         self.put(f"{SYNCED}/.last-complete-round", "round-2 cli.converted-skills\n")

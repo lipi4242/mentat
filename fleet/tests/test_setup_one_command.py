@@ -44,6 +44,22 @@ class TestSetupOneCommand(Home):
         self.assertIn("skipDangerousModePermissionPrompt", text)
         self.assertTrue(r["summary"].startswith("fleet setup probe --check:"), r["summary"])
 
+    def test_a_subfolder_of_the_main_fleet_repo_passes_the_git_check(self):
+        """`fleet new-agent --in-repo`: a workdir a fő repó almappája, saját .git nélkül."""
+        from fleet.setup import setup
+        sub = self.work / "probe"
+        sub.mkdir()
+        (sub / "AGENTS.md").write_text("# agy\n")
+        agents = json.loads((Path(os.environ["FLEET_REGISTRY"]) / "agents.json").read_text())
+        agents[0]["workdir"] = str(sub)
+        (Path(os.environ["FLEET_REGISTRY"]) / "agents.json").write_text(json.dumps(agents))
+        r = setup("probe", check=True, home=self.home, claude_bin=self.fb.claude, tmux_bin=self.fb.tmux)
+        self.assertNotIn("nem git repó", json.dumps(r, ensure_ascii=False))
+        self.assertIn(("join", "check", ["(nem írok)"]), [tuple(s) for s in r["steps"]])
+        (self.work / ".git").rename(self.work / "nem-git")  # ugyanez git nélkül: továbbra is megáll
+        r = setup("probe", check=True, home=self.home, claude_bin=self.fb.claude, tmux_bin=self.fb.tmux)
+        self.assertIn("nem git repó", json.dumps(r, ensure_ascii=False))
+
     def test_missing_tmux_stops_at_preflight_with_one_line_fix(self):
         from fleet.setup import setup
         r = setup("probe", check=True, home=self.home, claude_bin=self.fb.claude,

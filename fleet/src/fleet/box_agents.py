@@ -9,7 +9,7 @@ A félbehagyott híd mindkét esetben visszaáll (box_bridge).
 """
 from __future__ import annotations
 
-from fleet import box_bridge, maintenance
+from fleet import box_bridge, maintenance, upgrade_retry
 from fleet.box_agent_ops import install
 from fleet.box_agent_plan import analyze, busy, describe, ordered, supervision_stale
 from fleet.box_ctx import Ctx, Halt, StepFailed
@@ -94,6 +94,8 @@ def apply(ctx: Ctx) -> None:
         if res["result"] != "failed":
             continue
         done = [r["agent"] for r in ctx.agents if r["result"] == "ok" and r["did"]]
+        if done:   # a checkout marad (Halt): a kihagyottakat a reconcile fejezi be
+            upgrade_retry.record(ctx)
         _salvage(ctx, e["agent"], forward=bool(done))
         rest = [x["agent"] for x in agents[i + 1:]]
         if done:
@@ -103,6 +105,7 @@ def apply(ctx: Ctx) -> None:
         if not done:   # ez volt az első ténylegesen frissített ágens: a kanári
             raise StepFailed(f"a kanári ({e['agent']}) bukott: {res['error']}")
         raise Halt(f"{e['agent']} bukott: {res['error']}")
+    upgrade_retry.record(ctx)   # a kihagyott (dolgozó) ágenseket a reconcile tétlen ablakban befejezi
 
 
 def rollback(ctx: Ctx) -> list[str]:

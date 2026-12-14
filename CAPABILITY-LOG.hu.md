@@ -200,3 +200,22 @@ A `capability-log.json`-ból generált fájl, kézzel ne írd.
 - Biztonságosabb alapbeállítások a szerveren. Kevesebb emelt jog, és nincs menüs kérdés a felügyelet nélküli ágensnek. (Javult: `fleet`)
 - A képességfa a flottán át. A fleet capabilities összegyűjti, mit tud a box többi ágense, így egy ágens megtalálja, ami a szomszédjánál már megvan. (Bővült: `brain.where`, `fleet`)
 
+## 0.8.2 (még nincs kiadva)
+
+### Proaktivitás és ütemezés
+
+- Szerverszintű bizalmi lista a todo pluginhoz. A ~/.config/todo/trusted adja meg, ki adhat munkát az egyes ágenseknek; a fleet todo-trust check mutatja a listákat és próbálja a szűrést, a set dry-runnal és nyugtával írja. (Bővült: `engine.todo`)
+
+### Biztonság és kontroll
+
+- A kiadás közli a provenance-t és egy aláírt SBOM-ot. Minden kiadás mellett ott az SLSA-provenance .intoto.jsonl-ként a Sigstore-bundle mellett, és minden függőség SPDX SBOM-ja. (Javult: `contract`)
+
+### Működés és rugalmasság
+
+- A lejáró Claude-login előre, boxonként egyszer jelez. Minden reconcile-kör fiókonként egy ítéletet ad a login saját élettartamából; fiókonként egy üzenet 3 nappal előtte, és a launcher eldobja az örökölt tokent, így a fleet login hat. (Javult: `fleet`)
+- A kihagyott frissítés magától befejeződik, a lemaradt box jelez. A reconcile befejezi a box-upgrade által kihagyott ágenseket, körönként egyet; a 24 órája lemaradt box 3 naponta egy üzenetet küld; a később bukó postcheck egyszer visszaállítja az előző unitot. (Javult: `fleet`)
+- Az admin elutasítja a más oldalról jövő írást, és kliensenként korlátozza a belépést. A sütivel hitelesített írásnak engedélyezett originről, JSON-törzzsel kell jönnie; a belépési korlát a Pages-proxy mögötti valódi klienst számolja. (Javult: `admin`)
+- A prompt-változás figyelő nem nézi a Claude Code rejtett skill-mappáit. A plugin-frissítés utáni skills/.trash/ és más pontos mappák fájljai nem prompt-változások; megszűnt a doctor hamis pane-őr riasztása a Claude Code 2.1.340-en. (Javult: `fleet`)
+- Több ágens élhet egy flotta-repóban. A fleet new-agent --in-repo almappába tesz ágenst, a boxra ritkított checkout viszi; a map check elkapja a gyökérblokk kézi szerkesztését, az audit jelzi az ágensmappán belüli worktree-t. (Bővült: `fleet`)
+- Biztonságosabb írások, kisebb javítások. Zárolt, újraolvasó írás a ~/.claude.json-ba, 300 mp-es parancs-időkorlát, megtartott helyi fleet.md, visszaállítható fleet drill, valódi /mentat súgó, erősebb hibajelentés-takarás és érthető Linear 401-üzenet. (Javult: `fleet`)
+

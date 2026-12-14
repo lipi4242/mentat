@@ -22,7 +22,7 @@ import urllib.parse
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # at the END (python3 -I)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # FIRST, ahead of site-packages; stdlib clashes: test_syspath_idiom
 from mentat_serve_proc import private, write_env  # noqa: E402
 
 FORM = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"

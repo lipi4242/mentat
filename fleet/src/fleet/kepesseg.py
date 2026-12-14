@@ -3,10 +3,11 @@
     check(entry, home, run=subprocess.run) -> {"red": [...], "unknown": [...], "ok": [...]}
 
 Az essentials-próba (essentials.py, #51) azt nézi, hogy a titok-kapu ENGEDNÉ-e a küldést, a todót,
-a gitet. Ez a réteg le is futtatja őket, korlátosan (lépésenként TIMEOUT_S, nincs Telegram-hívás):
+a gitet. Ez a réteg le is futtatja őket, korlátosan (lépésenként TIMEOUT_S; üzenet nem megy ki):
 
   küldés    `send.mjs --dry-run --chat $TELEGRAM_GROUP_CHAT_ID`, a unit env-fájljaival (token +
-            chat + kapcsolók + kapu + napló; bridge/lib/dry-run.mjs)
+            chat + kapcsolók + kapu + napló; bridge/lib/dry-run.mjs), utána getMe + getChat
+            (kepesseg_tg.py: él-e a token és látja-e a bot a chatet; 10 percig gyorsítótárazva)
   todo      `mentat-todo me` (egy kérés), ha a boxon van todo-beállítás (~/.config/todo/env)
   állapot   a motor saját állapotfájljai olvashatók és érvényes JSON-ok
   git       `git status` az ágens repójában, és a .git írható
@@ -25,7 +26,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from fleet import REPO_ROOT, essentials_env as E, kepesseg_todo
+from fleet import REPO_ROOT, essentials_env as E, kepesseg_tg, kepesseg_todo
 
 TIMEOUT_S = 20
 STATE_FILES = ("data/state/anytime-state.json", "scripts/anytime/anytime-state-v2.json",
@@ -73,6 +74,9 @@ def _send(entry, home, files, run, cwd, out):
         out["red"].append(f"küldés: a send.mjs {err}")
     elif r.returncode == 0:
         out["ok"].append("küldés (dry-run)")
+        state, line = kepesseg_tg.probe(entry, home, files, lambda argv: _wrapped(entry, home, files, RUN, argv,
+                                                                               run, cwd), cwd)
+        out[state].append("Telegram (getMe+getChat)" if state == "ok" else f"küldés a tulajdonosnak: {line}")
     elif r.returncode == 64 and "--dry-run" in (r.stderr or ""):
         out["unknown"].append(f"küldés: a telepített send.mjs nem ismeri a --dry-run-t — `fleet bridge install {entry['agent']}`")
     else:

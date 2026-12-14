@@ -53,8 +53,8 @@ def setup(agent: str, *, check: bool = False, first_tick: bool = True, home: Pat
         return _fail(res, "validate", own)
     res["steps"].append(("validate", "ok", [f"{n} ágens; más ágensek hibái: {len(problems)}"] if problems else []))
     repo = tick_watch.workdir(entry, home)
-    if not (repo / ".git").exists():
-        return _fail(res, "join", [f"a workdir nem git repó: {repo}"])
+    if not (repo / ".git").exists() and run_cmd(["git", "-C", str(repo), "rev-parse", "--show-toplevel"]).returncode:
+        return _fail(res, "join", [f"a workdir nem git repó: {repo}"])  # almappa lehet (new-agent --in-repo)
     if check:
         res["steps"].append(("join", "check", ["(nem írok)"]))
     else:

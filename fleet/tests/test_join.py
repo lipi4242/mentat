@@ -44,6 +44,33 @@ class TestJoin(unittest.TestCase):
             with self.assertRaises(ValueError):
                 join.join(Path(d), agent="ok")
 
+    def _older_install(self, edit_rules: bool):
+        join.join(self.repo, agent="probe")
+        mp = join.manifest_path(self.repo)
+        m = json.loads(mp.read_text())
+        m["components"]["fleet"] = "0.0.1"
+        mp.write_text(json.dumps(m))
+        rules = self.repo / ".claude" / "rules" / "fleet.md"
+        if edit_rules:
+            rules.write_text(rules.read_text() + "\n- saját szabály\n")
+        return m, rules
+
+    def test_rejoin_with_local_rules_edit_keeps_the_old_version(self):
+        old, rules = self._older_install(edit_rules=True)
+        r = join.join(self.repo, agent="probe")
+        self.assertIn("saját szabály", rules.read_text())
+        self.assertTrue(rules.with_suffix(".md.new").exists())
+        m = json.loads(join.manifest_path(self.repo).read_text())
+        self.assertEqual((m["components"]["fleet"], m["rules_sha"]), ("0.0.1", old["rules_sha"]))
+        self.assertTrue(any("fleet.md.new" in n for n in r["notes"]), r["notes"])
+
+    def test_rejoin_with_untouched_rules_writes_the_new_version(self):
+        self._older_install(edit_rules=False)
+        join.join(self.repo, agent="probe")
+        m = json.loads(join.manifest_path(self.repo).read_text())
+        self.assertEqual(m["components"]["fleet"], __version__)
+        self.assertFalse((self.repo / ".claude" / "rules" / "fleet.md.new").exists())
+
     def test_upgrade_preserves_local_edits(self):
         join.join(self.repo, agent="probe")
         rules = self.repo / ".claude" / "rules" / "fleet.md"

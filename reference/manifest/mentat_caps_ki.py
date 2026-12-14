@@ -21,7 +21,8 @@ import subprocess
 import sys
 
 _HERE = pathlib.Path(__file__).resolve().parent
-sys.path[:0] = [str(_HERE / "bekotes"), str(_HERE.parent / "bekotes")]  # installed / dev layout
+for _d in (_HERE.parent / "bekotes", _HERE / "bekotes"):  # ends as: installed, then dev layout
+    sys.path.insert(0, str(_d))
 try:
     import szuro  # noqa: E402  the takeover filter: one set of patterns for what may leave
 except ImportError:

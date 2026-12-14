@@ -19,10 +19,10 @@ engine reads for recurring duties.
 
 Needs Node.js 22 or newer and git. No Cloudflare account, no agent. If you already
 have `~/src/mentat` (the engine and the fleet use the same checkout), skip the clone
-and run `git -C ~/src/mentat fetch --tags && git -C ~/src/mentat checkout v0.8.1`.
+and run `git -C ~/src/mentat fetch --tags && git -C ~/src/mentat checkout v0.8.2`.
 
 ```bash
-git clone --depth 1 --branch v0.8.1 https://github.com/lipi4242/mentat ~/src/mentat
+git clone --depth 1 --branch v0.8.2 https://github.com/lipi4242/mentat ~/src/mentat
 cd ~/src/mentat/admin
 npm ci --prefix worker && npm ci --prefix admin     # most of the time
 npm --prefix admin run build                        # the UI the worker serves
@@ -127,7 +127,9 @@ D1 binding on purpose: it has no real database to bind.
 
 Secrets are never in the instance file: they are Wrangler secrets on the
 worker (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY`) and a
-Pages variable on the admin (`API_ORIGIN`).
+Pages variable on the admin (`API_ORIGIN`). `PROXY_SECRET` is one random
+value set on both: with it the worker counts sign-in attempts per real client
+behind the admin's proxy; without it every visitor shares one limit.
 
 ## Agent tokens and binding an agent repo
 
@@ -230,9 +232,11 @@ an agent needs a live `todo:write` token with that label; rerunning is safe).
 prints the same steps in order, each with the `wrangler` command it runs
 (`worker/scripts/lib/instance-steps.mjs`); do them by hand in that order. The
 secrets (`BETTER_AUTH_SECRET`, a long random string; `BETTER_AUTH_URL`, the
-admin's public origin; `RESEND_API_KEY`) go in with
-`npx wrangler secret put <NAME> --config ../config/rendered/wrangler.toml`,
-which reads the value from the prompt, never from argv.
+admin's public origin; `RESEND_API_KEY`; `PROXY_SECRET`, a long random string)
+go in with `npx wrangler secret put <NAME> --config ../config/rendered/wrangler.toml`,
+which reads the value from the prompt, never from argv. `PROXY_SECRET` also
+goes on the admin, with the same value:
+`npx wrangler pages secret put PROXY_SECRET --project-name=<pages project>`.
 
 The worker always deploys before the admin, because the admin calls the worker's API.
 

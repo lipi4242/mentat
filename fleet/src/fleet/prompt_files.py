@@ -32,6 +32,8 @@ TIME_BUDGET_S = 20.0   # ágensenként; túllépve a mérés ebben a körben elm
 #: újraírja, a skillek tartalma nélkül; a tartalom a SKILL.md-kben és társaikban van
 SYNC_DIR = ("skills", "synced")
 SYNC_BOOKKEEPING = ("manifest.json",)
+#: a Claude Code rejtett skill-mappái (pl. `skills/.trash/` plugin-frissítéskor): nem töltődnek be
+SKILLS = "skills"
 _INCLUDE = re.compile(r"(?:^|\s)@((?:~/|\.{1,2}/|/)?[\w.\-][\w.\-/]*)")
 
 
@@ -74,6 +76,19 @@ def sync_bookkeeping(p: Path) -> bool:
     return False
 
 
+def hidden_skill(p: Path) -> bool:
+    """Pure: rejtett (pont-kezdetű) mappa vagy fájl a `skills/` alatt — a Claude Code nem tölti be;
+    a plugin-frissítés `skills/.trash/`-be teszi a régi példányt (12-14, tisza: 456 hamis fájl)."""
+    parts = p.parts
+    return any(parts[i] == SKILLS and any(x.startswith(".") for x in parts[i + 1:])
+               for i in range(len(parts) - 1))
+
+
+def ignored(p: Path) -> bool:
+    """Pure: nem prompt — a szinkron könyvelése vagy rejtett skill-út."""
+    return sync_bookkeeping(p) or hidden_skill(p)
+
+
 def roots(entry: dict, home: Path) -> list[Path]:
     """A kiinduló fájlok (létezőek és nem létezőek is: a megjelenés is változás)."""
     wd = Path(entry.get("workdir") or ".")
@@ -86,7 +101,7 @@ def roots(entry: dict, home: Path) -> list[Path]:
     out += settings_paths(entry, home) + [cfg / "CLAUDE.md"]
     for base in (wd / ".claude", cfg):
         for t in TREES:
-            out += [p for p in walk(base / t, MAX_FILES) if not sync_bookkeeping(p)]
+            out += [p for p in walk(base / t, MAX_FILES) if not ignored(p)]
     return out
 
 
@@ -131,5 +146,5 @@ def newer_than(paths, t: float, slack_s: float = 2.0) -> list[str]:
 
 def changed(old: dict, new: dict) -> list[str]:
     """Pure: a tartalmilag eltérő utak (új, törölt, átírt), rendezve. A szinkron
-    könyvelő-fájlja egy régebbi verzió alapvonalában sem számít (frissítés után)."""
-    return sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k) and not sync_bookkeeping(Path(k)))
+    könyvelő-fájlja és a rejtett skill-út egy régebbi verzió alapvonalában sem számít (frissítés után)."""
+    return sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k) and not ignored(Path(k)))

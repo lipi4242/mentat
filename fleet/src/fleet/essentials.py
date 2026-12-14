@@ -18,9 +18,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fleet import essentials_env as E
+from fleet import essentials_env as E, essentials_recipe as R, essentials_registry
 
 MAX_JOBS = 20
+REGISTRY = "(registry)"
 
 
 def commands(entry: dict, home: Path) -> list[tuple[str, str, dict]]:
@@ -32,6 +33,8 @@ def commands(entry: dict, home: Path) -> list[tuple[str, str, dict]]:
                 ("Telegram-küldés stdinről", "Bash", {"command": f"printf x | {send} --chat 1 --text-stdin"}),
                 ("Telegram-reakció", "Bash", {"command": f"{send} --chat 1 --react 👍 --message 1"}),
                 ("kézbesítési napló", "Bash", {"command": f"node ~/.config/{a}/sub-etha/delivery.mjs"})]
+        # amit az ágens TÉNYLEG futtat: az agyfájljában leírt küldési recept (essentials_recipe.py)
+        out += [(label, "Bash", {"command": cmd}) for label, cmd in R.recipes(entry, home)]
     out += [("todo: ki vagyok", "Bash", {"command": "mentat-todo me"}),
             ("todo: változások (poll)", "Bash", {"command": "mentat-todo changes"}),
             ("git status a repóban", "Bash", {"command": "git status --short"}),
@@ -107,6 +110,9 @@ def probe(agents: list[dict], home: Path, code: Path | None = None, command: str
         tok, unk = E.token_problem(e, home)
         res[e["agent"]] = {"red": red + ([tok] if tok else []), "unknown": [unk] if unk else [],
                            "warn": E.sourcing_warnings(e, home)}
+    prob = None if agents else essentials_registry.problem()
+    if prob:  # fail-closed: egy ismert boxon az üres ágenslista nem „minden zöld"
+        res[REGISTRY] = {"red": [prob], "unknown": [], "warn": []}
     return res
 
 
@@ -124,7 +130,8 @@ def format_probe(res: dict) -> str:
 
 
 def local_agents() -> list[dict]:
-    """A registry ezen a boxon futó ágensei; registry nélkül üres (és ezt a hívó kiírja)."""
+    """A registry ezen a boxon futó ágensei; registry nélkül üres. Ismert hoston az üres lista a
+    probe()-ban piros (registry_problem), nem csendes zöld."""
     try:
         from fleet.registry import agents_for_host, local_host
         host = local_host()

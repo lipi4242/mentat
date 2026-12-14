@@ -45,9 +45,11 @@ stops on them by itself (exit 5).
    The reply must be a plain yes ("yes", "ok, post it", "igen, mehet"); a yes with a condition
    ("yes, but…") is not one: ask again. Any change to the text needs a new draft, a new code and a new yes. A no, a "wait", or silence:
    nothing is posted, and you do not ask again for the same bug the same day.
-6. **Report back** with the issue URL. Exit 4 (no `gh` or not logged in): tell the USER where the
-   draft is (`.mentat/bug-reports/…/draft.md`) and the link it printed, so they can paste it.
-   Exit 6: three reports today already; leave it for tomorrow.
+6. **Report back** with the issue URL it printed after `POSTED:`. Only that URL means sent. Exit 4
+   (no `gh` or not logged in) or exit 1 (gh failed or gave no issue URL): the output says `NOT SENT`.
+   Tell the USER plainly that it was **not** sent, where it is saved (`brain/bug-reports/…`, commit it
+   so the owner sees it), and give them the link and the text it printed, ready to paste. Never say
+   it is done. Exit 6: three reports today already; leave it for tomorrow.
 
 When you already fixed it locally in a file Mentat ships and upstream contributions are on, the
 `contribute-fix` skill offers this report or the fix itself as a pull request.

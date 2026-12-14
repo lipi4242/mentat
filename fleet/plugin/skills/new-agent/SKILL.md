@@ -51,9 +51,27 @@ gh repo create <fiókod>/<név>-assistant --private --clone
 cd <név>-assistant && git commit --allow-empty -m "chore: <név> születik"
 ```
 
+**Almappás ágens (opcionális).** Ha a flottának van fő repója (a gyökerében a
+generált CLAUDE.md, `fleet map render --root`), az önálló repó helyett az
+ágens kerülhet annak egy almappájába. Az alapút továbbra is az önálló repó.
+```bash
+fleet new-agent <név> --in-repo <a fő repó gyökere>   # almappa + join + postcheck
+```
+A postcheck minden sora `ok` legyen, utána commit a fő repóban. Ilyenkor a
+4. lépés (`fleet join`) kimarad, mert a parancs már elvégezte. A boxon minden
+ágens saját sparse klónt kap, amelyben csak a gyökér-CLAUDE.md és a saját
+mappája van kint, a testvérmappák nem:
+```bash
+git clone -q --no-checkout <a fő repó URL-je> ~/flotta-<név>
+git -C ~/flotta-<név> sparse-checkout set --no-cone /CLAUDE.md /<név>/
+git -C ~/flotta-<név> checkout -q
+```
+A registryben a `workdir` ekkor `%h/flotta-<név>/<név>`. Worktree-t az
+ágensmappán belül ne hozz létre, mert megörökli a personát.
+
 ## 2. Agy (ha kell)
 Kövesd a bootstrap eljárást: `WebFetch
-https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/reference/initialization.md`
+https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/reference/initialization.md`
 és hajtsd végre a repóban (AGENTS.md, brain/, intro-chat). Jegyezd fel a
 verziót (a README-ben áll), a `fleet join --brain <verzió>` ezt teszi a
 manifestbe.

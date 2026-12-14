@@ -23,7 +23,7 @@ _API_ERROR = '"isApiErrorMessage":true'
 
 def login_hint(entry: dict) -> str:
     """A teendő: a `fleet login` (a Macről is) — restart nem gyógyítja. Az ugyanazon a fiókon
-    futó többi ágens ugyanazzal a loginnal gyógyul (box-szintű egy riasztás: külön munka)."""
+    futó többi ágens ugyanazzal a loginnal gyógyul (a riasztás fiókonként egy: box_auth_alert)."""
     acc = entry.get("claude_account") or "shared"
     return (f"lejárt a Claude-login, futtasd: fleet login {entry.get('agent', '<ágens>')} "
             f"(a(z) {acc} fiók többi ágense vele gyógyul; restart nem segít)")

@@ -190,8 +190,9 @@ def doctor(agent: str | None = None, fix: bool = False) -> list[dict]:
                      outward=outward_hold_box.read(_workdir(e)) if e.get("workdir") else None,
                      bridge_stale=_bridge_stale(e), essentials=essentials_for(e))
         if not is_dormant(e):
-            from fleet import place_drift, rules_state
-            rep["warnings"] = list(rep.get("warnings", [])) + place_drift.warnings_for(e) + rules_state.warnings_for(e)
+            from fleet import place_drift, rules_state, unit_override
+            rep["warnings"] = (list(rep.get("warnings", [])) + place_drift.warnings_for(e) + rules_state.warnings_for(e)
+                               + unit_override.warnings_for(e))
         out.append(rep)
     if agent is None:  # 11-07: a box-sor — riasztási út, kanári-lenyomat, kiadás-lemaradás
         from fleet import doctor_box

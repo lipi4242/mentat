@@ -10,9 +10,9 @@ curl step of initialization.md puts in .mentat/bin/ to its sha256 (each there an
 under .mentat/bin/, or a changed one, is a stop with its name, never a delete. verify(bin_dir) ->
 None or the one problem: the first mismatch asks for ONE clean re-download, the second ends the
 install; it is never the USER's to waive. The dev tree is not checked; an installed copy without
-a list is a stop. Run it with `python3 -I`, the tool folder at the END of sys.path. The list comes
-from the same tag as the code: it catches a partial, mixed or changed download, not a replaced
-tag (that needs an anchor outside the tag).
+a list is a stop. Run it with `python3 -I`; mentat_init/mentat_upgrade load it by path BEFORE the
+tool folder goes on sys.path. The list comes from the same tag as the code: it catches a partial,
+mixed or changed download, not a replaced tag (that needs an anchor outside the tag).
 """
 import argparse
 import hashlib

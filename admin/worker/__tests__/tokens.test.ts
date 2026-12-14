@@ -2,7 +2,7 @@
 // admin only. The plaintext is in the mint response and nowhere else.
 import { describe, it, expect } from 'vitest';
 import app from '../src/index';
-import { makeDb, makeEnv, jsonReq } from './helpers';
+import { makeDb, makeEnv, jsonReq, OWN_ORIGIN } from './helpers';
 import { signIn } from './sign-in';
 
 const ADMIN = 'owner@example.com';
@@ -41,12 +41,12 @@ describe('agent tokens (admin UI)', () => {
   it('revokes: the token stops working and stays listed as inactive', async () => {
     const { env, h } = await admin();
     const { id, token } = (await (await mint(env, h, { label: 'a', scopes: ['cases:write'], days: 1 })).json()) as any;
-    expect((await app.request(`/api/tokens/${id}/revoke`, { method: 'POST', headers: h }, env)).status).toBe(200);
+    expect((await app.request(`/api/tokens/${id}/revoke`, { method: 'POST', headers: { ...h, ...OWN_ORIGIN } }, env)).status).toBe(200);
     const used = await app.request('/api/cases', { headers: { 'X-Mentat-Token': token } }, env);
     expect(used.status).toBe(401);
     const list = (await (await app.request('/api/tokens', { headers: h }, env)).json()) as any[];
     expect(list[0]).toMatchObject({ id, active: 0 });
-    expect((await app.request(`/api/tokens/nope/revoke`, { method: 'POST', headers: h }, env)).status).toBe(404);
+    expect((await app.request(`/api/tokens/nope/revoke`, { method: 'POST', headers: { ...h, ...OWN_ORIGIN } }, env)).status).toBe(404);
   });
 
   it.each([

@@ -93,7 +93,7 @@ def cmd_approve(a) -> int:
 def cmd_move(a) -> int:
     from fleet import titok_mozgat as M
     try:
-        r = M.run(a.secrets_cmd, a.name, a.src, a.dst, a.approval)
+        r = M.run(a.titok_op, a.name, a.src, a.dst, a.approval)
     except J.Refused as e:
         print(f"fleet secrets: {e}", file=sys.stderr)
         return 2
@@ -140,7 +140,7 @@ def cmd_hook(a) -> int:
 def add_parser(sub) -> None:
     s = sub.add_parser("secrets", help="titok-leltár, tételes jóváhagyás, mozgatás, audit, titok-kapu "
                                        "(értéket sosem ír ki)")
-    ss = s.add_subparsers(dest="secrets_cmd", required=True)
+    ss = s.add_subparsers(dest="titok_op", required=True)
     x = ss.add_parser("scan", help="titokfájlok neve, helye, formátuma, kulcsnevei — érték nélkül. Mellékhatás: "
                                    "a leltárt az élő titok-kapu AZONNAL olvassa (minden ágensre). A kaput nem "
                                    "telepíti (csak --install-hook), az összeolvasztás-módot nem kapcsolja")

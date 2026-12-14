@@ -90,7 +90,7 @@ class Signal(unittest.TestCase):
 
 
 class Decide(unittest.TestCase):
-    def test_pane_expiry_alerts_with_reason_and_never_restarts(self):
+    def test_pane_expiry_is_named_with_reason_and_never_restarts(self):
         with mock.patch("fleet.pane.capture", return_value=TIME_LIMIT):
             auth = signals._auth(ENTRY, None)
         m = {"agent": "probe-agent", "session_id": None, "transcript_age_s": None, "pollers": [],
@@ -100,7 +100,7 @@ class Decide(unittest.TestCase):
                          "rc": {"state": "connected", "detail": "", "data": {}}, "auth": auth}}
         acts = reconcile.decide({**ENTRY, "status": "active", "unit": "p.service"}, m, {"restarts": []},
                                 unit_active=True, locked=False, now=1_700_000_000)
-        self.assertEqual([a for a, _ in acts], ["alert:auth:probe-agent:0"])
+        self.assertEqual([a for a, _ in acts], ["noop"])          # a riasztás box-szintű (test_box_auth)
         self.assertIn("lejárt a Claude-login, futtasd: fleet login probe-agent", acts[0][1])
 
 

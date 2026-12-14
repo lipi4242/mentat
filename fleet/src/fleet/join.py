@@ -15,14 +15,14 @@ A mentat.json-szinergiák (LG1 spec): `fleet.join_mentat`.
 """
 from __future__ import annotations
 import datetime
-import hashlib
 import json
 from pathlib import Path
 
-from fleet import __version__, TEMPLATES_DIR
-from fleet import components
+from fleet import __version__
+from fleet import components, in_repo
 from fleet import mentat_manifest as mm
 from fleet.join_mentat import join_mentat
+from fleet.join_rules import KEPT, _place_rules, _sha, render_rules  # noqa: F401 (rules_state, tesztek)
 from fleet.names import is_valid_agent_name
 from fleet.txn import Txn, run_cmd
 
@@ -33,15 +33,6 @@ from fleet.plugin_source import load_json as _load_json, MARKETPLACE_NAME, PLUGI
 #: hitelesítést kér — ezt a `fleet.plugin_install` érthetően jelzi.
 MARKETPLACE_REPO = parse_source(None).add_arg
 DEFAULT_MARKETPLACE = {"source": "github", "repo": MARKETPLACE_REPO}
-
-
-def _sha(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
-
-
-def render_rules(agent: str, *, template: str | None = None) -> str:
-    text = template if template is not None else (TEMPLATES_DIR / "rules" / "fleet.md.tmpl").read_text()
-    return text.replace("@@AGENT@@", agent).replace("@@FLEET_VERSION@@", __version__)
 
 
 def manifest_path(repo: Path) -> Path:
@@ -76,14 +67,19 @@ def join(repo: Path, *, agent: str, brain: str | None = None, reducer: str | Non
     repo = Path(repo)
     if not is_valid_agent_name(agent):
         raise ValueError(f"nem érvényes ágensnév: {agent!r}")
-    if not (repo / ".git").exists():
+    if not (repo / ".git").exists() and in_repo.toplevel(repo) is None:  # almappa is lehet (new-agent --in-repo)
         raise ValueError(f"nem git repó: {repo}")
     src = parse_source(plugin_source)  # rossz kapcsolónál még nem írtunk semmit
     t = Txn(run)
     try:
         rules = render_rules(agent)
         rules_path = repo / ".claude" / "rules" / "fleet.md"
-        t.write(rules_path, rules)
+        old = read_manifest(repo) or {}
+        placed = True
+        if old.get("rules_sha"):
+            placed = _place_rules(t, rules_path, rules, old["rules_sha"])
+        else:   # első belépésnél nincs mihez mérni: a sablon a helyére megy (mint eddig)
+            t.write(rules_path, rules)
         settings_path = repo / ".claude" / "settings.json"
         existing = _load_json(settings_path)
         t.write(settings_path, json.dumps(merge_settings(existing, marketplace=marketplace),
@@ -92,19 +88,19 @@ def join(repo: Path, *, agent: str, brain: str | None = None, reducer: str | Non
         if src.local is not None:
             t.write(local_path, json.dumps(merge_local(_load_json(local_path), src.local),
                                            indent=2, ensure_ascii=False) + "\n")
-        notes = join_mentat(t, repo, agent=agent, fix_claude_md=fix_claude_md,
-                            unit_dir=unit_dir, host=host, run=run)
-        old = read_manifest(repo) or {}
+        notes = ([] if placed else [KEPT]) + join_mentat(
+            t, repo, agent=agent, fix_claude_md=fix_claude_md, unit_dir=unit_dir, host=host,
+            run=run, installed=placed)
         found = components.detect(repo)
         manifest = {
             "agent": agent,
             "joined": old.get("joined") or (now or datetime.date.today()).isoformat(),
             "components": {
-                "fleet": __version__,
+                "fleet": __version__ if placed else old.get("components", {}).get("fleet"),
                 "brain": brain or found["brain"] or old.get("components", {}).get("brain"),
                 "reducer": reducer or found["reducer"] or old.get("components", {}).get("reducer"),
             },
-            "rules_sha": _sha(rules),
+            "rules_sha": _sha(rules) if placed else old.get("rules_sha"),
             "updated": (now or datetime.date.today()).isoformat(),
         }
         t.write(manifest_path(repo), json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
@@ -126,16 +122,11 @@ def upgrade(repo: Path, now: datetime.date | None = None) -> dict:
     rules_path = repo / ".claude" / "rules" / "fleet.md"
     new = render_rules(m["agent"])
     result = {"agent": m["agent"], "from": m["components"].get("fleet"), "to": __version__, "ok": True}
-    current = rules_path.read_text() if rules_path.exists() else ""
     t = Txn()
     try:
-        if current and _sha(current) != m.get("rules_sha"):
-            t.write(rules_path.with_suffix(".md.new"), new)
-            result.update(ok=False, to=m["components"].get("fleet"),
-                          rules="helyi módosítás — az új verzió fleet.md.new-ként mellé került; "
-                                "fésüld össze kézzel, töröld a .new-t, és futtasd újra az upgrade-et")
+        if not _place_rules(t, rules_path, new, m.get("rules_sha")):
+            result.update(ok=False, to=m["components"].get("fleet"), rules=KEPT)
         else:
-            t.write(rules_path, new)
             result["rules"] = "frissítve"
             m["components"]["fleet"] = __version__
             m["rules_sha"] = _sha(new)

@@ -56,7 +56,8 @@ def summary(items: list[dict]) -> str:
             f" pr_links={sum(len(i['links']) for i in items)}")
 
 
-_WHY = {403: "an import-capable token is needed (scopes `todo:write todo:import`)",
+_WHY = {401: "the token was rejected: it is wrong, revoked or expired; mint a new one",
+        403: "an import-capable token is needed (scopes `todo:write todo:import`)",
         409: "the number is already taken: an item created in Mentat uses it",
         422: "the server refused this item's stage or developer",
         404: "the parent or the item is not imported yet"}

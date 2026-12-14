@@ -28,7 +28,7 @@ def engine():
     for d in (HERE / "bekotes", HERE.parent / "bekotes"):
         if (d / "szerep_onkep.py").is_file():
             if str(d) not in sys.path:
-                sys.path.append(str(d))
+                sys.path.insert(0, str(d))
             import szerep_onkep
             return szerep_onkep
     return None

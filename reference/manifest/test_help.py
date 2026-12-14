@@ -33,11 +33,12 @@ class Text(unittest.TestCase):
         self.assertTrue(all(ver.values()), "a version line in both")
         self.assertEqual(ver["hu"].groups(), ver["en"].groups())
 
-    def test_the_main_part_fits_about_25_lines_and_marks_the_feature_list(self):
+    def test_the_main_part_fits_about_25_lines_and_lists_the_features(self):
         for lang, t in texts().items():
             main = t.split("\n== ")[0]
             self.assertLessEqual(len(main.strip().splitlines()), 26, lang)
-            self.assertIn("[[", main, "the feature list placeholder")
+            self.assertNotRegex(t, r"\[\[|\]\]", (lang, "a placeholder ships"))
+            self.assertGreaterEqual(len(re.findall(r"^- [^:\n]+: ", main, re.M)), 5, (lang, "the feature list"))
 
     def test_every_named_command_exists(self):
         """Nothing made up: slash commands, .mentat/bin tools on the download list, npm scripts."""
@@ -80,6 +81,7 @@ class Tool(unittest.TestCase):
             out = self.run_help()
             self.assertTrue(out.splitlines()[0].startswith("Anna · " + word), out[:80])
             self.assertIn(texts()[lang].split("\n== ")[0].strip(), out)
+            self.assertNotIn("[[", out, "a placeholder reaches the user")
 
     def test_todo_prints_the_enable_steps(self):
         self.manifest("hu")

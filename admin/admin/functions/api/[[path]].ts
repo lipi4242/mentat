@@ -16,6 +16,24 @@
  */
 interface Env {
   API_ORIGIN?: string;
+  PROXY_SECRET?: string;
+}
+
+/**
+ * The real client for the worker's per-IP sign-in limits. This subrequest
+ * reaches the worker with Cloudflare's shared egress address in
+ * cf-connecting-ip (and a Function cannot set that header), so the client IP
+ * read HERE, at the edge where it is genuine, travels in our own header,
+ * vouched for by the PROXY_SECRET both sides share (worker/src/lib/client-ip.ts).
+ * Whatever the browser sent under these names is dropped first.
+ */
+function vouchClientIp(from: Request, to: Request, secret: string | undefined) {
+  to.headers.delete('x-mentat-client-ip');
+  to.headers.delete('x-mentat-proxy-key');
+  const ip = from.headers.get('cf-connecting-ip');
+  if (!secret?.trim() || !ip) return;
+  to.headers.set('x-mentat-client-ip', ip);
+  to.headers.set('x-mentat-proxy-key', secret.trim());
 }
 
 export const onRequest: PagesFunction<Env> = async (ctx) => {
@@ -32,6 +50,7 @@ export const onRequest: PagesFunction<Env> = async (ctx) => {
   // here on the server.
   const proxied = new Request(target, ctx.request);
   proxied.headers.delete('host');
+  vouchClientIp(ctx.request, proxied, ctx.env.PROXY_SECRET);
 
   const res = await fetch(proxied, { redirect: 'manual' });
 

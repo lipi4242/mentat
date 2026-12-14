@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from typing import Callable
 
-from fleet import audit_blocks, audit_scope, fleet_map
+from fleet import audit_blocks, audit_scope, fleet_map, in_repo
 from fleet.fleet_map import Finding
 
 
@@ -54,6 +54,9 @@ def collect(fmap: dict, agents: list[dict], reg: Path, *, home: Path, root: Path
     if root is not None:
         rules = sorted(str(p) for p in (root / ".claude" / "rules").rglob("*")) if (root / ".claude" / "rules").is_dir() else []
         units["root"] = (_fp(_read(root / "CLAUDE.md"), *rules, mapfp), lambda: audit_scope.check_root(root, fmap, Finding))
+        inside = in_repo.worktrees_inside_agents(root)  # olcsó git-hívás; a lelet maga az ujjlenyomat
+        units["worktrees"] = (_fp(*map(str, inside)), lambda w=inside: [Finding(
+            "worktree-in-agent", f"worktree ágensmappán belül (megörökli a personát): {p}", subject=str(p)) for p in w])
     return units
 
 

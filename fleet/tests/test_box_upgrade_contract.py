@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from fleet import cli, install_flow, postcheck as pc_mod  # noqa: E402
-from fleet.box_agent_ops import postcheck as ops_postcheck  # noqa: E402
+from fleet.box_agent_ops import install as ops_install, postcheck as ops_postcheck  # noqa: E402
 from fleet.box_ctx import Ctx, StepFailed  # noqa: E402
 
 SIG = {k: {"state": "ok", "detail": "", "data": {}} for k in ("process", "schedule", "channel", "rc", "auth")}
@@ -47,6 +47,18 @@ class Contract(unittest.TestCase):
             install_flow.install_agent = lambda e, s=status: {"agent": e["agent"], "status": s, "notes": [],
                                                              "problems": [], "journal": []}
             self.assertEqual(_cli(["install", "demo-agent"])[0], want, status)
+
+    def test_failed_install_error_names_the_cause_not_only_the_journal(self):
+        """12-14: a hiba csak az utolsó 5 sort (journal + `claude -p`) vitte, az okot nem."""
+        install_flow.install_agent = lambda e: {"agent": e["agent"], "status": "failed", "notes": [],
+                                                "problems": ["a unit restart bukott: nincs user busz"],
+                                                "journal": ["j%d" % i for i in range(8)]}
+        rc, out = _cli(["install", "demo-agent"])
+        ctx = Ctx(home=Path("/nincs"), tag="v0", run=lambda cmd: subprocess.CompletedProcess(cmd, rc, out, ""))
+        with self.assertRaises(StepFailed) as cm:
+            ops_install(ctx, "demo-agent")
+        self.assertIn("nincs user busz", str(cm.exception))
+        self.assertIn("j7", str(cm.exception))
 
     def test_postcheck_head_line_is_parsed(self):
         for status, want in (("ok", "ok"), ("pending", "pending"), ("failed", None)):

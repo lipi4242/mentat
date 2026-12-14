@@ -11,7 +11,8 @@ field, refuses when anything secret-shaped is left (exit 2) or the error looks l
 problem (exit 5: private advisory, never a public issue), looks for duplicates with the redacted
 words, and writes DIR/draft.md + draft.json with an approval CODE (a digest of the exact text).
 post publishes only with that CODE and an affirmative owner reply (else exit 3), through the
-owner's own `gh` (none: exit 4, the draft stays for a manual post), at most 3 a day (exit 6).
+owner's own `gh`, at most 3 a day (exit 6). Without gh (exit 4) or when gh fails or gives no issue URL
+(exit 1) the report is NOT sent: it is saved in brain/bug-reports/ with the text ready to paste.
 """
 import argparse
 import datetime
@@ -31,7 +32,6 @@ import mentat_bugreport_redact as red  # noqa: E402
 
 PUBLIC = "lipi4242/mentat"
 ADVISORY = "https://github.com/%s/security/advisories/new" % PUBLIC
-NEW_ISSUE = "https://github.com/%s/issues/new?template=bug_report.yml" % PUBLIC
 SECURITY = re.compile(r"(?i)\b(vulnerab\w*|exploit\w*|leak\w*|exposed|bypass\w*|injection|privilege|cve-\d|"
                       r"rce|xss|csrf|sandbox escape|unauthori[sz]ed|sérülékeny\w*|szivárg\w*|megkerül\w*)")
 # The whole reply must be a yes (an optional "post it"-style tail, punctuation): "yes, but only save
@@ -129,12 +129,15 @@ def cmd_post(a):
         return 6
     why = None if a.dry_run else gh.available()
     if why:
-        print("NOT POSTED: %s. The draft is in %s/draft.md: the owner can paste it at %s" % (why, out, NEW_ISSUE))
+        print(shape.unsent(pathlib.Path(a.repo).resolve(), d, why, out.name))
         return 4
     body_file = out / "body.md"
     body_file.write_bytes(d["body"].encode("utf-8"))
     rc, msg = gh.post(d["repo"], d["kind"], d["title"], body_file, d.get("number"), dry_run=a.dry_run)
-    print(("DRY RUN, would run: %s" if a.dry_run else ("POSTED: %s" if rc == 0 else "FAILED: %s")) % msg)
+    if rc != 0:
+        print(shape.unsent(pathlib.Path(a.repo).resolve(), d, "gh failed: " + msg, out.name))
+        return 1
+    print(("DRY RUN, would run: %s" if a.dry_run else "POSTED: %s") % msg)
     if rc == 0 and not a.dry_run:
         now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
         (out / "approval.json").write_bytes((json.dumps({"at": now, "owner_said": said, "url": msg}) + "\n").encode("utf-8"))

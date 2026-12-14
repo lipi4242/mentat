@@ -40,7 +40,7 @@ class EnvFiles(unittest.TestCase):
         """A meglévő telegram.env-es hidas ágens unitja nem változik (nincs duplikált sor)."""
         u = render.render_unit(_entry(bridge=BRIDGE), template=TMPL)
         self.assertEqual(self.lines(u), ["EnvironmentFile=-%h/.config/probe/telegram.env"])
-        self.assertIn("set -a; if [ -r %h/.config/probe/telegram.env ]; then . %h/.config/probe/telegram.env; fi; if", u)
+        self.assertIn("set -a; unset CLAUDE_CODE_OAUTH_TOKEN; if [ -r %h/.config/probe/telegram.env ]; then . %h/.config/probe/telegram.env; fi; if", u)
         self.assertNotIn("@@", u)
 
     def test_hid_nelkul_nincs_telegram_env(self):
@@ -57,7 +57,7 @@ class ExtraEnvFiles(unittest.TestCase):
     pane-shell tölt be — őrzötten, a saját env-fájlok után, a claude-auth.env előtt."""
 
     # A mező bevezetése ELŐTTI renderelő pontos kimenete a set -a … claude-auth szakaszra.
-    LEGACY_SOURCES = ("set -a; if [ -r %h/.config/probe/telegram.env ]; then . %h/.config/probe/telegram.env; fi;"
+    LEGACY_SOURCES = ("set -a; unset CLAUDE_CODE_OAUTH_TOKEN; if [ -r %h/.config/probe/telegram.env ]; then . %h/.config/probe/telegram.env; fi;"
                       " if [ -r %h/.config/probe/claude-auth.env ]; then . %h/.config/probe/claude-auth.env; fi;")
 
     def test_mezo_nelkul_a_unit_bajtra_ugyanaz(self):

@@ -36,8 +36,8 @@ import sys
 import time
 from pathlib import Path
 
-from fleet import CONFIG_DIR, alerts, dup, maintenance, requested_stop, signals
-from fleet import prompt_drift, prompt_drift_report
+from fleet import CONFIG_DIR, alerts, dup, install_backup, maintenance, reconcile_sys, requested_stop, signals
+from fleet import box_auth_alert, prompt_drift, prompt_drift_report
 from fleet.registry import is_dormant, load_agents, agents_for_host, local_host
 from fleet import liveness
 from fleet.liveness import TRANSCRIPT_FRESH_S
@@ -167,9 +167,8 @@ def decide(entry: dict, m: dict, st, *, unit_active: bool | None,
                      f"{a}: RC leszakadt a futó processz alatt — restart javítja, kézzel"))
     auth = s.get("auth") or {}
     if auth.get("state") == "expired":
-        # restart nem gyógyítja; a kulcs a lejárat ideje, hogy egy új lejárat új riasztás legyen
-        acts.append((f"alert:auth:{a}:{int(auth.get('data', {}).get('since_s') or 0)}",
-                     f"{a}: {auth.get('detail') or 'lejárt a Claude-login'}"))
+        # restart nem gyógyítja; a riasztás fiókonként EGY, a kör végén (box_auth_alert)
+        acts.append(("noop", f"auth lejárt — box-szinten riasztva: {auth.get('detail') or ''}".rstrip(": ")))
     rss = s["process"]["data"].get("rss_mb") or 0
     idle = (m.get("transcript_age_s") or 0) > TRANSCRIPT_FRESH_S
     if rss > MEMORY_MAX_MB:
@@ -202,24 +201,7 @@ def decide(entry: dict, m: dict, st, *, unit_active: bool | None,
 
 # ── végrehajtás ───────────────────────────────────────────────────────────
 
-def _sysctl(*args: str) -> int:
-    try:
-        return subprocess.run(["systemctl", "--user", *args], capture_output=True, text=True).returncode
-    except OSError:
-        return 1
-
-
-def _unit_active(unit: str) -> bool | None:
-    try:
-        r = subprocess.run(["systemctl", "--user", "is-active", unit], capture_output=True, text=True)
-    except OSError:
-        return None
-    out = r.stdout.strip()
-    if out in ("active", "activating", "reloading"):
-        return True
-    if out in ("inactive", "failed", "deactivating"):
-        return False
-    return None
+_sysctl, _unit_active = reconcile_sys.sysctl, reconcile_sys.unit_active   # időkorláttal
 
 
 def _env_paths(entry: dict) -> list[Path]:
@@ -244,7 +226,7 @@ def _may_act(entry: dict, log) -> bool:
     return True
 
 
-def _record_postcheck(entry: dict, st: dict, r: dict, *, log) -> None:
+def _record_postcheck(entry: dict, st: dict, r: dict, *, log, sysctl=None) -> None:
     a = entry["agent"]
     env_file = _env_paths(entry)
     if isinstance(st.get("pending_postcheck"), dict):
@@ -253,6 +235,7 @@ def _record_postcheck(entry: dict, st: dict, r: dict, *, log) -> None:
         st["failed_postchecks"] = 0
         st["pending_postcheck"] = None
         st.pop("quarantined_at", None)
+        install_backup.discard(a, STATE_DIR)   # zöld: a telepítés előtti unit-mentés nem kell
         alerts.clear(f"rc:{a}")
         alerts.clear(f"kepesseg:{a}:")
         alerts.clear(f"quarantine:{a}:")
@@ -275,6 +258,9 @@ def _record_postcheck(entry: dict, st: dict, r: dict, *, log) -> None:
         log(f"{a}: postcheck KÉPESSÉG-HIBA: {'; '.join(r['problems'])}")
         from fleet import kepesseg_riaszt
         log(f"{a}: riasztás [{kepesseg_riaszt.alert_red(a, r['problems'])}] képesség")
+    elif install_backup.restore(entry, STATE_DIR, sysctl=sysctl or _sysctl, log=log,
+                                alert=lambda k, msg: alerts.alert(k, msg, agent_env_file=env_file)):
+        st["pending_postcheck"] = {"restart_at": time.time()}   # a visszaállított unit is postchecket kap
     else:
         st["failed_postchecks"] = st.get("failed_postchecks", 0) + 1
         st["pending_postcheck"] = None
@@ -362,7 +348,7 @@ def _restart(entry: dict, action: str, st: dict, stamp_key: str, *, now: float, 
         log(f"{a}: {action} végrehajtva; a zár nem szerezhető vissza / az állapot nem olvasható — a recheck rögzíti")
         return "postcheck-függő"
     st.clear(); st.update(fresh)   # közben más kör is írhatott az állapotba
-    _record_postcheck(entry, st, r, log=log)
+    _record_postcheck(entry, st, r, log=log, sysctl=sysctl)
     log(f"{a}: {action} végrehajtva")
     return f"postcheck {r['status']}"
 
@@ -406,7 +392,7 @@ def execute(entry: dict, action: str, m: dict, st: dict, *, now: float, log,
     elif action == "recheck":
         pp = st.get("pending_postcheck") or {}
         r = do_postcheck(entry, restart_at=pp.get("restart_at"), wait_s=0)
-        _record_postcheck(entry, st, r, log=log)
+        _record_postcheck(entry, st, r, log=log, sysctl=sysctl)
     elif action == "kill_pollers":
         for pid in m["pollers"]:
             run(["kill", str(pid)], capture_output=True)
@@ -468,6 +454,7 @@ def _locked_round(observe, only, now, agents, measure, unit_active, execute_fn, 
         log(liveness.format_oom(oom_sweep()))
     all_agents = agents if agents is not None else load_agents()
     drift_events: list[dict] = []
+    measured: list[tuple[dict, dict]] = []
     for fe, pid in ([] if fast else dup.foreign_here(all_agents, host, procs() if procs else [])):
         msg = dup.dup_message(fe, pid, host)
         log(msg + ("" if acting else " (nem riasztok: megfigyelés)"))
@@ -485,6 +472,7 @@ def _locked_round(observe, only, now, agents, measure, unit_active, execute_fn, 
             continue
         st = load_state(e["agent"])
         m = measure(e)
+        measured.append((e, m))
         if acting and (m["signals"].get("channel") or {}).get("state") != "conflict":
             alerts.clear(f"bridge-budget:{e['agent']}", exact=True)   # a 409 megszűnt: a következő riasztson
         m.setdefault("rearm_age_s", liveness._age_of(liveness.state_path(e.get("workdir", ""), "last-rearm")))
@@ -524,6 +512,8 @@ def _locked_round(observe, only, now, agents, measure, unit_active, execute_fn, 
             if now - st["pending_postcheck"]["restart_at"] > window_s(e):
                 st["pending_postcheck"] = None
                 save_state(e["agent"], st)
+    if not fast:   # a login fiókonként egy ítélet + egy riasztás, a credential lejáratával előre
+        box_auth_alert.run(host or "", measured, acting=acting, log=log, now=now, state_dir=STATE_DIR, env_of=_env_paths)
     if acting and drift_events:   # körönként EGY összesítő riasztás a drift-restartokról
         by_name = {x["agent"]: x for x in all_agents}
         res = prompt_drift_report.summarize(drift_events, host, now, lambda a: _env_paths(by_name[a]))
@@ -543,6 +533,9 @@ def main() -> int:
                 print("képességfa: begyűjtve")
         except Exception as e:  # noqa: BLE001
             print("képességfa: a begyűjtés hibája (%s)" % type(e).__name__)
+        from fleet import box_followup   # a kihagyott frissítés befejezése + a lemaradás-riasztás
+        for line in box_followup.sweep():
+            print(line)
         try:  # 11-07: alapfunkció-próba ágensenként, jelentés a központi flotta-ellenőrzésnek
             from fleet import kepesseg_riaszt
             for line in kepesseg_riaszt.sweep():

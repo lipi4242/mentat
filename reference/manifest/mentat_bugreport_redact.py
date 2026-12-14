@@ -12,9 +12,12 @@ and the private names the caller passes (whole word, any case). Known limit: pat
 the owner reads the draft before anything is posted. Shapes known to pass with a short, human-chosen
 value (C-02 remainder, documented, not handled): a YAML block scalar (`|`, `>-`), an XML tag, a tab-
 or table-row layout, `key => value` (only the `>` is replaced), smart quotes, `&quot;` and URL-encoded
-quotes, `mysql -pX` / `sshpass -p X`, and the "X is my password" word order.
+quotes, `mysql -pX` / `sshpass -p X`, and the "X is my password" word order. Handled since: a
+name/value or Key/Value pair in either order, a \\u00XX-escaped key, a full-width colon or equals
+sign, and a mid-line `Authorization: token X`. Kept on purpose (not secrets, useful in a report): a
+plain number under a count key (max_tokens, input_tokens, sessions, TOKEN_TTL) and a state word
+(session=expired, token: null).
 """
-import ipaddress
 import pathlib
 import re
 import sys
@@ -22,6 +25,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.append(str(HERE))  # at the END: with `python3 -I` a planted module here cannot shadow the stdlib
 import mentat_secret_scan as scan  # noqa: E402
+from mentat_bugreport_names import IPV4, IPV6, _ip, _ip6, name_patterns  # noqa: E402,F401
 
 PLACEHOLDERS = ("redacted", "token", "credentials", "user", "id", "email", "name", "ip", "number")
 # only a placeholder this module writes is left alone; any other "<value>" is input and gets redacted
@@ -39,6 +43,19 @@ VALUE = (r"(\[[^\]\r\n]{0,2000}\]|(?:\\{1,3})?\"(?:[^\"\\]|\\.){0,2000}?(?:\\{1,
          + r"[^\s,;&}\]\)\"']+)")
 
 
+# A count is not a secret: a number under these keys stays, and so does a state word under any key.
+COUNT_KEY = re.compile(r"(?i)(?:tokens|sessions|ttl|timeout|expires|expiry|count|limit)\W*$")
+NUMBER = re.compile(r"^(?:\\{0,3}[\"'])?\d{1,8}(?:\.\d+)?(?:\\{0,3}[\"'])?$")
+STATE = re.compile(r"(?i)^(?:\\{0,3}[\"'])?(?:expired|invalid|missing|none|null|true|false|empty|unset|revoked)"
+                   r"(?:\\{0,3}[\"'])?$")
+
+
+def _secret_pair(m):
+    v = m.group(3)
+    keep = STATE.match(v) or (NUMBER.match(v) and COUNT_KEY.search(m.group(1)))
+    return m.group(0) if keep else m.group(1) + m.group(2) + "<redacted>"
+
+
 def _pair(words):
     # KeyError: 'x' / TokenExpiredError: ... are exception names, not keys: a traceback keeps them
     key = (r"(?:\b(?![\w.-]*(?:Error|Exception|Warning)\b)(?:[\w-]*[_.-])?" + words + r"s?(?:[_.-][\w.-]*)?\b|"
@@ -46,11 +63,16 @@ def _pair(words):
     return re.compile(r"(?i)(" + Q + key + Q + ")" + SEP + "(?=" + NOT_PH + ")" + VALUE)
 
 
+# a secret as a name/value pair, in either order: {"name": "API_KEY", "value": ...}, {"Key": ..., "Value": ...}, YAML
+NV_NAME = (Q + r"(?:name|key)" + Q + r"\s*[:=]\s*" + Q + r"(?:[\w-]*[_.-])?" + SECRET_WORDS + r"s?(?:[_.-][\w.-]*)?" + Q)
+NV_VALUE, NV_GAP = Q + r"value" + Q + r"\s*[:=]\s*", r"\s*,?\s*(?:-\s*)?"
 RULES = [
     ("private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S),
      "<private key>"),
     ("secret header", re.compile(r"(?im)^(\s*(?:proxy-)?(?:authorization|cookie|set-cookie|x-[\w-]*(?:token|key|secret|auth)"
                                  r"[\w-]*)\s*:\s*)" + NOT_PH + r"(?!<redacted>\s*$)\S.*$"), r"\1<redacted>"),
+    ("mid-line authorization", re.compile(r"(?i)\b((?:proxy-)?authorization\s*[:=]\s*)" + NOT_PH
+                                          + r"(?:(?:token|bearer|basic|digest|bot)\s+)?" + NOT_PH + r"[^\s'\"]+"), r"\1<redacted>"),
     ("url credentials", re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)" + NOT_PH + r"[^/\s:@<]+:[^/\s@]+@"), r"\1<credentials>@"),
     ("bearer token", re.compile(r"(?i)\b(bearer|basic)(\s+)" + NOT_PH + r"[A-Za-z0-9._~+/=-]{4,}"), r"\1\2<token>"),
     ("token word", re.compile(r"(?i)\b(token)(\s+)" + NOT_PH + r"(?=\S*\d)[A-Za-z0-9._~+/=-]{12,}"), r"\1\2<token>"),
@@ -59,11 +81,10 @@ RULES = [
 ] + [(kind, rx, "<%s>" % kind) for kind, rx in scan.SHAPES if kind != "password or key"] + [
     ("api key", re.compile(r"\b(?:lin_api_|xai-|gsk_|hf_|npm_|pypi-|glpat-|dop_v1_|re_)[A-Za-z0-9_-]{16,}"), "<api key>"),
     ("e-mail", re.compile(r"(?:\"(?:[^\"\\\r\n]|\\.)+\"|[\w.%+-]+)@[\w.-]+\.[^\W\d_]{2,}"), "<email>"),
-    ("secret pair", _pair(SECRET_WORDS), r"\1\2<redacted>"),
-    # a secret as a name/value pair: {"name": "API_KEY", "value": "..."} and YAML - name: X / value: ...
-    ("secret name/value", re.compile(r"(?i)(" + Q + r"name" + Q + r"\s*[:=]\s*" + Q + r"(?:[\w-]*[_.-])?" + SECRET_WORDS
-                                     + r"s?(?:[_.-][\w.-]*)?" + Q + r"\s*,?\s*(?:-\s*)?" + Q + r"value" + Q
-                                     + r"\s*[:=]\s*)" + NOT_PH + VALUE), r"\1<redacted>"),
+    ("secret name/value", re.compile(r"(?i)(" + NV_NAME + NV_GAP + NV_VALUE + ")" + NOT_PH + VALUE), r"\1<redacted>"),
+    ("secret value/name", re.compile(r"(?i)(" + NV_VALUE + ")" + NOT_PH + VALUE + "(?=" + NV_GAP + NV_NAME + ")"),
+     r"\1<redacted>"),
+    ("secret pair", _pair(SECRET_WORDS), _secret_pair),
     ("secret flag", re.compile(r"(?i)(?<![\w-])(--?[a-z-]*" + SECRET_WORDS + r"[a-z-]*(?:=|\s+))" + NOT_PH + VALUE), r"\1<redacted>"),
     ("account id", _pair(ID_KEYS), r"\1\2<id>"),
     ("id flag", re.compile(r"(?i)(?<![\w-])(--?(?:[a-z]+-)*(?:id|uid|user|username|handle|login|e?mail|account|chat|phone)(?:=|\s+))"
@@ -83,64 +104,23 @@ RULES = [
     ("phone", re.compile(r"(?<![\w.])\+\d[\d ()-]{7,}\d"), "<phone>"),
     ("long number", re.compile(r"(?<![\w.-])-?\d{9,}(?![\w.])"), "<number>"),
 ]
-IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
-IPV6 = re.compile(r"(?<![0-9A-Fa-f:.])\[?((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%[\w.]+)?)\]?(?![\w:])")
-DOC_NETS = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "0.0.0.0/32", "192.0.2.0/24",
-                                              "198.51.100.0/24", "203.0.113.0/24", "::1/128", "::/128",
-                                              "2001:db8::/32")]
 
 
-def _ip6(m):
-    try:
-        ip = ipaddress.ip_address(m.group(1).split("%")[0])
-    except ValueError:
-        return m.group(0)  # 12:34:56 is a time, not an address
-    return m.group(0) if any(ip in n for n in DOC_NETS if n.version == 6) else "<ip>"
+def _norm(text):
+    """A \\u0077-escaped letter and a full-width : or = would hide a key from every rule."""
+    text = re.sub(r"\\u00([2-7][0-9a-fA-F])", lambda m: chr(int(m.group(1), 16)) if re.match(
+        r"[\w-]", chr(int(m.group(1), 16))) else m.group(0), text)
+    return text.replace("\uff1a", ":").replace("\uff1d", "=")
 
 
-def _ip(m):
-    try:
-        ip = ipaddress.ip_address(m.group(0))
-    except ValueError:
-        return m.group(0)  # 1.2.3.999 is a version string, not an address
-    return m.group(0) if any(ip in n for n in DOC_NETS) else "<ip>"
-
-
-def _name_rx(name):
-    parts = [re.escape(p) for p in re.split(r"[\s_.-]+", name.strip()) if p]
-    return re.compile(r"(?<!\w)" + r"[\s_.-]*".join(parts) + r"(?!\w)", re.I) if parts else None
-
-
-# A PART of a name that is an ordinary word is not private: "media-agent" must not make "agent" in
-# the footer a stop. Whole names still match; an e-mail's domain keeps its own label ("example-family"
-# of example-family.com) but not its TLD or a mail provider ("com", "gmail" would stop every report).
-COMMON_PARTS = {"agent", "assistant", "mentat", "bot", "admin", "server", "box", "user", "root", "home",
-                "dev", "main", "test", "the", "and", "for", "you", "mail", "fleet", "brain", "engine",
-                "gmail", "googlemail", "outlook", "hotmail", "yahoo", "icloud", "proton", "protonmail", "live",
-                "gmx", "freemail", "citromail", "users", "noreply"}
-
-
-def _parts(name):
-    local, _, domain = name.partition("@")
-    labels = re.split(r"[\s_.-]+", local) + (domain.split(".")[:-1] if domain else [])
-    return {p for p in labels if p.lower() not in COMMON_PARTS}
-
-
-def name_patterns(names):
-    """Whole-word patterns, longest first; names under 3 characters would wreck ordinary words."""
-    out = []
-    every = {n.strip() for n in names if n} | {part for n in names if n for part in _parts(n)}
-    for n in sorted({n for n in every if len(n) >= 3}, key=len, reverse=True):
-        rx = _name_rx(n)
-        if rx:
-            out.append(rx)
-    return out
+def _hits(rx, repl, text):
+    return sum(1 for m in rx.finditer(text) if not callable(repl) or repl(m) != m.group(0))
 
 
 def redact(text, names=()):
-    counts = {}
+    counts, text = {}, _norm(text)
     for kind, rx, repl in RULES:
-        text, n = rx.subn(repl, text)
+        n, text = _hits(rx, repl, text), rx.sub(repl, text)
         if n:
             counts[kind] = counts.get(kind, 0) + n
     before = text.count("<ip>")
@@ -156,7 +136,8 @@ def redact(text, names=()):
 
 def residue(text, names=()):
     """Kinds still present after redaction (a non-empty list = do not post)."""
-    left = [kind for kind, rx, _ in RULES if rx.search(text)]
+    text = _norm(text)
+    left = [kind for kind, rx, repl in RULES if _hits(rx, repl, text)]
     if any(_ip(m) == "<ip>" for m in IPV4.finditer(text)) or any(_ip6(m) == "<ip>" for m in IPV6.finditer(text)):
         left.append("ip address")
     if any(rx.search(text) for rx in name_patterns(names)):

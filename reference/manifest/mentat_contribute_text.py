@@ -15,7 +15,7 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.append(str(HERE))  # at the END: with `python3 -I` a planted module here cannot shadow the stdlib
+sys.path.insert(0, str(HERE))  # FIRST, ahead of site-packages; stdlib clashes: test_syspath_idiom
 import mentat_bugreport_draft as shape  # noqa: E402
 import mentat_bugreport_redact as red  # noqa: E402
 

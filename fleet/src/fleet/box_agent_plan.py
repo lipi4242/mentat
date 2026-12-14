@@ -85,6 +85,8 @@ def analyze(ctx: Ctx, e: dict) -> dict:
     d, custom = bridge_dir(ctx, e), (e.get("bridge") or {}).get("custom")
     # csak a MÁR telepített hidat frissítjük; újat nem húzunk fel, egyedit nem írunk felül
     out["bridge_drift"] = bool(d.is_dir() and not custom and drift_files(d, ctx.src / "fleet" / "bridge"))
+    from fleet.unit_override import exec_overrides   # kézi ExecStart-felülírás: az új unit nem hatna
+    out["exec_override"] = exec_overrides(unit, ctx.unit_dir)
     return out
 
 
@@ -105,4 +107,6 @@ def describe(a: dict | None, e: dict, *, busy_now: bool) -> str:
            (["drop-in változik → install (újraindítás nélkül)"] if a["dropin_changed"] and not a["unit_changed"] else []) + \
            ([f"híd-drift → bridge install + híd-újraindítás (az ágens is újraindulhat, #21){skip}"]
             if a["bridge_drift"] else [])
+    todo += [f"⚠ a {n} drop-in felülírja az ExecStart-ot — az új unit nem hat, amíg ott van"
+             for n in a.get("exec_override") or []]
     return f"{e['agent']} ({', '.join(tags)}): " + ("; ".join(todo) or "nincs teendő")

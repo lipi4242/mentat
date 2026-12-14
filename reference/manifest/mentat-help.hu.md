@@ -1,8 +1,11 @@
-Mentat súgó · v1 (2026-11-13)
+Mentat súgó · v2 (2026-12-09)
 
-MIT TUDOK
-[[A fő funkciók listája ide kerül. Addig: https://github.com/lipi4242/mentat/blob/main/reference/usage.hu.md]]
-Parancsot nem kell tudnod: úgy beszélj velem, mint egy kollégával.
+MIT TUDOK (úgy beszélj velem, mint egy kollégával, parancsot nem kell tudnod)
+- Memória: „Jegyezd fel: ...” Szó szerint elmentem, és szétválogatom: emberek, teendők, döntések, ügyek.
+- Határidők: „Mi esedékes a héten?” A jegyzeteimből válaszolok; a motorral a reggeli összefoglalóban is.
+- Munka: „Van már erre valami?” Megnézem, mi van meg; utána kérdések, elfogadási feltételek, a munka.
+- Külvilág: „Hívd meg hármukat a csütörtöki megbeszélésre.” Naptár, levél, táblázat, rejtett vendéglista.
+- Biztonság: „Küldd el hármuknak a nyitott tételeket.” Előbb leírom, miben egyeztünk, és megvárom az igent.
 
 KEZDD EZZEL
 1. /mentat status

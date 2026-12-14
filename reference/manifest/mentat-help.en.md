@@ -1,8 +1,11 @@
-Mentat help · v1 (2026-11-13)
+Mentat help · v2 (2026-12-09)
 
-WHAT I CAN DO
-[[The main feature list goes here. Until then: https://github.com/lipi4242/mentat/blob/main/reference/usage.md]]
-You need no commands: talk to me as you would to a colleague.
+WHAT I CAN DO (talk to me as you would to a colleague, no commands needed)
+- Memory: "Note this: ..." I save it word for word, then file people, todos, decisions, cases.
+- Deadlines: "What's due this week?" I answer from my notes; with the engine, also in a morning summary.
+- Work: "Is there something for this already?" I check what exists, then questions, criteria, the build.
+- Outside world: "Invite the three of them to Thursday's meeting." Calendar, mail, sheets, hidden guests.
+- Safety: "Send the open items to the three of them." First I write down what we agreed and ask for a yes.
 
 START WITH THESE
 1. /mentat status

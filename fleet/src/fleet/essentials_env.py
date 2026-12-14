@@ -1,12 +1,14 @@
 """11-07: egy ágens futásidejű előfeltételei — kulcsNEVEK, érték soha.
 
     workdir(entry, home)            a registry `workdir`-je, %h → HOME
-    unit_env_files(entry, home)     a TELEPÍTETT unit (és drop-injei) `EnvironmentFile=` fájljai;
+    unit_env_files(entry, home)     a TELEPÍTETT unit (és drop-injei) `EnvironmentFile=` fájljai, plusz
+                                    amit az effektív ExecStart shellje `.`-tal tölt be (unit_exec.py);
                                     None, ha a unit nincs a boxon
     token_problem(entry, home)      (hiba, nem-mérhető): hidas ágens unitjának env-jében nincs
                                     TELEGRAM_BOT_TOKEN (név szerint) → a send.mjs-nek nincs tokenje
     sourcing_warnings(entry, home)  ágens-szkript, ami leltárban lévő fájlt `.`/`source`-szal tölt be
-    send_failures(entry, home)      a send.mjs „missing_token" notice-ai a kézbesítési naplóban (24 óra)
+    send_failures(entry, home)      kézbesítési napló, 24 óra: „missing_token" notice-ok, és ha az utolsó
+                                    küldés-kimenet `failed` (a send.mjs nem-0 kóddal lépett ki)
 
 Miért a szkript-lint: a titok-kapu csak a Bash-hívás SZÖVEGÉT elemzi, a meghívott szkript
 tartalmát nem (`bash bin/valasz-kuld.sh` átmegy, akkor is, ha a szkript a telegram.env-et
@@ -19,7 +21,7 @@ import re
 import time
 from pathlib import Path
 
-from fleet import titok_hely as H
+from fleet import titok_hely as H, unit_exec as X
 from fleet.titok_formatum import ENV_LINE
 
 TOKEN = "TELEGRAM_BOT_TOKEN"
@@ -42,12 +44,14 @@ def unit_env_files(entry: dict, home: Path) -> list[Path] | None:
     if not unit.is_file():
         return None
     out = []
-    for u in [unit] + sorted((udir / f"{entry['unit']}.d").glob("*.conf")):
+    units = [unit] + sorted((udir / f"{entry['unit']}.d").glob("*.conf"))
+    for u in units:
         for line in u.read_text(errors="replace").splitlines():
             m = H.ENVFILE.match(line)
             if m:
                 out.append(Path(m.group(1).replace("%h", str(home)).replace("${HOME}", str(home))))
-    return out
+    # az effektív ExecStart shellje által `.`-tal betöltött fájlok is (egy drop-in lecserélheti)
+    return out + [f for f in X.sourced_files(X.effective_exec_start(units), home) if f not in out]
 
 
 def key_names(path: Path) -> set[str]:
@@ -106,10 +110,13 @@ def sourcing_warnings(entry: dict, home: Path) -> list[str]:
 
 
 def send_failures(entry: dict, home: Path, now: float | None = None) -> str | None:
+    """A kézbesítési napló (24 óra): token nélküli futás, és ha az UTOLSÓ küldés-kimenet `failed`
+    (a send.mjs nem-0 kóddal lépett ki, a Telegram nem fogadta el). Egy közbülső, utána sikeres
+    küldéssel lezárt hiba nem piros: a jel azt mondja, ami most igaz."""
     now = time.time() if now is None else now
     inbox = home / ".config" / entry["agent"] / "telegram-inbox"
-    n = 0
-    for day in {time.strftime("%Y-%m-%d", time.gmtime(now - d)) for d in (0, 86400)}:
+    n, last = 0, None
+    for day in sorted({time.strftime("%Y-%m-%d", time.gmtime(now - d)) for d in (0, 86400)}):
         try:
             lines = (inbox / f"delivery-{day}.jsonl").read_text(errors="replace").splitlines()
         except OSError:
@@ -119,6 +126,14 @@ def send_failures(entry: dict, home: Path, now: float | None = None) -> str | No
                 r = json.loads(ln)
             except ValueError:
                 continue
-            if r.get("type") == "notice" and r.get("event") == "missing_token" and now - r.get("ts", 0) / 1000 < 86400:
+            if not isinstance(r, dict) or not now - (r.get("ts") or 0) / 1000 < 86400:
+                continue
+            if r.get("type") == "notice" and r.get("event") == "missing_token":
                 n += 1
-    return f"a send.mjs {n}× futott token nélkül az elmúlt 24 órában (semmi nem ment ki)" if n else None
+            elif r.get("type") == "outcome" and (last is None or (r.get("ts") or 0) >= (last.get("ts") or 0)):
+                last = r
+    out = [f"a send.mjs {n}× futott token nélkül az elmúlt 24 órában (semmi nem ment ki)"] if n else []
+    if last and last.get("status") == "failed":
+        at = time.strftime("%H:%M UTC", time.gmtime((last.get("ts") or 0) / 1000))
+        out.append(f"az utolsó Telegram-küldés ({at}) NEM ment ki: a send.mjs hibával lépett ki (kézbesítési napló)")
+    return "; ".join(out) or None

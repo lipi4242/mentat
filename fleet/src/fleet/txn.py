@@ -23,9 +23,15 @@ class StepFailed(RuntimeError):
     """Egy lépés nem sikerült; az üzenet emberi olvasatú, a kimenettel."""
 
 
-def run_cmd(cmd: list[str]) -> subprocess.CompletedProcess:
+#: egy beragadó systemctl ne akassza meg a telepítést és a box-upgrade-et
+DEFAULT_TIMEOUT_S = 300
+
+
+def run_cmd(cmd: list[str], timeout: float = DEFAULT_TIMEOUT_S) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(cmd, capture_output=True, text=True)
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:  # nem-nulla kód: a `Txn.sh` StepFailed-et ad belőle
+        return subprocess.CompletedProcess(cmd, 124, "", f"időtúllépés ({timeout:g} s)")
     except OSError as e:  # nincs ilyen bináris: ez is hiba, nem csend
         return subprocess.CompletedProcess(cmd, 127, "", str(e))
 
@@ -129,3 +135,8 @@ class Txn:
 
     def touched(self) -> list[str]:
         return [str(p) for p in self._saved]
+
+    def snapshot(self) -> dict:
+        """{útvonal: a tranzakció ELŐTTI szöveg, vagy None, ha nem létezett} — a PENDING telepítés
+        mentéséhez (install_backup), mert a commit után a tranzakció maga már nem állít vissza."""
+        return {str(p): (None if old is None else old.decode("utf-8", "replace")) for p, old in self._saved.items()}

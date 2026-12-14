@@ -12,6 +12,7 @@ Prints a short summary that ends in `MENTAT-INIT OK` or `MENTAT-INIT HIBA: <the 
 Idempotent: nothing is overwritten. After a HIBA, and with --parts alone, it lists the parts.
 """
 import argparse
+import importlib.util
 import os
 import pathlib
 import subprocess
@@ -20,12 +21,17 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.append(str(HERE))  # at the END: with `python3 -I` a planted json.py here cannot shadow the stdlib
-import mentat_verify  # noqa: E402  (first: nothing downloaded runs before it is checked)
+# Nothing downloaded runs before it is checked. The folder is not yet on sys.path: mentat_verify
+# (stdlib only) is loaded by its path, so a planted json.py cannot answer its imports. Only a
+# clean folder then goes FIRST (ahead of site-packages; stdlib clashes: test_syspath_idiom).
+_spec = importlib.util.spec_from_file_location("mentat_verify", HERE / "mentat_verify.py")
+mentat_verify = sys.modules["mentat_verify"] = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mentat_verify)
 _BAD = mentat_verify.verify(HERE)
 if _BAD:
     print("MENTAT-INIT HIBA: " + _BAD)
     sys.exit(1)
+sys.path.insert(0, str(HERE))
 import mentat_init_checks as checks  # noqa: E402
 import mentat_init_inventory as inv  # noqa: E402
 import mentat_init_os as osx  # noqa: E402

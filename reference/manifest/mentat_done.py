@@ -28,7 +28,7 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.append(str(HERE))  # at the END: with `python3 -I` a planted module here cannot shadow the stdlib
+sys.path.insert(0, str(HERE))  # FIRST, ahead of site-packages; stdlib clashes: test_syspath_idiom
 import mentat_serve_proc as proc  # noqa: E402
 import mentat_done_sched as sched  # noqa: E402
 import mentat_secret_scan as secrets  # noqa: E402

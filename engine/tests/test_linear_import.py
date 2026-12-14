@@ -168,6 +168,17 @@ class ImportRunTest(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn(text, err)
 
+    def test_rejected_token_is_explained_at_the_first_call(self):
+        from anytime_todo.api import TodoApiError
+
+        class Rejected(FakeServer):
+            def _call(self, m, path, body=None):
+                raise TodoApiError("x", 401)
+        rc, _, err = self.go(Rejected())
+        self.assertEqual(rc, 1)
+        self.assertIn("token was rejected", err)
+        self.assertIn("HTTP 401", err)
+
     def test_incomplete_export_refused(self):
         self.exp = write(self.tmp.name, "e2.json", dict(EXPORT, complete=False))
         rc, _, err = self.go(FakeServer())

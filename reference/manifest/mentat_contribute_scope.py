@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.append(str(HERE))  # at the END: with `python3 -I` a planted module here cannot shadow the stdlib
+sys.path.insert(0, str(HERE))  # FIRST, ahead of site-packages; stdlib clashes: test_syspath_idiom
 import mentat_verify as verify  # noqa: E402
 
 PACKS = ("anytime_calendar", "anytime_cases", "anytime_todo", "anytime_bekotes")

@@ -48,7 +48,7 @@ def note(data):
             return None
         for d in (HERE.parent, HERE.parent / "manifest"):  # .mentat/bin/ installed; reference/manifest/ dev
             if (d / "mentat_done_sched.py").is_file() and str(d) not in sys.path:
-                sys.path.append(str(d))
+                sys.path.insert(0, str(d))
         import mentat_done_sched as sched
         red = [ln for ln in sched.lines(root, 26, []) if ln.startswith("RED ")]
     except Exception:  # noqa: BLE001 — a note, never a failure

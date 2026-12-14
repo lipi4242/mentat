@@ -28,7 +28,7 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.append(str(HERE))  # at the END: run with -I, the tool folder never shadows the stdlib
+sys.path.insert(0, str(HERE))  # FIRST, ahead of site-packages; stdlib clashes: test_syspath_idiom
 import mentat_terv_io as tio  # noqa: E402
 from mentat_terv_md import render  # noqa: E402
 from mentat_terv_schema import KINDS, LANGS, problems  # noqa: E402

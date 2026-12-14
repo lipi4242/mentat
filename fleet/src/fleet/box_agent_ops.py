@@ -37,7 +37,9 @@ def install(ctx: Ctx, agent: str, fleet=None) -> str:
         return "install (függő postcheck — a reconcile viszi tovább)"
     if r.returncode == 0:
         return "install"
-    tail = " | ".join((r.stdout or "").strip().splitlines()[-5:])
+    lines = (r.stdout or "").strip().splitlines()
+    why = [x.strip()[2:] for x in lines if x.strip().startswith("! ")]   # az ok; a journal csak utána
+    tail = " | ".join(why[:3] + lines[-5:])
     if r.returncode > 0:      # a fleet install a saját tranzakciójában visszaállt
         dirty.remove(agent)
         raise StepFailed(f"{agent}: fleet install → kód {r.returncode} (a unitot a fleet install "

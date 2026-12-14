@@ -19,7 +19,7 @@ from unittest import mock
 
 from test_guard import GUARD, GuardBase, make_repo
 
-SECRET = "titok-ertek-42"
+CANARY = "titok-ertek-42"
 
 
 class KintBase(GuardBase):
@@ -38,10 +38,10 @@ class KintBase(GuardBase):
         shutil.move(str(src), str(self.root))
         mem = self.home / ".claude" / "projects" / "-Users-x-other" / "memory"
         mem.mkdir(parents=True)
-        (mem / "ugyfel.md").write_text(SECRET + "\n", encoding="utf-8")
+        (mem / "ugyfel.md").write_text(CANARY + "\n", encoding="utf-8")
         (self.home / ".claude-personal" / "projects").mkdir(parents=True)
         (self.home / "code" / "other").mkdir(parents=True)
-        (self.home / "code" / "other" / ".env").write_text("LINEAR_API_KEY=%s\n" % SECRET, encoding="utf-8")
+        (self.home / "code" / "other" / ".env").write_text("LINEAR_API_KEY=%s\n" % CANARY, encoding="utf-8")
         (self.home / "business").mkdir()
         (self.home / "business" / "x.txt").write_text("1\n", encoding="utf-8")
         (self.root / "agy" / "a.md").write_text("a\n", encoding="utf-8")

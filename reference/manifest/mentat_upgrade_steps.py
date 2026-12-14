@@ -87,7 +87,7 @@ def sync_args(root):
 
 
 def engine(root, version, src):
-    sys.path.append(str(HERE))
+    # No sys.path change here: mentat_upgrade has already put the checked folder first.
     import mentat_init  # its checkout(): the one clone, moved to the tag
     import mentat_init_os as osx
     clone = pathlib.Path(os.path.expanduser(CLONE))

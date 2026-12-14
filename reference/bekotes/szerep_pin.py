@@ -8,9 +8,9 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))  # the guard imports only its own, protected folder (Codex: imports)
 if (HERE.parent / "manifest").is_dir():  # the dev tree; installed, mentat_roles sits next to us
-    sys.path.append(str(HERE.parent / "manifest"))
+    sys.path.insert(0, str(HERE.parent / "manifest"))
+sys.path.insert(0, str(HERE))  # the guard imports only its own, protected folder (Codex: imports)
 import mentat_roles  # noqa: E402
 from szerep_rules import GuardError  # noqa: E402
 

@@ -99,6 +99,19 @@ class Cli(unittest.TestCase):
         self.assertEqual(self.run_cli("render")[0], 0)
         self.assertEqual(self.run_cli("check")[0], 0)
 
+    def test_check_red_on_hand_edit_with_the_hash_intact(self):
+        """A kézzel beírt persona-sor (a blokkon kívül vagy belül) a hash-t nem változtatja, a check mégis piros."""
+        self.run_cli("render")
+        p = self.repo / "CLAUDE.md"
+        good = p.read_text(encoding="utf-8")
+        for bad in (good + "Te vagy a flottamenedzser.\n", good.replace("\n- ", "\nMindig magázz.\n- ", 1)):
+            p.write_text(bad, encoding="utf-8")
+            rc, out = self.run_cli("check")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("nem csak a generált blokk", out)
+        self.assertEqual(self.run_cli("render")[0], 0)
+        self.assertEqual(self.run_cli("check")[0], 0)
+
     def test_unchanged_render_does_not_write(self):
         self.run_cli("render")
         p = self.repo / "CLAUDE.md"

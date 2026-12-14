@@ -19,16 +19,14 @@ mindkettő, mert a CLAUDE_CONFIG_DIR mindkettőt odaviszi):
 Idempotens: csak a hiányzó kulcsot írja, minden más kulcs megmarad. Hibás
 JSON-t nem ír felül (az ember dönt). Írás: tmp + rename, a régi jogosultsággal
 (új fájl: 0600). Tranzakción KÍVÜL fut: a .claude.json-t a box többi ágense
-is írja, egy visszaállítás az ő közbenső írásukat vinné el. A user settings.json írása
+is írja, egy visszaállítás az ő közbenső írásukat vinné el; ugyanezért zárral és
+írás előtti újraolvasással megy (json_cas.py). A user settings.json írása
 kanárival megy (kanari.py, 11-07): új alapfunkció-hiba → a fájl visszaáll, és ez probléma.
 """
 from __future__ import annotations
-import json
-import os
-import tempfile
 from pathlib import Path
 
-from fleet import REPO_ROOT
+from fleet import REPO_ROOT, json_cas
 from fleet.registry import SHARED_ACCOUNT
 
 HOOK_SCRIPT = "capture-session-id.sh"
@@ -98,31 +96,6 @@ def seed_settings(doc: dict, hook_cmd: str) -> list[str]:
     return ch
 
 
-def _load(p: Path) -> dict | None:
-    """A fájl tartalma; {} ha nincs; None ha nem érvényes JSON-objektum."""
-    if not p.exists():
-        return {}
-    try:
-        d = json.loads(p.read_text() or "{}")
-    except (OSError, json.JSONDecodeError):
-        return None
-    return d if isinstance(d, dict) else None
-
-
-def _write(p: Path, doc: dict) -> None:
-    p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    mode = (p.stat().st_mode & 0o777) if p.exists() else 0o600
-    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=f".{p.name}.")
-    try:
-        with os.fdopen(fd, "w") as f:
-            f.write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
-        os.chmod(tmp, mode)
-        os.replace(tmp, p)
-    except BaseException:
-        Path(tmp).unlink(missing_ok=True)
-        raise
-
-
 def apply(entry: dict, *, home: Path, check: bool = False,
           hook_cmd: str | None = None) -> dict:
     """{"changes": [...], "problems": [...]} — `check` esetén nem ír."""
@@ -131,7 +104,18 @@ def apply(entry: dict, *, home: Path, check: bool = False,
     out = {"changes": [], "problems": []}
     for path, seed, arg in ((gpath, seed_global, workdir_key(entry, home)),
                             (spath, seed_settings, hook_cmd)):
-        doc = _load(path)
+        if seed is seed_global and not check:   # a box többi claude-ja is írja: zár + újraolvasás
+            try:
+                ch = json_cas.update(path, lambda d, s=seed, a=arg: s(d, a))
+            except json_cas.Invalid:
+                out["problems"].append(f"{path} nem érvényes JSON — nem írom felül; javítsd, aztán futtasd újra")
+                continue
+            except (json_cas.Busy, OSError) as e:
+                out["problems"].append(str(e))
+                continue
+            out["changes"] += [f"{path.name}: {c}" for c in ch]
+            continue
+        doc = json_cas.load(path)
         if doc is None:
             out["problems"].append(f"{path} nem érvényes JSON — nem írom felül; javítsd, aztán futtasd újra")
             continue
@@ -141,11 +125,9 @@ def apply(entry: dict, *, home: Path, check: bool = False,
             from fleet import kanari
             try:
                 kanari.guarded(f"első indítás ({entry['agent']}): settings.json", [path.parent],
-                               lambda _r, p=path, d=doc: _write(p, d), home=home)
+                               lambda _r, p=path, d=doc: json_cas.write(p, d), home=home)
             except kanari.Refused as e:
                 out["problems"].append(str(e))
                 continue
-        elif ch and not check:
-            _write(path, doc)
         out["changes"] += [f"{path.name}: {c}" for c in ch]
     return out

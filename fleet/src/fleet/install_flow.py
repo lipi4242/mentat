@@ -15,13 +15,14 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from fleet import CONFIG_DIR, claude_auth, claude_firstrun, pane, registry_dir, signals
+from fleet import CONFIG_DIR, claude_auth, claude_firstrun, install_backup, pane, registry_dir, signals
 from fleet.install import UNIT_DIR, fleet_root_for_units, install_unit
 from fleet.postcheck import postcheck, OK, PENDING
 from fleet.registry import is_dormant, local_host
 from fleet.supervision import ensure_supervision
 from fleet.install_checks import CLAUDE_BIN, TMUX_BIN, claude_says, journal_tail, precheck
 from fleet.txn import Txn, StepFailed, run_cmd
+from fleet.install_rollback import undo_failed_install
 
 def _is_new(p: dict, since: float | None) -> bool:
     """Az újraindítás UTÁN indult-e a processz. A régi claude a tmux kill-session
@@ -109,30 +110,24 @@ def install_agent(entry: dict, *, unit_dir: Path = UNIT_DIR, config_dir: Path = 
             res["status"] = PENDING
             res["notes"] += [f"még nem dőlt el: {x}" for x in pc["pending"]]
             (record_pending or _record_pending)(a, started)
+            _keep_unit_backup(a, started, install_backup.own_unit(t.snapshot(), unit_dir, unit))
             return res
         raise StepFailed("postcheck HIBA: " + "; ".join(pc["problems"]))
-    except (StepFailed, OSError, ValueError) as e:
-        res["problems"].append(str(e))
-        res["journal"] = journal_tail(unit, run)
-        if not claude_auth.logged_in(entry, claude_bin=claude_bin, home=home, run=run_env):
-            res["problems"].append(f"a claude a unit számára nincs bejelentkezve (`fleet auth {a}`)")
-        res["journal"] += claude_says(entry, claude_bin, run)
-        res["notes"] += t.rollback()
-        if was_active and not did_restart:
-            # 11-07: egy hiányzó kézi unit-forrás (még írás előtt) a futó ágenst
-            # feleslegesen újraindította, ~70 s híd nélkül. A régi processz itt
-            # érintetlen; a visszaállított fájlokhoz elég a daemon-reload.
-            run(["systemctl", "--user", "daemon-reload"])
-            res["notes"].append("semmi nem indult újra: a futó ágens érintetlen")
-        elif was_active:
-            back = run(["systemctl", "--user", "restart", unit])
-            res["notes"].append("az előző unit visszaállítva és újraindítva"
-                                if back.returncode == 0 else
-                                f"az előző unit visszaállítva, de az újraindítás bukott (kód {back.returncode})")
-        else:
-            run(["systemctl", "--user", "stop", unit])
-            res["notes"].append("visszaállítva: az ágens nem fut (előtte sem futott)")
+    except BaseException as e:   # minden kivétel visszaáll; a nem-Exception tovább is száll
+        undo_failed_install(res, e, t, entry, run=run, was_active=was_active, did_restart=did_restart,
+                            diagnose=lambda: _diagnose(entry, claude_bin, home, run, run_env))
+        if not isinstance(e, Exception):
+            raise
         return res
+
+
+def _diagnose(entry: dict, claude_bin: Path, home: Path, run, run_env) -> tuple[list, list]:
+    """(problémák, journal) a bukás után — csak olvas, a visszaállítás előtt fut."""
+    problems = []
+    journal = journal_tail(entry["unit"], run)
+    if not claude_auth.logged_in(entry, claude_bin=claude_bin, home=home, run=run_env):
+        problems.append(f"a claude a unit számára nincs bejelentkezve (`fleet auth {entry['agent']}`)")
+    return problems, journal + claude_says(entry, claude_bin, run)
 
 
 def _record_pending(agent: str, started: float) -> None:
@@ -155,3 +150,9 @@ def format_install(r: dict) -> str:
     if r["status"] == "pending":
         out.append("  a reconcile minden periódusban újranézi; `fleet doctor <ágens>` mutatja, hol tart")
     return "\n".join(out)
+
+
+def _keep_unit_backup(agent: str, started: float, files: dict) -> None:
+    """PENDING: a telepítés előtti unit a reconcile-nál marad; bukó utó-postchecknél arra áll vissza."""
+    from fleet.reconcile import STATE_DIR
+    install_backup.save(agent, files, STATE_DIR, now=started)

@@ -29,7 +29,8 @@ def _host() -> str | None:
 
 
 def join_mentat(t: Txn, repo: Path, *, agent: str, fix_claude_md: bool = False,
-                unit_dir: Path | None = None, host: str | None = None, run=None) -> list[str]:
+                unit_dir: Path | None = None, host: str | None = None, run=None,
+                installed: bool = True) -> list[str]:
     repo = Path(repo)
     doc = mm.load(repo)
     if doc is None:
@@ -61,5 +62,6 @@ def join_mentat(t: Txn, repo: Path, *, agent: str, fix_claude_md: bool = False,
     if h:
         local["host"] = h
     mm.update(repo, "fleet", "local", local)
-    mm.update(repo, "fleet", "installed", __version__)
+    if installed:   # helyben szerkesztett szabályfájlnál (.new) a verzió nem léphet
+        mm.update(repo, "fleet", "installed", __version__)
     return notes

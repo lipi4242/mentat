@@ -21,7 +21,8 @@ const OK_RULES = [
 const ARGS = ['--name', 'acme', '--title', 'Acme Admin', '--admin-emails', 'Owner@acme.example,ops@acme.example', '--otp-sender', 'admin@acme.example', '--location', 'weur'];
 const ORDER = [
   'whoami', 'd1 create', 'pages project create', 'd1 migrations apply', 'deploy', 'secret put BETTER_AUTH_SECRET',
-  'secret put BETTER_AUTH_URL', 'pages secret put API_ORIGIN', 'npm run build', 'pages deploy dist',
+  'secret put BETTER_AUTH_URL', 'pages secret put API_ORIGIN',
+  'secret put PROXY_SECRET', 'pages secret put PROXY_SECRET', 'npm run build', 'pages deploy dist',
 ];
 
 function setup() {
@@ -41,7 +42,7 @@ describe('instance:create', () => {
     const r = t.run(['--dry-run']);
     expect(r.status, r.stderr).toBe(0);
     const ids = [...r.stdout.matchAll(/^\s+\d+\. ([a-z0-9-]+)/gm)].map((m) => m[1]);
-    expect(ids).toEqual(['account', 'd1', 'pages-project', 'instance-file', 'migrate', 'worker-deploy', 'secret-auth', 'secret-auth-url', 'pages-api-origin', 'admin-deploy']);
+    expect(ids).toEqual(['account', 'd1', 'pages-project', 'instance-file', 'migrate', 'worker-deploy', 'secret-auth', 'secret-auth-url', 'pages-api-origin', 'proxy-secret', 'admin-deploy']);
     expect(r.stdout).toContain('secret put RESEND_API_KEY --name mentat-admin-api-acme');
     expect(t.bins.calls()).toEqual([]);
     expect(existsSync(t.dir)).toBe(false);
@@ -59,6 +60,11 @@ describe('instance:create', () => {
     expect(secret.length).toBeGreaterThanOrEqual(64);
     const everythingElse = [r.stdout, r.stderr, JSON.stringify(calls.map((c) => c.argv)), readFileSync(join(t.dir, 'acme.state.json'), 'utf8'), readFileSync(join(t.dir, 'acme.json'), 'utf8')];
     for (const text of everythingElse) expect(text).not.toContain(secret);
+    // The proxy key: one random value on both sides, on stdin only.
+    const proxyKey = calls.find((c) => c.argv.join(' ').startsWith('secret put PROXY_SECRET'))!.stdin;
+    expect(proxyKey.length).toBeGreaterThanOrEqual(40);
+    expect(calls.find((c) => c.argv.join(' ').startsWith('pages secret put PROXY_SECRET'))!.stdin).toBe(proxyKey);
+    for (const text of everythingElse) expect(text).not.toContain(proxyKey);
     expect(calls.find((c) => c.argv.join(' ').startsWith('secret put BETTER_AUTH_URL'))!.stdin).toBe('https://mentat-admin-acme-x1y.pages.dev');
     expect(calls.find((c) => c.argv.join(' ').startsWith('pages secret put API_ORIGIN'))!.stdin).toBe('https://mentat-admin-api-acme.example.workers.dev');
     expect(calls.find((c) => c.tool === 'npm')).toBeDefined();

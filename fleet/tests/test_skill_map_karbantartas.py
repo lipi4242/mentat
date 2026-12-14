@@ -33,6 +33,15 @@ class TestSkillText(unittest.TestCase):
         self.assertIn("fleet map move-check /tmp/regi-AGENTS.md AGENTS.md --dups", self.text)
         self.assertIn("törölve, mert duplikált: <a sor> → itt maradt meg:", self.text)  # the --dups row format
 
+    def test_every_root_finding_the_check_catches_has_a_fix_row(self):
+        """A `check --root` a kézi tartalmat is pirosnak látja, ezért a root-foreign-content is a render-sorba tartozik."""
+        row = next(l for l in self.text.splitlines() if "`fleet map render --root" in l)
+        for code in ("root-missing", "root-drift", "root-foreign-content"):
+            self.assertIn("`%s`" % code, row)
+        todo = self.text[self.text.index("Minden más lelet todo"):][:200]
+        self.assertNotIn("root-foreign-content", todo)
+        self.assertIn("root-rules-foreign", todo)
+
     def test_a_red_move_check_opens_no_pr_only_a_todo(self):
         red = self.text[self.text.index("`1` (van lelet)"):]
         self.assertIn("**nincs PR.**", red[:200])

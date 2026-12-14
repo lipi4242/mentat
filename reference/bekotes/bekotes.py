@@ -12,7 +12,11 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.append(str(HERE.parent / "manifest"))  # reference tree; vendored copies win
+if (HERE.parent / "manifest").is_dir():  # the reference tree (dev); installed, there is none
+    sys.path.insert(0, str(HERE.parent / "manifest"))
+# Our own folder before it (vendored copies win) and FIRST, ahead of site-packages; stdlib clashes:
+# test_syspath_idiom.
+sys.path.insert(0, str(HERE))
 
 import blokk  # noqa: E402
 import check  # noqa: E402

@@ -60,11 +60,11 @@ class TestDecideAuth(unittest.TestCase):
         return reconcile.decide(_entry(), _measure(auth), {"restarts": []},
                                 unit_active=True, locked=False, now=1_700_000_000)
 
-    def test_expired_login_alerts_once_per_expiry_and_never_restarts(self):
+    def test_expired_login_is_named_but_never_alerted_per_agent_nor_restarted(self):
+        # a riasztás fiókonként egy, a kör végén (test_box_auth); itt csak a naplósor
         acts = self.d({"state": "expired", "detail": "Login expired 10-01 16:47 óta", "data": {"since_s": 1759337267}})
-        self.assertEqual([a for a, _ in acts], ["alert:auth:probe-agent:1759337267"])
-        acts2 = self.d({"state": "expired", "detail": "", "data": {"since_s": 1759400000}})
-        self.assertNotEqual(acts[0][0], acts2[0][0])     # új lejárat = új kulcs = új riasztás
+        self.assertEqual([a for a, _ in acts], ["noop"])
+        self.assertIn("Login expired 10-01 16:47 óta", acts[0][1])
 
     def test_ok_is_healthy_and_unknown_is_named(self):
         self.assertEqual(self.d({"state": "ok", "detail": "", "data": {}}), [("noop", "egészséges")])

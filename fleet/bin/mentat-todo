@@ -31,6 +31,13 @@ if [ -n "${TODO_HANDLE:-}" ]; then
   TODO_TOKEN_FILE=${TODO_TOKEN_FILE:-$cfg/$TODO_HANDLE.token}
   [ -r "$TODO_TOKEN_FILE" ] || { echo "mentat-todo: nincs token: $TODO_TOKEN_FILE" >&2; exit 2; }
   export TODO_HANDLE TODO_TOKEN_FILE
+  # A bizalmi lista ezen a boxon: $cfg/trusted, „handle=p_a,p_b” soronként (`fleet todo-trust`
+  # állítja be). Csak ezek tétele végzendő; másé csak értesítés (anytime_engine.trust). Egy már
+  # beállított (akár üres) ANYTIME_TODO_TRUSTED nyer.
+  if [ -z "${ANYTIME_TODO_TRUSTED+x}" ] && [ -r "$cfg/trusted" ]; then
+    t=$(sed -n "s/^$TODO_HANDLE=//p" "$cfg/trusted" | head -n1)
+    if [ -n "$t" ]; then ANYTIME_TODO_TRUSTED=$t; export ANYTIME_TODO_TRUSTED; fi
+  fi
 fi
 # Asztali gép (nincs FLEET_AGENT, nincs --as/TODO_HANDLE): a handle a repó mentat.json-jából
 # jön (components.engine.todo_handle), az api és a token ugyanebből a ~/.config/todo-ból

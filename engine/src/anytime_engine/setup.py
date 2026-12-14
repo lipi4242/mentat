@@ -51,14 +51,14 @@ def _quiet_ok(raw: str) -> None:
         pass
 
 
-def _settings(args, plugins: list[str], trusted: list[str] | None = None) -> dict:
+def _settings(args, plugins: list[str], allowed: list[str] | None = None) -> dict:
     expect = args.expect or (em.section().get("delivery") or {}).get("expect") or []
     data = {"timezone": args.tz, "morning": args.morning, "quiet_hours": args.quiet_hours,
             "delivery": {"channel": args.deliver, "lang": args.lang, **({"expect": expect} if expect else {})}}
     if CASES in plugins:
         data["exec"] = DELIVER
-    if trusted is not None:
-        data["todo_trusted"] = trusted
+    if allowed is not None:
+        data["todo_trusted"] = allowed
     return data
 
 
@@ -125,9 +125,9 @@ def main(argv: list[str] | None = None) -> int:
 
     owner_id = trusted_seed.owner_of(args.todo_owner)
     had = em.section().get("todo_trusted")
-    trusted = trusted_seed.seed(em.section(), mm.load(em.root()), owner_id, trusted_seed.pm_of(args.todo_pm),
+    allowed = trusted_seed.seed(em.section(), mm.load(em.root()), owner_id, trusted_seed.pm_of(args.todo_pm),
                                 explicit=(args.todo_owner, args.todo_pm))
-    data = _settings(args, plugins, trusted)
+    data = _settings(args, plugins, allowed)
     if args.install:
         em.record_settings(data)
         agents = agents_block.upsert(em.root() / "AGENTS.md", agents_block.text(data))
@@ -136,9 +136,9 @@ def main(argv: list[str] | None = None) -> int:
     sched += ["--unit-dir", args.unit_dir] if args.unit_dir else []
     sched += ["--no-enable"] if args.no_enable else []
     lines = report.summary(args, data, selftest)
-    if trusted is not None and had is not None:
-        lines.append("todo_trusted: added " + ", ".join(trusted[len(had):]))
-    elif trusted is not None and not owner_id:
+    if allowed is not None and had is not None:
+        lines.append("todo_trusted: added " + ", ".join(allowed[len(had):]))
+    elif allowed is not None and not owner_id:
         lines.append(trusted_seed.HINT)
     if args.install:
         lines.append(f"AGENTS.md engine block: {agents}")

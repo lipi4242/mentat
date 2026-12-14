@@ -10,6 +10,8 @@ export type Env = {
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
   RESEND_API_KEY?: string;
+  // Shared with the admin's Pages proxy: vouches for its client-IP header (lib/client-ip.ts).
+  PROXY_SECRET?: string;
   // test switch: do not send OTP mail, just log it
   OTP_DRY_RUN?: string;
 };
@@ -24,6 +26,26 @@ export function adminEmails(env: Env): string[] {
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
+}
+
+/** The browser origins this API answers for (CORS, better-auth, the write-origin check). */
+export function allowedOrigins(env: Env): string[] {
+  return (env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map(canonicalOrigin)
+    .filter(Boolean);
+}
+
+/** An origin as browsers send it: lower-case scheme and host, no path, no trailing slash.
+ *  A hand-written `https://Admin.Example.com/` would otherwise refuse every write. */
+function canonicalOrigin(raw: string): string {
+  const s = raw.trim();
+  if (!s) return '';
+  try {
+    return new URL(s).origin;
+  } catch {
+    return s.toLowerCase().replace(/\/+$/, '');
+  }
 }
 
 /** Product default when an instance sets no INSTANCE_TITLE. */

@@ -6,7 +6,7 @@
 
 | Version | Supported |
 |---|---|
-| 0.5.x | yes |
+| 0.8.x | yes |
 | older | no |
 
 ## Reporting a vulnerability
@@ -34,6 +34,15 @@ enforces it), and the GitHub Release is immutable once published. Its source arc
 ```
 sha256sum -c SHA256SUMS
 gh attestation verify mentat-vX.Y.Z.tar.gz -R lipi4242/mentat
+```
+
+The release also lists every third-party dependency with its version, as an SPDX 2.3 SBOM per
+npm lockfile: `mentat-vX.Y.Z.admin.spdx.json` (the admin app) and `mentat-vX.Y.Z.worker.spdx.json`
+(the admin worker). The Python parts and the bridge use the standard library only. Both SBOMs are
+signed for the source archive; to check the signature and see what was signed:
+
+```
+gh attestation verify mentat-vX.Y.Z.tar.gz -R lipi4242/mentat --predicate-type https://spdx.dev/Document/v2.3
 ```
 
 ## Scope

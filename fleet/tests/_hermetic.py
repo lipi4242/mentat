@@ -105,3 +105,6 @@ os.environ["XDG_CONFIG_HOME"] = str(TEST_HOME / ".config")
 # `fleet install/join/...` oda linkelné az operátor-skilleket (fleet.operator_skills),
 # és a `fleet secrets scan` / `setup` oda telepítené a titok-kaput (2026-10-29: így is lett).
 os.environ.pop("CLAUDE_CONFIG_DIR", None)
+# A képesség-próba valódi getMe/getChat-et hív (kepesseg_tg.py): tesztben soha nem a Telegramot.
+# A 9-es (discard) port kapcsolatot tagad → `unknown`; a Telegram-tesztek saját helyi szervert adnak.
+os.environ["FLEET_TELEGRAM_API"] = "http://127.0.0.1:9"

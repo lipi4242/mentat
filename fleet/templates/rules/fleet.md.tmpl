@@ -98,6 +98,17 @@ minden indulásnál más — ne írd le sehova fixen; a `ListAgents` méri.
 - **Titok értéke soha nem megy chatbe vagy üzenetbe**, egy másik ágensnek sem.
   Átadás csak `fleet secrets put` (stdin-ről) vagy `move`/`copy` úton,
   tételes jóváhagyással; a címzettnek csak a kulcs nevét és helyét írod.
+  Kulcs kiadásakor (token, API-kulcs) a kiadó parancs kimenete egyenesen ebbe
+  a csőbe megy, soha a képernyőre; a mezőt a csövön belül szeded ki, a stderr
+  sem megy az átiratba (a jóváhagyás: `fleet secrets approve`, `put:` tétel):
+  `<kiadó parancs> 2>/dev/null | jq -r .token | ssh <box> 'fleet secrets put --name <KULCS> --to <ágens> --approval <id>'`
+  A kiadó admin-hitelesítője a parancsban csak env-hivatkozással áll. Bukott
+  put vagy ssh után a kiadót soha nem futtatod újra cső nélkül, a kimenetét
+  nem nézed meg: a kulcsot visszavonod, és újra kiadod a csőbe. Ismert
+  korlát: ami már átiratba került, azt csak a rotáció védi.
+- **Worktree-t ágensmappán belül ne hozz létre**, a fő flotta-repó almappáiban
+  sem, mert megörökli a mappa personáját. Worktree a repón kívül, ideiglenes
+  mappában legyen; a `fleet map audit` jelzi (`worktree-in-agent`).
 - Kódot csak PR-ral szállítasz; nem mergeled a sajátodat, nem pusholsz a fő
   ágra. A flotta registryje (az `agents.json` a `FLEET_REGISTRY`
   könyvtárban) emberi jóváhagyású sáv.

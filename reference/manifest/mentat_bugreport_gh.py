@@ -80,5 +80,5 @@ def post(repo, kind, title, body_file, number=None, dry_run=False):
     r = _gh(cmd, timeout=60)
     if r.returncode != 0:
         return 1, (r.stderr or r.stdout).strip()[:300]
-    urls = re.findall(r"https://github\.com/\S+", r.stdout)
-    return 0, urls[-1] if urls else r.stdout.strip()[:200]
+    urls = re.findall(r"https://github\.com/%s/issues/\d+\S*" % re.escape(repo), r.stdout)
+    return (0, urls[-1]) if urls else (1, "no issue URL in gh's answer: " + r.stdout.strip()[:200])

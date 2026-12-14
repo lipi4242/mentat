@@ -6,7 +6,7 @@
 
 | Verzió | Támogatott |
 |---|---|
-| 0.5.x | igen |
+| 0.8.x | igen |
 | régebbi | nem |
 
 ## Sérülékenység bejelentése
@@ -33,6 +33,15 @@ mellett ott a `SHA256SUMS` és egy aláírt build-provenance tanúsítvány:
 ```
 sha256sum -c SHA256SUMS
 gh attestation verify mentat-vX.Y.Z.tar.gz -R lipi4242/mentat
+```
+
+A kiadás minden külső függőséget verzióval együtt felsorol, npm-lockfájlonként egy SPDX 2.3
+SBOM-ban: `mentat-vX.Y.Z.admin.spdx.json` (az admin-app) és `mentat-vX.Y.Z.worker.spdx.json`
+(az admin-worker). A Python-részek és a híd csak a standard könyvtárat használják. Mindkét SBOM a
+forrásarchívumhoz van aláírva. Az aláírást és az aláírt tartalmat így ellenőrizheted:
+
+```
+gh attestation verify mentat-vX.Y.Z.tar.gz -R lipi4242/mentat --predicate-type https://spdx.dev/Document/v2.3
 ```
 
 ## Mire vonatkozik

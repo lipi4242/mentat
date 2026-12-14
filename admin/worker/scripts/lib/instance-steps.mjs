@@ -76,6 +76,17 @@ export function instanceSteps(o, p) {
       run: (x, v) => { x.sh('wrangler', ['pages', 'secret', 'put', 'API_ORIGIN', `--project-name=${o.pages}`], { input: v.worker_url }); },
     },
     {
+      // One random key, put on both sides in the same step and never stored:
+      // it lets the worker believe the proxy's client-IP header (per-IP
+      // sign-in limits behind the proxy; worker/src/lib/client-ip.ts).
+      id: 'proxy-secret', what: `wrangler secret put PROXY_SECRET + pages secret put PROXY_SECRET --project-name=${o.pages} (same random value, never shown)`,
+      run: (x) => {
+        const key = randomBytes(32).toString('base64url');
+        x.sh('wrangler', ['secret', 'put', 'PROXY_SECRET', ...cfg], { input: key });
+        x.sh('wrangler', ['pages', 'secret', 'put', 'PROXY_SECRET', `--project-name=${o.pages}`], { input: key });
+      },
+    },
+    {
       id: 'admin-deploy', what: `build the admin, wrangler pages deploy dist --project-name=${o.pages}`,
       run: (x) => {
         // VITE_ variables in the environment win over admin/.env.* files.

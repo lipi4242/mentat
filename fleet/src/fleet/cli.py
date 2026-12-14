@@ -183,6 +183,11 @@ def cmd_join(a) -> int:
     return 0
 
 
+def cmd_new_agent(a) -> int:
+    from fleet.new_agent_cli import run
+    return run(a)
+
+
 def cmd_upgrade(a) -> int:
     if a.pr:
         from fleet.deliver_cli import run
@@ -332,6 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
     x = sub.add_parser("reconcile", help="kívánt állapot érvényesítése (timer)"); x.add_argument("--observe", action="store_true"); x.add_argument("--agent"); x.add_argument("--fast", action="store_true", help="gyors út: csak a megerősítetten leállt processzt indítja (30 mp-es timer)"); x.set_defaults(fn=cmd_reconcile)
 
     x = sub.add_parser("join", help="egy repó belép a flottába"); x.add_argument("repo"); x.add_argument("--agent", required=True); x.add_argument("--brain", default=None); x.add_argument("--reducer", default=None); x.add_argument("--fix-claude-md", action="store_true", help="ha a CLAUDE.md nem tölti be az AGENTS.md-t, beírja"); x.set_defaults(fn=cmd_join)
+    x = sub.add_parser("new-agent", help="almappás ágens a fő flotta-repóban (--in-repo); az önálló repós út a skill"); x.add_argument("agent"); x.add_argument("--in-repo", default=None, help="a fő flotta-repó gyökere"); x.set_defaults(fn=cmd_new_agent)
     x = sub.add_parser("status", help="egy ágens elemei és szinergiái (mentat.json, .mentat/local.json, timerek)"); x.add_argument("agent"); x.add_argument("--repo"); x.add_argument("--json", action="store_true"); x.set_defaults(fn=cmd_status)
     x = sub.add_parser("upgrade", help="a repó fleet-fájljainak frissítése (--pr: a fleet-place blokk PR-ként)"); x.add_argument("repo"); x.add_argument("--pr", action="store_true"); x.add_argument("--place", action="store_true", help="--pr: a fleet-place blokk (alap)"); x.add_argument("--rules", action="store_true", help="--pr: a .claude/rules/fleet.md külön PR-ban"); x.add_argument("--agent"); x.add_argument("--base"); x.add_argument("--mode", choices=("inherited", "standalone"), default="standalone"); x.set_defaults(fn=cmd_upgrade)
     x = sub.add_parser("release", help="a telepített release-tuple"); x.add_argument("--show", action="store_true"); x.set_defaults(fn=cmd_release)
@@ -356,6 +362,10 @@ def build_parser() -> argparse.ArgumentParser:
     managers_cli.add_parser(sub); incident_cli.add_parser(sub); repair_exec.add_parser(sub)
     from fleet import request_restart_cli   # kért újraindítás a reconcile-on át, saját systemctl nélkül
     request_restart_cli.add_parser(sub)
+    from fleet import todo_trust_cli   # a todo bizalmi lista a boxon: check, set (dry-run, nyugta)
+    todo_trust_cli.add_parser(sub)
+    from fleet import drill_cli   # a flotta-check élő próbája: elrontás és visszaállítás próbaágensen
+    drill_cli.add_parser(sub)
     return p
 
 
@@ -419,7 +429,7 @@ def cmd_capabilities(a) -> int:
 
 def main(argv=None) -> int:
     a = build_parser().parse_args(argv)
-    if a.cmd in LINK_SKILLS_AFTER and not getattr(a, "check", False):
+    if a.cmd in LINK_SKILLS_AFTER and not (getattr(a, "check", False) or getattr(a, "dry_run", False)):
         from fleet.operator_skills import link_operator_skills
         for note in link_operator_skills():
             print(f"fleet: {note}", file=sys.stderr)

@@ -105,10 +105,13 @@ export function makeEnv(overrides: Partial<Env> = {}): Env {
   };
 }
 
+/** What a browser on the API's own origin sends (app.request runs on http://localhost); lib/csrf.ts. */
+export const OWN_ORIGIN = { Origin: 'http://localhost' };
+
 export function jsonReq(method: string, body: unknown, headers: Record<string, string> = {}) {
   return {
     method,
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json', ...OWN_ORIGIN, ...headers },
     body: JSON.stringify(body),
   };
 }

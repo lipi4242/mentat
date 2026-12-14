@@ -200,3 +200,22 @@ Generated from `capability-log.json` - do not edit by hand.
 - Safer defaults on the server. Fewer elevated rights, and no menu questions for an unattended agent. (Improved: `fleet`)
 - The capability tree across the fleet. fleet capabilities collects what each agent on a box can do, so an agent can find what a neighbour already has. (Extended: `brain.where`, `fleet`)
 
+## 0.8.2 (not released yet)
+
+### Proactivity and scheduling
+
+- A server-wide trusted list for the todo plugin. ~/.config/todo/trusted sets who may give each agent work; fleet todo-trust check shows the lists and tests screening, set writes them with a dry run and a receipt. (Extended: `engine.todo`)
+
+### Safety and control
+
+- The release ships its provenance and a signed SBOM. Each release carries its SLSA provenance as .intoto.jsonl next to the Sigstore bundle, and an SPDX SBOM of every dependency. (Improved: `contract`)
+
+### Operation and flexibility
+
+- An expiring Claude login is reported ahead, once per server. Each reconcile round gives every account one verdict from the login's own lifetime; one message per account 3 days ahead, and the launcher drops an inherited token so fleet login takes effect. (Improved: `fleet`)
+- A skipped upgrade finishes on its own, and a server left behind is reported. The reconcile finishes agents the box-upgrade skipped, one per round; a server behind for 24 hours sends one message every 3 days; a failed later health check restores the previous unit once. (Improved: `fleet`)
+- The admin refuses cross-site writes and limits sign-ins per client. Cookie-authenticated writes must come from an allowed origin and carry JSON; the sign-in limit counts the real client behind the Pages proxy. (Improved: `admin`)
+- The prompt-change watcher ignores Claude Code's hidden skill folders. Files under skills/.trash/ and other dot-folders after a plugin update are not a prompt change; doctor's false pane-guard alarm on Claude Code 2.1.340 is gone. (Improved: `fleet`)
+- Several agents can live in one fleet repository. fleet new-agent --in-repo creates an agent in a subfolder checked out sparsely on the server; map check catches hand edits of the root block and audit reports worktrees inside agent folders. (Extended: `fleet`)
+- Safer writes and smaller fixes. Locked re-reading writes to ~/.claude.json, a 300-second command timeout, a kept local fleet.md, a reversible fleet drill, a real /mentat help, a stronger bug-report redactor and a clear Linear 401 message. (Improved: `fleet`)
+

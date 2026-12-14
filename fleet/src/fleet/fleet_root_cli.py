@@ -46,5 +46,13 @@ def check(a) -> int:
     if have != want:
         print(f"fleet: {path}: {'nincs fleet-root blokk' if have is None else f'elavult gyökérfájl (hash {have} != {want})'}; fleet map render --root")
         return 1
+    try:  # azonos hash mellett is csak a generált szöveg lehet ott: egy kézzel beírt sor minden almappára hat
+        foreign = text != fleet_root.render(fmap)
+    except fleet_root.RootError as e:
+        print(f"fleet: {e}")
+        return 1
+    if foreign:
+        print(f"fleet: {path}: nem csak a generált blokkot tartalmazza (kézi szerkesztés); fleet map render --root")
+        return 1
     print(f"{path}: rendben")
     return 0

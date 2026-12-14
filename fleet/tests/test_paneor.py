@@ -25,7 +25,11 @@ def fake_bin(content: bytes) -> Path:
     return p
 
 
-GOOD = b'..children:"Do you want to proceed?"},..{label:"Yes",value:"yes"}..'
+GOOD = (b'..children:"Do you want to proceed?"},..{label:"Yes",value:"yes"},'
+        b'{label:`Yes, and don\'t ask again for ${x}`}..')
+# 2.1.340: a JS bájtkódra fordítva, a szövegek összefűzött poolban (nincs `label:"Yes"`); valódi részlet
+CC_2_1_340 = (b"Yes, and allow access to Yes, allow reading from Yes, and don't ask again for ConsentRow may "
+              b'only be constructed by the consentRows factories... Do you want to proceed?\x00')
 
 
 class PaneOr(unittest.TestCase):
@@ -33,8 +37,11 @@ class PaneOr(unittest.TestCase):
         self.assertEqual(paneor.missing(fake_bin(GOOD)), [])
         self.assertIsNone(paneor.problem(fake_bin(GOOD)))
 
+    def test_cc_2_1_340_binaris_nem_hamis_riasztas(self):
+        self.assertEqual(paneor.missing(fake_bin(CC_2_1_340)), [])
+
     def test_hianyzik_proxy_jelzes(self):
-        p = fake_bin(b'children:"Would you like to proceed?"},{label:"Yes"}')
+        p = fake_bin(b"children:\"Would you like to proceed?\"},{label:\"Yes, and don't ask again for \"}")
         msg = paneor.problem(p)
         self.assertIn("PROXY", msg)
         self.assertIn("QUESTION", msg)

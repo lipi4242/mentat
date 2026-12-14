@@ -4,6 +4,7 @@ import io
 import os
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -75,6 +76,16 @@ class TestHelp(unittest.TestCase):
             except SystemExit:
                 pass
         self.assertNotIn("skill:", err.getvalue())
+
+    def test_install_dry_run_does_not_link(self):
+        """12-14: egy ideiglenes checkoutból futtatott `fleet install --dry-run` a box élő
+        skill-linkjét a /tmp-re állította át — a dry-run semmit nem írhat."""
+        called = []
+        with mock.patch("fleet.operator_skills.link_operator_skills", lambda: called.append(1) or []), \
+                mock.patch.object(cli, "_install_dry_run", lambda e: 0), \
+                mock.patch.object(cli, "_entry_or_die", lambda n: {"agent": n}):
+            self.assertEqual(cli.main(["install", "demo-agent", "--dry-run"]), 0)
+        self.assertEqual(called, [])
 
 
 if __name__ == "__main__":

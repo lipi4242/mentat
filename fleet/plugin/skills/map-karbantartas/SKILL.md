@@ -37,12 +37,15 @@ A generált blokkot a saját renderje javítja, kézzel nem írod át:
 | lelet (`code`) | javítás | ellenőrzés |
 |---|---|---|
 | `block-missing`, `block-drift`, `block-size` | `fleet map render <ágens> --repo <repó>` | `fleet map check <ágens> --repo <repó>` |
-| `root-missing`, `root-drift` | `fleet map render --root --repo <repó>` | `fleet map check --root --repo <repó>` |
+| `root-missing`, `root-drift`, `root-foreign-content` | `fleet map render --root --repo <repó>` | `fleet map check --root --repo <repó>` |
 | `block-order` (a fleet-place a self-image előtt áll) | a repóban `python3 .mentat/bin/mentat_self_image.py` (az önképet az első helyre teszi) | `python3 .mentat/bin/mentat_self_image.py --check`, utána `fleet map check <ágens> --repo <repó>` |
 
 Ha a repóban nincs `.mentat/bin/mentat_self_image.py`, a `block-order` lelet todo lesz.
-Minden más lelet todo (`dead-link`, `root-foreign-content`, `root-rules-foreign`,
-`stray-parent-*`, séma-hibák): ezekhez emberi döntés kell.
+A `root-foreign-content` renderje kitörli a gyökér-CLAUDE.md kézzel beírt sorait. A PR
+leírásába szó szerint idézd őket, mert a tulajdonos ott dönt róluk: ha kell valamelyik, az a
+térképbe vagy az ágens saját fájljába kerül, a gyökérbe nem.
+Minden más lelet todo (`dead-link`, `root-rules-foreign`, `stray-parent-*`, séma-hibák):
+ezekhez emberi döntés kell.
 
 Hogyan jut a javítás a repóba:
 

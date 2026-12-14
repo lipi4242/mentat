@@ -14,15 +14,15 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 TOOLS = ["mentat_contribute.py", "mentat_contribute_gh.py", "mentat_contribute_post.py", "mentat_contribute_scope.py",
          "mentat_contribute_text.py", "mentat_contribute_base.py", "mentat_bugreport.py", "mentat_bugreport_draft.py", "mentat_bugreport_env.py",
-         "mentat_bugreport_gh.py", "mentat_bugreport_redact.py", "mentat_secret_scan.py", "mentat_verify.py",
+         "mentat_bugreport_gh.py", "mentat_bugreport_redact.py", "mentat_bugreport_names.py", "mentat_secret_scan.py", "mentat_verify.py",
          "mentat_manifest.py", "mentat_rules.py", "mentat_roles.py"]
 WIDGET = "def greet(name):\n    return 'hello ' + name\n\n\ndef farewell():\n    return 'bye'\n"
 REDUCER = "def reduce(state):\n    return state\n"
 MAIL = "anna.kovacs" + "@" + "corp-mail.hu"
 HOME = "/Us" + "ers/annak/agent/.env"
 GH_TOKEN = "gh" + "p_" + "aB3dE5gH7jK9" * 3
-CURL = ('curl -o ".mentat/bin/#1" "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/reference/manifest/'
-        '{mentat_widget.py}" -o .mentat/bin/release.json "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.1/release.json"\n')
+CURL = ('curl -o ".mentat/bin/#1" "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/reference/manifest/'
+        '{mentat_widget.py}" -o .mentat/bin/release.json "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/release.json"\n')
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, sys
 a = sys.argv[1:]

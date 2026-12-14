@@ -45,9 +45,11 @@ eszköz ezeknél magától megáll (5-ös kilépés).
    A válasz tiszta igen legyen („igen", „mehet", „ok, post it"); a feltételes igen („igen, de…")
    nem az: kérdezz újra. A szöveg bármely változása új piszkozat, új kód, új igen. Nem, „várj", vagy csend: semmi nem
    megy ki, és ugyanarról a hibáról aznap nem kérdezel újra.
-6. **Jelents vissza** az issue linkjével. 4-es kilépés (nincs `gh` vagy nincs bejelentkezve):
-   mondd meg, hol a piszkozat (`.mentat/bug-reports/…/draft.md`) és a kiírt linket, hogy maga
-   bemásolhassa. 6-os kilépés: ma már három jelentés ment ki; holnapra marad.
+6. **Jelents vissza** a `POSTED:` után kiírt issue-linkkel. Csak ez a link jelenti, hogy elment. 4-es
+   kilépés (nincs `gh` vagy nincs bejelentkezve) vagy 1-es (a gh hibát adott, vagy nem adott issue-linket):
+   a kimenetben `NOT SENT` áll. Mondd meg egyenesen, hogy a jelentés **nem** ment el, hol van elmentve
+   (`brain/bug-reports/…`, commitold, hogy a tulajdonos lássa), és add oda a kiírt linket és a
+   bemásolható szöveget. Soha ne mondd, hogy kész. 6-os kilépés: ma már három jelentés ment ki; holnapra marad.
 
 Ha helyben már kijavítottad egy Mentat által szállított fájlban, és az upstream-hozzájárulás be van
 kapcsolva, a `contribute-fix` skill ezt a jelentést vagy magát a javítást ajánlja fel pull requestként.

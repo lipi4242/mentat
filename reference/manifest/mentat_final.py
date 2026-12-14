@@ -21,7 +21,7 @@ import time
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
-sys.path.append(str(pathlib.Path(__file__).resolve().parent))  # at the END (python3 -I)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # FIRST, ahead of site-packages; stdlib clashes: test_syspath_idiom
 import mentat_final_to as to  # noqa: E402
 
 STATE = pathlib.Path(".mentat", "state", "final")
