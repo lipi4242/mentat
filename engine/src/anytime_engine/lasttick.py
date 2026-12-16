@@ -12,12 +12,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from . import config
+from . import config, private_io
 
 TITLES = 5
 
@@ -64,11 +63,8 @@ def build(plan: dict[str, Any]) -> dict[str, Any]:
 
 def write(plan: dict[str, Any]) -> None:
     try:
-        p = path()
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(build(plan), indent=2, ensure_ascii=False, default=str))
-        os.replace(tmp, p)
+        private_io.write_text(path(), json.dumps(build(plan), indent=2, ensure_ascii=False,
+                                                 default=str))
     except OSError as e:   # a record only: never fails the tick
         print(f"[tick] summary not written: {e}", file=sys.stderr)
 

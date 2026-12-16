@@ -15,7 +15,7 @@ csak egyszer fordul elő, használj `todo`-t helyette.
 type: procedure
 name: <rövid-slug>
 frequency: on-demand   # on-demand | daily | weekly | monthly | ...
-uses_connectors: []    # connector nevek listája, pl. [gmail, ticktick]
+uses_connectors: []    # connector nevek listája, pl. [gmail, strava]
 tags: [...]
 ---
 ```

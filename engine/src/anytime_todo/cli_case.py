@@ -23,23 +23,23 @@ CASE_FIELDS = ("goal", "frame", "next_action", "waiting_on", "due_reason", "brai
 
 def add(sub) -> None:
     p = sub.add_parser("case", help="cases: new, update, review, confirm, review-due").add_subparsers(dest="verb", required=True)
-    n = p.add_parser("new")
+    n = p.add_parser("new", help="open a case: title, goal, optional due (an agent's case is a proposal)")
     n.add_argument("--title", required=True)
     _fields(n)
     work.add_idem(n)
-    u = p.add_parser("update")
+    u = p.add_parser("update", help="change a case's fields (goal, next action, waiting on, due …)")
     u.add_argument("id")
     u.add_argument("--title")
     _fields(u)
     work.add_rev(u)
-    r = p.add_parser("review")
+    r = p.add_parser("review", help="I looked at it: sets last_reviewed, with a note")
     r.add_argument("id")
     r.add_argument("--note", required=True)
     work.add_rev(r)
-    c = p.add_parser("confirm")
+    c = p.add_parser("confirm", help="a human's step: confirm an agent's proposed case")
     c.add_argument("id")
     work.add_rev(c)
-    p.add_parser("review-due")
+    p.add_parser("review-due", help="my monitored cases whose review is due")
 
 
 def _days(text: str) -> int:

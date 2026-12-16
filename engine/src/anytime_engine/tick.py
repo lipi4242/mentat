@@ -50,7 +50,8 @@ from . import mentat_manifest as mm
 from .plugins import PluginError
 from .reducer import reduce
 from .registry import discover, validate
-from . import lasttick, receipts, route
+from . import lasttick, private_io, route
+from .mark import mark as _mark
 from .state import State, StateUnavailable
 
 SCHEDULED_TRIGGERS = frozenset({"hourly", "review"})
@@ -65,10 +66,7 @@ class TickError(Exception):
 
 
 def _atomic_write_json(path: Path, data: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=str))
-    os.replace(tmp, path)
+    private_io.write_text(path, json.dumps(data, indent=2, ensure_ascii=False, default=str))
 
 
 def run_tick(trigger: str, *, executor: Executor | None = None,
@@ -138,25 +136,6 @@ def shell_executor(cmd: str) -> Executor:
     return run
 
 
-def _mark(names: list[str], result: str) -> int:
-    """The receipt is written FIRST and is what counts: the work is done, so a
-    broken state file must not make the executor believe it failed (and retry
-    an outbound action). The state update is best effort on top."""
-    try:
-        state = State.load()
-    except StateUnavailable as e:
-        now = clock.now()
-        for name in names:
-            receipts.append(name, trigger=None, result=result, at=now)
-        print(f"[tick] receipts recorded; state NOT updated ({e})", file=sys.stderr)
-        return 0
-    for name in names:
-        state.mark_run(name, result)
-    state.save()
-    print(f"marked done: {', '.join(names)}")
-    return 0
-
-
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python3 -m anytime_engine.tick",
                                 description="Run one engine tick. (A day's message without ticking: "
@@ -184,8 +163,9 @@ def main(argv: list[str] | None = None) -> int:
                         f"and run no executor; nothing due: one line, exit {NOTHING_DUE}")
     args = p.parse_args(argv)
 
-    if args.mark:
-        return _mark(args.mark, args.result)
+    if args.mark:   # receipt first; an unknown name: stderr + exit 1 (mark.py)
+        plugins = [s.strip() for s in args.plugins.split(",")] if args.plugins else None
+        return _mark(args.mark, args.result, plugins)
     if not args.trigger:
         p.error("a trigger is required (or --mark CONCERN)")
     ran_at = once.scheduled_at() if args.once else None

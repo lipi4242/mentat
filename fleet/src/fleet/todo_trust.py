@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from fleet import REPO_ROOT
+from fleet import REPO_ROOT, todo_box
 
 PRINCIPAL = re.compile(r"^[A-Za-z0-9._-]+$")
 STRANGER = "p_trust-probe-stranger"
@@ -31,8 +31,7 @@ _PROBE = ("import sys\nfrom anytime_todo import due\nfrom anytime_engine import 
           "print('screened' if trust.from_stranger({'id': 'probe', 'created_by': sys.argv[2]}, t) else 'not-screened')\n")
 
 
-def cfg_dir(home: Path) -> Path:
-    return home / ".config" / "todo"
+cfg_dir = todo_box.cfg_dir
 
 
 def _lines(p: Path) -> list[str]:
@@ -42,15 +41,8 @@ def _lines(p: Path) -> list[str]:
         return []
 
 
-def _value(p: Path, key: str) -> str | None:
-    for ln in _lines(p):
-        if ln.startswith(key + "="):
-            return ln.split("=", 1)[1].strip() or None
-    return None
-
-
-def handle_of(agent: str, home: Path) -> str:
-    return _value(cfg_dir(home) / "handles", agent) or agent
+_value = todo_box.value
+handle_of = todo_box.handle_of
 
 
 def _engine_src() -> Path | None:

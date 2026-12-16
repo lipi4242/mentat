@@ -129,7 +129,7 @@ class TestNote(CliCase):
 
     def test_note_failure_holds_nothing(self):
         self.srv.down = True
-        self.assertEqual(self.cli("note", "A", "--due", self.day, "--text", "x")[0], 1)
+        self.assertEqual(self.cli("note", "A", "--due", self.day, "--text", "x")[0], 3)   # down: retry later
         self.srv.down = False
         self.assertEqual(self.owed()["due"], ["A"])
 

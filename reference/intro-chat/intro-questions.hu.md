@@ -58,7 +58,7 @@ Ez az aktiválási esemény. Ne hagyd ki.
 
 ### 7. lépés — Opcionális: első konnektor
 
-Csak a 6. lépés sikeres teljesítése után kérdezd: "Szeretnéd most beállítani az első konnektort (Gmail, TickTick stb.), vagy hagyjuk ezt későbbre?" Ha a FELHASZNÁLÓ habozik, az alapértelmezett: "később".
+Csak a 6. lépés sikeres teljesítése után kérdezd: "Szeretnéd most beállítani az első konnektort (Gmail, Strava stb.), vagy hagyjuk ezt későbbre?" Ha a FELHASZNÁLÓ habozik, az alapértelmezett: "később".
 
 ## Zárás
 

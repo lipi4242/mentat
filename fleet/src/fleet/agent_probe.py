@@ -79,6 +79,54 @@ def assistant_facts(lines):
     return out
 
 
+MAX_HASH_BYTES = 32 << 20
+
+
+def _raw(p, is_link):
+    """A fájl nyers tartalma, korlátosan; az ágens írta útvonalon nem akadhatunk el (FIFO, /dev/zero, óriás fájl)."""
+    import stat
+    try:
+        st = os.lstat(p)
+        if is_link:
+            return os.readlink(p).encode() if stat.S_ISLNK(st.st_mode) else None
+        if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_HASH_BYTES:
+            return None
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                return None
+            data = os.read(fd, MAX_HASH_BYTES + 1)
+            return data if len(data) <= MAX_HASH_BYTES and len(data) == st.st_size else None
+        finally:
+            os.close(fd)
+    except OSError:
+        return None
+
+
+def dirty_count(top):
+    """Módosult/hiányzó követett + követetlen fájlok száma — `git status` NÉLKÜL (az a repo-konfigot,
+    pl. filter.clean-t futtatna): a blobot mi hasheljük, szűrő nélkül; a szűrős fájl hamis módosultnak látszhat."""
+    import hashlib
+    g = ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false", "-C", top]
+    idx, new = run(*g, "ls-files", "-s"), run(*g, "ls-files", "--others", "--exclude-standard")
+    if idx is None or new is None:
+        return None
+    n = len(new.splitlines())
+    for row in idx.splitlines():
+        meta, _, rel = row.partition("\t")
+        mode, sha, _stage = meta.split()
+        if mode == "160000":
+            continue
+        p = Path(top) / rel
+        data = _raw(p, mode == "120000")   # None: nem az, aminek lennie kell / túl nagy / nem olvasható → módosult
+        if data is None:
+            n += 1
+            continue
+        h = hashlib.sha256 if len(sha) == 64 else hashlib.sha1
+        n += h(b"blob %d\0" % len(data) + data).hexdigest() != sha
+    return n
+
+
 def git_facts(d, fetch):
     top = run("git", "-C", str(d), "rev-parse", "--show-toplevel")
     if not top:
@@ -91,7 +139,7 @@ def git_facts(d, fetch):
             "upstream": g("rev-parse", "--abbrev-ref", "@{u}"), "fetched": fetched,
             "behind": int(behind) if behind and behind.isdigit() else None,
             "ahead": int(ahead) if ahead and ahead.isdigit() else None,
-            "dirty": len((g("status", "--porcelain") or "").splitlines())}
+            "dirty": dirty_count(top)}
 
 
 def fleet_checkout(home):

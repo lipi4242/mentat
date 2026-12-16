@@ -76,7 +76,7 @@ describe('backlog projects and items', () => {
     const { call, item, get } = await backlogApp();
     const row = await item();
     const set = { title: 'Better', priority: 1, estimate: 3, request_quote: '"fix it"', pm: 'c' };
-    expect((await call('PATCH', `/items/${row.id}`, { set, expected_rev: row.rev }, { 'X-Mentat-Token': 'b' })).status).toBe(403);
+    expect((await call('PATCH', `/items/${row.id}`, { set, expected_rev: row.rev }, { 'X-Mentat-Token': 'b' })).status).toBe(404);
     expect((await call('PATCH', `/items/${row.id}`, { set: { stage: 'done' }, expected_rev: row.rev })).status).toBe(422);
     expect((await call('PATCH', `/items/${row.id}`, { set: { priority: 9 }, expected_rev: row.rev })).status).toBe(422);
     expect((await call('PATCH', `/items/${row.id}`, { set, expected_rev: row.rev })).body)

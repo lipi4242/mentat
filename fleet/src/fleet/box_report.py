@@ -8,10 +8,14 @@ import json
 
 from fleet.box_ctx import Ctx
 
-HEAD = {"ok": "KÉSZ", "partial": "RÉSZBEN KÉSZ (dolgozó ágens kihagyva — futtasd újra később)",
+HEAD = {"ok": "KÉSZ", "partial": "RÉSZBEN KÉSZ (ágens kihagyva, lásd lent — a régi kódon maradt)",
         "halted": "MEGÁLLT (a korábbiak frissítve maradnak)",
         "rolled-back": "NEM SIKERÜLT — VISSZAÁLLÍTVA", "failed-plan": "NEM INDULT",
         "rollback-failed": "NEM SIKERÜLT, ÉS A VISSZAÁLLÍTÁS/HELYREÁLLÍTÁS RÉSZBEN BUKOTT — kézzel nézd meg"}
+# miért maradt ki egy ágens, és ki fejezi be (skipped-busy: a reconcile, upgrade_retry.py)
+SKIP_WHY = {"skipped-busy": "dolgozik — a reconcile tétlen ablakban befejezi",
+            "skipped-locked": "karbantartási zár alatt — a zár feloldása után: "
+                              "fleet box-upgrade --to {tag} --only {agent}"}
 
 
 def record(ctx: Ctx, out: dict) -> dict:
@@ -44,6 +48,8 @@ def format_summary(ctx: Ctx, out: dict) -> str:
         lines.append(f"  ! {out['error']}")
     for a in ctx.agents:
         lines.append(f"  {a['agent']}: {a['result']}" + (f" ({', '.join(a['did'])})" if a.get("did") else ""))
+    lines += [f"  kihagyva: {a['agent']} — " + SKIP_WHY.get(a["result"], a["result"]).format(tag=ctx.tag, agent=a["agent"])
+              for a in ctx.agents if a["result"].startswith("skipped-")]
     lines += [f"  visszaállítva: {n}" for n in ctx.rolled_back]
     lines += [f"  NEM állt vissza: {n}" for n in ctx.not_rolled_back]
     lines.append(f"  nyugta: {ctx.receipt_dir} · napló: ~/.config/fleet/upgrades.log")

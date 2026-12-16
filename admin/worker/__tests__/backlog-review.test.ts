@@ -71,7 +71,7 @@ describe('backlog review guards', () => {
     const add = async (who: string) => call('POST', `/items/${row.id}/links`, { kind: 'pr', url, expected_rev: (await get(row.id)).rev }, { 'X-Mentat-Token': who });
     expect((await add('b')).status).toBe(200);
     expect((await add('a')).status).toBe(422);
-    expect((await add('c')).status).toBe(403);
+    expect((await add('c')).status).toBe(404);
     const link = (await get(row.id)).links[0];
     expect((await call('POST', `/links/${link.id}/remove`, { expected_rev: (await get(row.id)).rev })).status).toBe(200);
     expect((await add('a')).status).toBe(200);

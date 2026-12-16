@@ -26,7 +26,7 @@ from typing import Any
 
 from anytime_engine import config, engine_manifest, hold, tick
 
-from . import acceptance, delivery, quiet, telegram
+from . import acceptance, delivery, findchat, quiet, telegram
 from .messages import listed as _listed, messages as _messages
 
 OWN = ("cases_morning", "cases_deadline")
@@ -103,27 +103,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--plan", help="plan JSON file (default: stdin)")
     p.add_argument("--preview", action="store_true", help="print the messages; send nothing")
     p.add_argument("--find-chat", action="store_true", help="list chats from the bridge events log")
-    p.add_argument("--save", action="store_true", help="with --find-chat: write the chat id to .env")
+    p.add_argument("--save", action="store_true", help="with --find-chat: write the admitted chat to .env")
+    p.add_argument("--chat", help="with --find-chat --save: with several admitted chats: the one to save")
     args = p.parse_args(argv)
     root = config.repo_root().resolve()
     if args.find_chat:
-        try:
-            chats = telegram.find_chats(root)
-        except telegram.SendError as e:
-            print(f"find-chat: {e}", file=sys.stderr)
-            return 1
-        for cid, name in chats:
-            print(f"{cid}\t{name}")
-        if not chats:
-            print("no chat yet: send the bot any message, then run this again", file=sys.stderr)
-            return 1
-        if args.save and len(chats) == 1:
-            telegram.save_chat(root, chats[0][0])
-            print("TELEGRAM_CHAT_ID saved to .env")
-        elif args.save:
-            print("more than one chat: put the right one in .env as TELEGRAM_CHAT_ID", file=sys.stderr)
-            return 1
-        return 0
+        return findchat.run(root, save=args.save, chat=args.chat)
     if args.plan:
         text = Path(args.plan).read_text()
     else:

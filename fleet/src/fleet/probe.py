@@ -91,7 +91,7 @@ def cmd_probe(a) -> int:
 def add_parser(sub) -> None:
     x = sub.add_parser("probe", help="elérhetőség + auth + valódi modell + box-checkout/registry lemaradás, "
                                      "bármely gépről (ssh)")
-    x.add_argument("agents", nargs="+", metavar="ágens")
+    x.add_argument("agents", nargs="+", metavar="ágens", help="egy vagy több ágens neve")
     x.add_argument("--ssh", metavar="user@box", help="a box, ha az ágens nincs (ezen a gépen) a registryben, "
                                                     "vagy a registry régi")
     x.add_argument("--account", help="Claude-fiók, ha az ágens nincs a registryben (alap: shared)")

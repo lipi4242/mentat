@@ -24,7 +24,7 @@ class Claim(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, self.dir, True)
         todo = self.dir / "xdg" / "todo"; todo.mkdir(parents=True)
         (todo / "handles").write_text("gondnok=gondnok-h\n")
-        (todo / "gondnok-h.token").write_text(TODO_TOK + "\n")
+        (todo / "gondnok-h.token").write_text(TODO_TOK + "\n"); (todo / "gondnok-h.token").chmod(0o600)
         for obj, name, val in ((I, "CLAIMS", self.dir / "claims"), (flotta_report, "config", lambda: ("https://admin.invalid", "box-tok"))):
             p = mock.patch.object(obj, name, val); p.start(); self.addCleanup(p.stop)
         p = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.dir / "xdg")}); p.start(); self.addCleanup(p.stop)

@@ -16,9 +16,11 @@ Written by `fleet hold-outward <agent> --until +4h`, removed by
 `fleet release-outward <agent>`. Rules:
   - past `until`                  -> ignored, one stderr line says so
   - at most MAX_HOURS after it was written, whatever `until` says, so a forgotten
-    hold cannot silence an agent for good. "Written" is `set_at` when present (the
-    writer's own clock, so a faked or skewed box clock stays consistent; H2 harness
-    2026-10-30), else the file's mtime
+    hold cannot silence an agent for good. "Written" is `set_at` when present and
+    not in the future (the writer's own clock, so a faked or skewed box clock stays
+    consistent; H2 harness 2026-10-30), else the file's mtime; never later than now.
+    A `set_at` more than 5 min ahead is distrusted: mtime counts, the hold is
+    flagged "suspicious" and warned once
   - unreadable / no `until`       -> held (fail closed) for MAX_HOURS from mtime
 """
 from __future__ import annotations
@@ -51,11 +53,20 @@ def active(now: datetime | None = None, root: Path | None = None) -> dict[str, A
         return None
     now = now or clock.now()
     written = _local(datetime.fromtimestamp(mtime, tz=timezone.utc))
+    suspicious = False
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
-        written = clock.read(str(data["set_at"])) if data.get("set_at") else written
+        if data.get("set_at"):
+            set_at = clock.read(str(data["set_at"]))
+            suspicious = set_at > now + timedelta(minutes=5)
+            if not suspicious:
+                written = set_at   # the writer's clock wins over mtime (skewed box clocks)
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         pass
+    written = min(written, now)
+    if suspicious:
+        config.warn_once("hold-future", "kifelé-tartás: a set_at a jövőben van — a 24 órás "
+                         f"korlát a fájl mtime-jától számít: {p}")
     cap = written + timedelta(hours=MAX_HOURS)
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
@@ -72,7 +83,8 @@ def active(now: datetime | None = None, root: Path | None = None) -> dict[str, A
                          f"kifelé-tartás lejárt ({clock.stamp(until)}) — figyelmen kívül; "
                          f"a jelző törölhető: {p}")
         return None
-    return {"until": clock.stamp(until), "broken": broken, **info}
+    return {"until": clock.stamp(until), "broken": broken, **info,
+            **({"suspicious": True} if suspicious else {})}
 
 
 def banner(h: dict[str, Any]) -> str:

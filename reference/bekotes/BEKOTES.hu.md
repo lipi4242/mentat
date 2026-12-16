@@ -1,7 +1,7 @@
 # Bekötés — egy business átvétele
 
 Akkor futtasd, ha a FELHASZNÁLÓ azt kéri, hogy ez az ágens vegyen át egy businesst (repók, régi ágens
-memóriái, Linear-jegyek). `<root>` az agy gyökere (`mentat.json` → `components.brain.root`, pl. `agy`), `<név>`
+memóriái; Linear-jegyek csak ha a businessnek már van exportja). `<root>` az agy gyökere (`mentat.json` → `components.brain.root`, pl. `agy`), `<név>`
 a business rövid neve (`zoldag`). Előfeltétel: a mentat.json megvan (init-brain). Minden parancsot bash-ben
 futtass, előtte: `BK="python3 .mentat/bin/bekotes/bekotes.py"`.
 
@@ -17,7 +17,7 @@ for f in bekotes/bekotes.py bekotes/leltar.py bekotes/fajlszuro.py bekotes/linea
   bekotes/szerepek/kiado.hu.md bekotes/szerepek/kiado.en.md manifest/mentat_manifest.py manifest/mentat_rules.py \
   manifest/mentat_cli.py manifest/mentat_roles.py manifest/mentat_self_image.py; do
   if [ -n "$REF" ]; then cp "$REF/$f" ".mentat/bin/bekotes/${f#*/}" || echo "HIBA: $f"
-  else curl -fsSL "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/reference/$f" -o ".mentat/bin/bekotes/${f#*/}" || echo "HIBA: $f"; fi
+  else curl -fsSL "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/$f" -o ".mentat/bin/bekotes/${f#*/}" || echo "HIBA: $f"; fi
 done
 cp .mentat/bin/bekotes/mentat_*.py .mentat/bin/
 ```
@@ -48,7 +48,7 @@ nem elég (hiányzó hozzáférés, biztonsági tisztázás), egy sor: `- kivét
   nevekkel — kivéve, ha a név személyes adatot tartalmaz: akkor helyőrző (pl. `email-1f3a.md`).
 - Amit a FELHASZNÁLÓ forrásként megnevez, az `elérhető` (a szűrő akkor is fut rajta). `tiltott` csak az, amit ő (vagy
   a repó saját szabálya) kifejezetten tilt — ezt sosem te döntöd el; kérdezd meg, van-e ilyen glob. Egész mappa: `mappa/**` (bármely mélységben illeszkedik).
-- Linear-export: `python3 .mentat/bin/bekotes/linear_export.py --team ZOL --out munka/linear.json` (kulcs: `LINEAR_API_KEY`).
+- Linear-export (opcionális; csak olyan businessnél, amely már használja a Lineart, a Mentat nem ajánlja): `python3 .mentat/bin/bekotes/linear_export.py --team ZOL --out munka/linear.json` (kulcs: `LINEAR_API_KEY`).
 
 ## 3–4. Előkészítés egy hívással (LLM nélkül)
 A bekotes.json után azonnal: `$BK elokeszit --business <név>` — klónoz (sparse), leltároz, előkészíti a memóriát, EGY

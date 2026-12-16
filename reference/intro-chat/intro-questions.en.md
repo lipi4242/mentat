@@ -58,7 +58,7 @@ This is the activation event. Don't skip it.
 
 ### Step 7 — Optional: first connector
 
-Only after Step 6 succeeded, ask: "Want to set up your first connector now (Gmail, TickTick, etc.) or save that for later?" Default to "later" if the USER hesitates.
+Only after Step 6 succeeded, ask: "Want to set up your first connector now (Gmail, Strava, etc.) or save that for later?" Default to "later" if the USER hesitates.
 
 ## Closing
 

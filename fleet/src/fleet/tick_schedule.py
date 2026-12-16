@@ -58,6 +58,8 @@ def tick_unit(agent: str) -> str:
 
 
 def _q(v: str) -> str:
+    if any(ord(c) < 32 or ord(c) == 127 for c in v):
+        raise ValueError(f"vezérlőkarakter a unit-értékben: {v!r}")
     return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"'
 
 

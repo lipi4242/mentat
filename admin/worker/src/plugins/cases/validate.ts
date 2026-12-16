@@ -3,6 +3,7 @@
 // can act on is the difference between a fix and a retry loop.
 import { isIsoDate, parseRecurrence } from './recurrence';
 import { fieldProblem, type FieldDef } from '../../core/fields';
+import { insideRepo, NOT_INSIDE_REPO } from '../../lib/repo-path.mjs';
 
 export const STATUSES = ['open', 'waiting', 'done', 'dropped'] as const;
 export const OCC_STATUSES = ['done', 'skipped'] as const;
@@ -48,6 +49,7 @@ export function checkPut(body: unknown, id: string, own: readonly FieldDef[] = [
     if (!(k in body)) continue;
     const v = body[k];
     if (v !== null && typeof v !== 'string') return { error: `${k} must be text or null` };
+    if (k === 'brain_ref' && v !== null && !insideRepo(v)) return { error: `brain_ref must be ${NOT_INSIDE_REPO}` };
     fields[k] = v;
   }
   if ('title' in fields && (typeof fields.title !== 'string' || !fields.title.trim())) return { error: 'title must not be empty' };

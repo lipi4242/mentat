@@ -205,8 +205,8 @@ def cmd_repair_exec(a) -> int:
 def add_parser(sub) -> None:
     x = sub.add_parser("repair-exec", help="a javító végrehajtó (flotta-menedzser): egy engedélyezett lépés egy átvett incidensen; "
                        "kilépés 0 rendben · 1 nem sikerült · 2 használat · 3 zár foglalt · 4 Worker elutasította · 5 ember kell")
-    x.add_argument("incident")
-    x.add_argument("step", choices=repair_steps.STEPS)
+    x.add_argument("incident", help="az átvett incidens azonosítója (fleet incident claim)")
+    x.add_argument("step", choices=repair_steps.STEPS, help="az engedélyezett javító lépés")
     x.add_argument("--agent", help="a cél ágens (a box-szintű `doctor`-nál elhagyható)")
     x.add_argument("--cause", help=f"csak az unquarantine-nál: {' | '.join(repair_steps.CAUSES)}")
     x.set_defaults(fn=cmd_repair_exec)

@@ -10,6 +10,7 @@ import type { AppEnv } from '../../types';
 import { advance } from './assign';
 import { assertStepFits, assertWindow, execAuth, OP_RE, parseStep } from './exec-auth';
 import { RESTART_BUDGET, RESTART_STEPS, STEP_TIMEOUT_MIN, plusMin, toHuman, type Step } from './states';
+import { auditStaleResult } from './stale-result';
 import { event, getFleet, iso, Problem } from './types';
 
 const OUTCOMES = ['ok', 'failed', 'uncertain', 'busy', 'refused'] as const;
@@ -78,8 +79,8 @@ export function registerOps(app: Hono<AppEnv>) {
     const db = c.env.DB, now = new Date(), op = c.req.param('op');
     let ctx;
     try { ctx = await execAuth(c, ['atveve', 'javit', 'ellenorzes'], true); } catch (e) {
-      // átadás után érkező, késett eredmény: nem hat, de az auditban látszik
-      if (e instanceof Problem && e.code === 'stale') await event(db, c.req.param('id'), now, 'stale_result', { op }).catch(() => undefined);
+      // átadás után érkező, késett eredmény: nem hat, de az auditban látszik (stale-result.ts: dedup + keret)
+      if (e instanceof Problem && e.code === 'stale') await auditStaleResult(db, c.req.param('id'), op, now);
       throw e;
     }
     const { inc, body } = ctx;

@@ -109,7 +109,7 @@ def own_files(root, lang):
     """The files this tool writes; the USER's other changes are never swept into its commit."""
     rels = ["AGENTS.md", "CLAUDE.md", ".gitignore", "mentat.json", ".claude/settings.json", ".claude/commands/whoami.md",
             ".claude/commands/mentat.md"]
-    rels += ["%s/_meta.md" % d for d in layout(lang)["dirs"]] + [mentat_skills.rel(n).as_posix() for n in mentat_skills.SKILLS]
+    rels += ["%s/_meta.md" % d for d in layout(lang)["dirs"]] + mentat_skills.written(lang)
     return [r for r in rels if (root / r).exists()]
 
 

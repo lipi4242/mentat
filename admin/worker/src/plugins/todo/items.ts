@@ -5,10 +5,12 @@ import { keys, object, Problem, textField, type Task, type TodoEnv } from './typ
 import { after, appendPosition } from './tree';
 import { mentions, mentionStatements } from './mentions';
 import { actorId, checkParent, handleId } from './kinds';
+import { requireReadableParent } from './visible-ids';
 import { findProject } from './projects';
 import { acTexts, itemFields, SPEC_FIELDS } from './item-fields';
 import { currentItem, getItem, ITEM_SELECT, itemDetail, requirePm, resolveRef, STAGES } from './item-store';
 import { requireVisible, visibleWhere } from './visible';
+import { detailWithTextAuthors, withTextAuthors } from './text-author';
 
 export function registerItems(app: Hono<TodoEnv>) {
   app.post('/items', async c => {
@@ -25,6 +27,7 @@ export function registerItems(app: Hono<TodoEnv>) {
     const project = await findProject(db, body.project);
     const { task, item } = await itemFields(db, body);
     const parent = body.parent == null ? null : String(body.parent);
+    await requireReadableParent(c, parent);
     await checkParent(db, 'item', parent, project.id);
     const id = newId(), at = now(), acs = acTexts(body.acs);
     const values = { status: 'open', tz: 'Europe/Budapest', repeat_from: 'schedule', parent_id: parent,
@@ -69,15 +72,19 @@ export function registerItems(app: Hono<TodoEnv>) {
       where.push("julianday(CASE WHEN b.stage = 'issued' THEN coalesce(b.issued_at, t.updated_at) ELSE t.updated_at END) <= julianday('now') - ?");
       args.push(Number(q.older_than));
     }
+    if (q.pr !== undefined) {
+      if (q.pr.length > 2000 || !/^https?:\/\/\S+$/.test(q.pr)) throw new Problem('pr must be an http(s) URL, max 2000');
+      where.push("EXISTS (SELECT 1 FROM backlog_link l WHERE l.item_id = t.id AND l.kind = 'pr' AND l.url = ? AND l.removed_at IS NULL)"); args.push(q.pr);
+    }
     const v = visibleWhere(c); where.push(v.sql); args.push(...v.args);
-    const { results } = await db.prepare(`${ITEM_SELECT} WHERE ${where.join(' AND ')} ORDER BY t.position, t.id`).bind(...args).all();
-    return c.json(results, 200, { 'X-Total-Count': String(results.length) });
+    const { results } = await db.prepare(`${ITEM_SELECT} WHERE ${where.join(' AND ')} ORDER BY t.position, t.id`).bind(...args).all<Task>();
+    return c.json(await withTextAuthors(db, results), 200, { 'X-Total-Count': String(results.length) });
   });
 
   app.get('/items/:ref', async c => {
     const id = await resolveRef(c.env.DB, c.req.param('ref'));
     await requireVisible(c, id);
-    return c.json(await itemDetail(c.env.DB, id));
+    return c.json(await detailWithTextAuthors(c.env.DB, await itemDetail(c, id)));
   });
 
   app.patch('/items/:id', async c => {

@@ -9,7 +9,7 @@ in a defined order.
 | [`develop`](develop/SKILL.en.md) · [HU](develop/SKILL.hu.md) | The USER asks for something **large in scope and not fully specified** | calls `subagent` as a subskill |
 | [`subagent`](subagent/SKILL.en.md) · [HU](subagent/SKILL.hu.md) | You need a persona — to create one, call one, or log a session with one | standalone |
 | [`status`](status/SKILL.en.md) · [HU](status/SKILL.hu.md) | Someone asks what is installed, or building blocks that should work together do not | `reference/mentat-json.md` |
-| [`bekotes`](../reference/bekotes/BEKOTES.en.md) · [HU](../reference/bekotes/BEKOTES.hu.md) | The USER asks this agent to take over a business (repos, old agent memories, Linear) | `status`, the role guard, `reference/mentat-json.md` |
+| [`bekotes`](../reference/bekotes/BEKOTES.en.md) · [HU](../reference/bekotes/BEKOTES.hu.md) | The USER asks this agent to take over a business (repos, old agent memories; a Linear export is an optional source) | `status`, the role guard, `reference/mentat-json.md` |
 | [`backlog`](backlog/SKILL.en.md) · [HU](backlog/SKILL.hu.md) | You hand work to someone or take it, decide whether finished work is accepted, track a long process as a case, or the plan has `todo_labda` | the Admin's todo + backlog, `backlog/ac-form.en.md` |
 | [`terv`](terv/SKILL.en.md) · [HU](terv/SKILL.hu.md) | Before a larger task (delegate or focus?), when the USER asks for a plan, or while a focus is open | `.mentat/bin/mentat_terv.py` (plan.json mirror, check, batch, review), `terv.html` (the plan page), `backlog` (the AC form) |
 | [`model`](model/SKILL.en.md) · [HU](model/SKILL.hu.md) | The USER wants this agent on another model (a measured open model via OpenRouter) or back on Claude | `reference/manifest/mentat_model.py` |

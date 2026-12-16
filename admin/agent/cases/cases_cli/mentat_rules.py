@@ -1,4 +1,4 @@
-# Vendored from the brain 0.3.0 (reference/manifest/mentat_rules.py).
+# Vendored from the brain 0.8.2 (reference/manifest/mentat_rules.py).
 # Do not edit here; update from the source.
 """Pure rules of the mentat.json contract: validation, presence, synergies.
 
@@ -9,6 +9,8 @@ fixtures expect. Spec: reference/mentat-json.md.
 import ipaddress
 import re
 from urllib.parse import urlsplit
+
+from mentat_roles import ROLE_NAME, roles_errors  # noqa: F401 (re-exported)
 
 KNOWN_SCHEMA = 1
 ELEMENTS = ("brain", "engine", "fleet", "admin")
@@ -85,6 +87,7 @@ def _manifest_errors(manifest):
         if value is not None and value not in allowed:
             errors.append({"code": "invalid_value", "at": ".".join(keys)})
     _endpoints(manifest, "", errors)
+    errors += roles_errors(manifest)
     return errors
 
 

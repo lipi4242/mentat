@@ -17,7 +17,7 @@ from typing import Any
 
 from anytime_engine import config
 
-from . import settings
+from . import screen, settings
 from .api import Client, TodoApiError, seg
 
 
@@ -30,6 +30,7 @@ def client() -> tuple[Client, settings.Settings]:
     if s is None:
         raise settings.TodoConfigError("the todo pack is not configured: no handle (TODO_HANDLE, mentat.json "
                                        "components.engine.todo_handle, or FLEET_AGENT on a box) or no TODO_API")
+    screen.activate(s.handle, s.root)        # every show() below runs through this run's trust list
     return Client(s.api, s.token()), s
 
 
@@ -68,7 +69,8 @@ def task_path(task_id: str) -> str:
 
 
 def show(out: Any) -> int:
-    print(json.dumps(out, indent=2, ensure_ascii=False, default=str))
+    """The one print path of the work verbs: a stranger's text is withheld here (screen.py)."""
+    print(json.dumps(screen.output(out), indent=2, ensure_ascii=False, default=str))
     return 0
 
 

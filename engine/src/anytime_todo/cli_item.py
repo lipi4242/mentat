@@ -3,8 +3,8 @@
     item new --project WEB --title T [--description D] [--priority 0-4] [--estimate N]
              [--pm HANDLE] [--parent REF] [--quote "exact words"] [--quote-ref WHERE]
              [--ac "Done when …"]... [--idem K]
-    item list [--project WEB] [--stage issued,taken,review] [--pm H] [--dev H] [--ball H]
-              [--older-than DAYS]
+    item list [--project WEB] [--stage issued,taken,review] [--all] [--pm H] [--dev H] [--ball H]
+              [--older-than DAYS] [--pr URL] [--brief]       # and `item receipt`: cli_item_more.py
     item show REF [--form [--lang hu|en]]      # REF = WEB-12 or the item id
     item edit REF [--title …] [--description …] [--priority N] [--estimate N] [--pm H]
              [--quote …] [--quote-ref …] [--rev N]
@@ -20,7 +20,7 @@ import argparse
 import re
 from typing import Any
 
-from . import cli_item_flow, form, work
+from . import cli_item_flow, cli_item_more, exits, form, screen, work
 from .api import TodoApiError, seg
 
 SPEC = {"title": "title", "description": "description", "quote": "request_quote",
@@ -50,10 +50,7 @@ def add(sub) -> None:
     n.add_argument("--parent")
     n.add_argument("--ac", action="append", default=[], help="an acceptance criterion (repeat)")
     work.add_idem(n)
-    ls = p.add_parser("list", help="items by project/stage/pm/dev/ball (GET /items)")
-    for opt in ("--project", "--stage", "--pm", "--dev", "--ball"):
-        ls.add_argument(opt)
-    ls.add_argument("--older-than", type=int, help="days since the last move (issued: since issue)")
+    cli_item_more.add(p)   # list (0.8.3: done/dropped hidden, --brief, --pr) and receipt
     s = p.add_parser("show", help="one item with ACs, reports, links, events; --form: the submit form")
     s.add_argument("ref")
     s.add_argument("--form", action="store_true", help="print the AC form to fill for submit")
@@ -90,34 +87,41 @@ def get(c, ref: str) -> dict[str, Any]:
 _KEY = re.compile(r"^[A-Z][A-Z0-9]*-[0-9]+$")
 
 
-def _spec(a: argparse.Namespace) -> dict[str, Any]:
+def _spec(c, a: argparse.Namespace) -> dict[str, Any]:
     out = {dst: work.text(getattr(a, src, None), src.replace("_", "-")) for src, dst in SPEC.items()}
-    out.update(priority=a.priority, estimate=a.estimate)
+    out.update(priority=a.priority, estimate=a.estimate, pm=cli_item_more.who(c, out["pm"]))
     return {k: v for k, v in out.items() if v is not None}
 
 
-def run(a: argparse.Namespace) -> int:
+def run(a: argparse.Namespace) -> int:   # the client too under the exit contract (exits.guard)
+    return exits.guard(a, lambda: _run(a))
+
+
+def _run(a: argparse.Namespace) -> int:
     c, _ = work.client()
     if a.verb == "new":
         acs = [work.required(t, "ac") for t in a.ac]
         # --parent kulcsot (WEB-12) vagy id-t is elfogad: a szerver csak id-t ismer (422 különben)
         parent = get(c, a.parent)["id"] if a.parent and _KEY.match(a.parent) else a.parent
-        body = {"project": a.project, **_spec(a), "parent": parent, "acs": acs or None}
+        body = {"project": a.project, **_spec(c, a), "parent": parent, "acs": acs or None}
         body["idem_key"] = work.idem(a.idem, "item", body)
         return work.show(c.send("POST", "/items", body))
-    if a.verb == "list":
-        q = {k: v for k in ("project", "stage", "pm", "dev", "ball", "older_than")
-             if (v := getattr(a, k)) is not None}
-        return work.show(c.get_json("/items", q))
+    if a.verb in ("list", "receipt"):
+        return cli_item_more.run(c, a)
     item = get(c, a.ref)
     if a.verb == "show":
-        if a.form:
-            print(form.render(item, a.lang), end="")
+        if a.form:                              # the same screen as every printed row (screen.py)
+            shown = screen.output(item)
+            if shown.get("withheld"):
+                print(f"{item.get('key') or item['id']}: {screen.NOTE}")
+                return 0
+            acs = [{**ac, "text": ac.get("text", screen.NOTE)} for ac in shown.get("acs") or []]
+            print(form.render({**shown, "acs": acs}, a.lang), end="")
             return 0
         return work.show(item)
     path, rev = "/items/" + seg(item["id"]), a.rev if a.rev is not None else item["rev"]
     if a.verb == "edit":
-        spec = _spec(a)
+        spec = _spec(c, a)
         if not spec:
             raise work.UsageError("item edit needs at least one field to change")
         return work.show(c.send("PATCH", path, {"set": spec, "expected_rev": rev}))

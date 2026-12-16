@@ -19,6 +19,7 @@ import sys
 from . import __version__
 from . import engine_manifest as em
 from . import mentat_manifest as mm
+from . import todo_wiring
 
 
 def concerns() -> list[dict]:
@@ -31,6 +32,12 @@ def concerns() -> list[dict]:
              "triggers": list(c.triggers), "context_needs": list(c.context_needs),
              "reads_cases": any(n.startswith("cases.") for n in c.context_needs)}
             for c in sorted(all_concerns().values(), key=lambda c: c.name)]
+
+
+def _todo_warn(r, plugins) -> None:
+    w = todo_wiring.warning(r, plugins)
+    if w:
+        print(w)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -53,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"engine: running {__version__}")
     if doc is None:
         print("mentat.json: absent — standalone engine (ANYTIME_PLUGINS / --plugins)")
+        _todo_warn(r, [])
         return 0
     comps = doc.get("components") or {}
     eng = comps.get("engine") or {}
@@ -66,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     print("fleet: " + ("present" if "fleet" in comps else "not present"))
     print("admin: " + ("present" if "admin" in comps and (local or {}).get("admin")
                        else "not connected"))
+    _todo_warn(r, eng.get("plugins") or [])
     return 0
 
 

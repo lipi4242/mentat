@@ -2,6 +2,7 @@
 // Only POST /tasks (kind 'case') creates the row; PATCH /tasks edits it.
 import { marked, now } from './store';
 import type { Context } from 'hono';
+import { insideRepo, NOT_INSIDE_REPO } from '../../lib/repo-path.mjs';
 import { keys, object, Problem, type Fields, type TodoEnv } from './types';
 
 const TEXT = ['goal', 'frame', 'next_action', 'waiting_on', 'due_reason', 'brain_ref'] as const;
@@ -14,6 +15,7 @@ export function caseFields(input: unknown): Fields {
     if (!(k in value)) continue;
     const v = value[k];
     if (v !== null && (typeof v !== 'string' || v.length > 10000)) throw new Problem(`case.${k} must be text up to 10000 characters, or null`);
+    if (k === 'brain_ref' && v !== null && !insideRepo(v as string)) throw new Problem(`case.brain_ref must be ${NOT_INSIDE_REPO}`);
     out[k] = v as string | null;
   }
   if ('review_every' in value) {

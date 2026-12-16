@@ -10,7 +10,7 @@ a gitet. Ez a réteg le is futtatja őket, korlátosan (lépésenként TIMEOUT_S
             (kepesseg_tg.py: él-e a token és látja-e a bot a chatet; 10 percig gyorsítótárazva)
   todo      `mentat-todo me` (egy kérés), ha a boxon van todo-beállítás (~/.config/todo/env)
   állapot   a motor saját állapotfájljai olvashatók és érvényes JSON-ok
-  git       `git status` az ágens repójában, és a .git írható
+  git       `git rev-parse --is-inside-work-tree` az ágens repójában (repo-konfigot — filter, fsmonitor, hook — nem futtat), és a .git írható
   todo-ébresztés  a híd todo-pollja friss-e, van-e feldolgozatlan ébresztés (kepesseg_todo.py)
 
 A futtatás tiszta környezetben megy (HOME, PATH, FLEET_AGENT + a unit env-fájljai), nem a hívó
@@ -110,14 +110,15 @@ def _state(wd: Path, out: dict) -> None:
 
 def _git(wd: Path, run, out: dict) -> None:
     try:
-        r = run(["git", "-C", str(wd), "status", "--porcelain"], capture_output=True, text=True, timeout=TIMEOUT_S)
+        r = run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", str(wd),
+                 "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True, timeout=TIMEOUT_S)
         top = run(["git", "-C", str(wd), "rev-parse", "--absolute-git-dir"], capture_output=True, text=True,
                   timeout=TIMEOUT_S)
     except (OSError, subprocess.TimeoutExpired) as e:
         out["red"].append(f"git: nem fut a repóban ({type(e).__name__})")
         return
     if r.returncode != 0 or top.returncode != 0:
-        out["red"].append(f"git: `git status` hibás a repóban ({wd}), kód {r.returncode}")
+        out["red"].append(f"git: `git rev-parse` hibás a repóban ({wd}), kód {r.returncode}")
     elif not os.access(top.stdout.strip(), os.W_OK):
         out["red"].append(f"git: a {top.stdout.strip()} nem írható — commit nem menne")
     else:

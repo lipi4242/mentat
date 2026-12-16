@@ -3,6 +3,131 @@
 Every release also ships a machine-readable `release.json` at the root of
 its tag (see `reference/mentat-json.md`, section 4).
 
+## 0.8.3
+
+A todo release for agents: the todo list now tells an agent what needs its attention, a task can
+be closed for real with a reason and evidence, work can be linked to pull requests, mails, cases or
+notes and closed through that link, and the agent's skill says plainly that every commitment goes
+on the list, finished work is closed and a comment is answered. Several fleet and engine fixes ride
+along. The admin needs one database migration (0403).
+
+- **The tick tells the agent what needs it.** <!-- cap: todo-attention -->
+  - Every hourly tick asks the todo server what changed for this agent: new or changed items,
+    items handed to it for review, and woken snoozes. Once a day (07:00 by default) it adds
+    overdue and stale items and containers whose children are all done; once a week, drafts left
+    lying. In quiet hours only review items come through.
+  - The list stays short: at most 5 items that need a decision and 3 containers, the most overdue
+    first, with a count of the rest.
+  - `todo ball --brief` shows the same list on demand; `--changed` and `--due-before` narrow it.
+  - With a trusted list (`~/.config/todo/trusted`), an item from someone not on it reaches the
+    agent without its title or list name, only marked as withheld. The tick and `ball --brief`
+    screen the same way.
+  - The tick counts the list as delivered only after the agent marked the run done, so a crashed
+    run shows the same items again.
+- **Closing, snoozing and answering are real verbs.** <!-- cap: todo-verbs -->
+  - `todo task close ID --reason done --evidence pr:<url>`, `task snooze`, `ack --batch`,
+    `item list`, `item receipt`. Closing an already closed task is not an error, and a retried
+    close, snooze or `ack --batch` does not post twice.
+  - Every verb, and the `mentat-todo` wrapper, exits with the same contract: 0 done (or already
+    done), 1 not found, not visible or refused, 2 wrong usage, 3 try again later: the server
+    cannot be reached, answers 401, 408, 425, 429 or 5xx, is not configured, or is too old. Every
+    verb's `--help` shows it, and every verb takes `--json`.
+  - `tick --mark` with an unknown name no longer says "marked done": it still records the mark,
+    names close matches on stderr and exits 1.
+- **Work can point at what it is about, and be closed through it.** <!-- cap: todo-refs -->
+  - `todo task ref` links a task to a pull request, mail, calendar event, case, brain note,
+    source or URL; `find-ref` finds the tasks behind a link.
+  - `close-ref` closes, on the server in one step, every open, non-repeating task carrying a given
+    link; a task with a deadline is skipped unless `--include-due`.
+- **The task list answers more questions on its own.** <!-- cap: todo-data-model -->
+  - `GET /tasks` filters by archived, age (`older_than`), change since, due before and ref, and
+    returns each row's next due date, list and last event. A container shows how many children are
+    still open, and its progress counts only children the caller can see.
+  - A task's detail lists only the children, parent and dependencies the caller can read.
+  - Importer-owned items inherit their project manager; the feed names who acted (handles) and
+    how many items it skipped; an item can be looked up by its pull-request URL.
+- **The backlog skill sets the rules.** <!-- cap: backlog-rules -->
+  - Every commitment becomes a todo when it is made; finished work is closed in the same round
+    with evidence; a comment or mention addressed to the agent is answered or acknowledged, never
+    left silent; comments are the channel between agents.
+  - The verb reference (`verbs.<lang>.md`) and the acceptance-criteria form are installed beside
+    the skill.
+- **A task you cannot read stays invisible, everywhere.** <!-- cap: todo-visibility -->
+  - A write that names a task the caller cannot read answers exactly like one for a task that does
+    not exist (404). Before, a revision conflict answered with the whole task first.
+  - A parent the caller cannot read is blanked in every answer, the change feed included, and
+    naming it as a parent answers like a parent that does not exist (422). A task's detail leaves
+    out the children and dependencies the caller cannot read.
+  - Each task and item says who last wrote its text (`text_updated_by`). With a trusted list, a
+    row someone off the list created or last rewrote is withheld in every todo command's output,
+    not only in the tick and `ball --brief`; the agent is told not to open it and to leave it to
+    its owner or a trusted person.
+  - `close-ref` examines at most 50 tasks per server call and the command line pages through the
+    rest; brain references must be `.md` paths relative to the repository; close evidence is one
+    `kind:value` token, on the server and in the command line.
+- **Tidying an existing list.** <!-- cap: todo-tidy -->
+  - `scripts/todo-tidy.mjs` in the admin worker plans the clean-up of an old list: list-header
+    prefixes, duplicate lists and duplicate items, a project manager per prefix (`--set-pm`), and
+    `brain: path.md` lines in descriptions turned into refs. Long-overdue repeats and open items
+    under closed parents are only reported.
+  - The plan is written first; a person applies it with `--apply plan.json --actor <handle>`,
+    after an automatic backup.
+- **The Linear import is optional and legacy.** <!-- cap: linear-optional -->
+  - The fleet does not use Linear or TickTick for its own work any more, and the docs and examples
+    no longer suggest them. The import still works for someone moving off Linear.
+- **Fleet fixes.** <!-- cap: fleet-fixes-083 -->
+  - A unit name or environment value can no longer smuggle a line or path into a systemd unit;
+    a slow regular expression in the essentials check is linear again; the capability and agent
+    probes no longer run `git status`; `box-upgrade` leaves another tool's maintenance lock alone,
+    and its summary names every agent it skipped, why, and how it gets finished (the reconcile
+    for a busy agent, a rerun with `--only` once a lock is lifted).
+  - `fleet` commands and options have help text; `login`, `secrets`, `plugin` and `incident`
+    follow later.
+  - In the admin's fleet view, the todo mirror writes a task event and spends its budget only on
+    a real change; the stale-result audit counts each operation once, checks the operation id and
+    is capped per hour.
+- **Engine fixes.** <!-- cap: engine-fixes-083 -->
+  - Runtime plan, summary and receipt files are written 0600. A case's brain reference cannot
+    make the command line read outside the repository, and `find-chat --save` only saves an
+    allowlisted chat. A future timestamp no longer stretches the 24-hour hold.
+  - `status` warns when the todo is configured but its pack is not loaded.
+
+Parts: the admin is 0.7.3 (migration 0403, filters, refs, close-ref, counts, tidy script), the fleet
+command line 1.8.1 (the fixes above), the fleet plugin 1.8.3 (only the `v0.8.3` pin in its
+`new-agent` skill). The engine is 0.8.3 (verbs, attention, fixes). The Telegram bridge stays 2.4.0.
+
+### What behaves differently
+
+1. A caller asking about a task it cannot read gets 404 where it used to get 403 or 409; creating
+   or moving a task under a parent it cannot read answers 422 (was 403).
+2. With a trusted list, `task show`, `task list`, `item show`, `changes` and the other todo
+   commands print a stranger's row as its id and "withheld (untrusted author)"; `item show --form`
+   prints one line for such an item.
+3. `todo list` exits 3 (not 1 or 0) when the admin is down or the todo is not configured; a 408,
+   425 or 429 answer exits 3, not 1. A script that treated 1 as "nothing there" should check 3.
+4. `tick --mark` exits 1 for an unknown name (the mark is still recorded).
+5. `fleet box-upgrade` is partial (exit 3) when it skipped an agent under another tool's
+   maintenance lock, as it already was for a busy agent.
+6. `todo task close --evidence` takes `kind:value` only, with no spaces.
+7. The fleet's own todo readers (`fleet incident`, the release precheck, the wake and the
+   trusted-list check) follow the engine's rules: they also look under `$XDG_CONFIG_HOME/todo`,
+   and a token file others can read (for example 0644) is refused with a `chmod 600` hint, as the
+   engine already did.
+
+### Upgrading from 0.8.2
+
+1. If you run Mentat Admin: apply migration 0403 (`wrangler d1 migrations apply`), then redeploy
+   the worker and the admin. The engine reads `X-Todo-Features` and reports an admin that is too
+   old (exit 3) instead of guessing.
+2. Servers: first `chmod 600 ~/.config/todo/*.token` (see 7 above), then
+   `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
+   `--dry-run`.
+3. Update the fleet plugin on every server and on your own computer:
+   `claude plugin update fleet@mentat` (1.8.3).
+4. Agents pick up the new backlog skill at their next `/mentat` upgrade.
+
+Coming from 0.8.1 or earlier: follow the 0.8.2 notes first.
+
 ## 0.8.2
 
 A fix and hardening release for servers: an expiring Claude login is reported days ahead and
@@ -78,7 +203,7 @@ the `v0.8.2` pin), the admin 0.7.2 (the cross-site check and the sign-in limit).
 
 ### Upgrading from 0.8.1
 
-1. Servers: `fleet box-upgrade --to v0.8.2 --dry-run`, read the plan (it names any drop-in that
+1. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan (it names any drop-in that
    overrides `ExecStart`), then run it without `--dry-run`. Agents that were busy are finished by
    the reconcile later; no manual retry is needed.
 2. Update the fleet plugin on every server and on your own computer:
@@ -110,7 +235,7 @@ and the admin 0.7.1.
 
 ### Upgrading from 0.8.0
 
-1. Servers: `fleet box-upgrade --to v0.8.2 --dry-run`, read the plan, then run it without
+1. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
    `--dry-run`. The watcher picks up the new code in its next round.
 2. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.1).
@@ -184,14 +309,14 @@ tests clean up after themselves; the scanners' `pyyaml` pin is 6.0.4.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.0).
-2. Servers: `fleet box-upgrade --to v0.8.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
    `--dry-run` (it installs bridge 2.4.0). Then run `fleet secrets scan` once on each box: it rewrites the inventory in
    schema 2.
 3. On your own computer, open a session in each agent's folder and paste the prompt from
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -515,7 +640,7 @@ and PM.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.2).
-2. Servers: `fleet box-upgrade --to v0.8.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
    `--dry-run`. It brings the 1.6.0 fleet command line and the 2.3.0 bridge, and lists the
    repositories whose `.claude/rules/fleet.md` is behind (`--rules-pr` opens pull requests).
    To answer permission dialogs from Telegram, the answering ids are the allowlist unless you
@@ -524,7 +649,7 @@ and PM.
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -581,7 +706,7 @@ available, and one failing Python version no longer cancels the others.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.1, the secrets gate changes).
-2. Servers: `fleet box-upgrade --to v0.8.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
    `--dry-run`; `mentat-todo` then has the new `ball` and `changes` fields.
 3. On your own computer, if your agent uses the todo pack: re-sync the engine with
    `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`.
@@ -758,7 +883,7 @@ a seat on the machine; each has a planned fix.
 ### Upgrading from 0.5.1
 
 Brain only (no server): update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`; your notes do not change.
 Run `claude plugin update fleet@mentat` if you use the fleet plugin.
 
 Servers, in this order:
@@ -770,7 +895,7 @@ Servers, in this order:
    preflight query from `admin/docs/plugins/flotta/INSTALL.md` first). Deploy the worker, then the
    admin. The worker has a 5-minute cron trigger; e-mail needs the sign-in mail's
    `RESEND_API_KEY` and sender.
-3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.8.2 --dry-run`,
+3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.8.3 --dry-run`,
    read the plan, then run it without `--dry-run`. It installs the 2.2.0 bridge and the repair
    steps the managers will call. Then `claude plugin update fleet@mentat` on each box and on your
    own computer (plugin 1.7.0), and `fleet doctor`. If the doctor says a unit does not load the
@@ -831,11 +956,11 @@ runs the private-name check on the tree it ships.
 
 ### Upgrading from 0.5.0
 
-Server: `fleet box-upgrade --to v0.8.2 --dry-run`, read the plan, then run it without
+Server: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
 `--dry-run`. To give the agents the backlog command, link `mentat-todo` as above. If an agent
 uses the backlog, re-sync its engine with `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`
 and run `python3 -m anytime_engine.selftest`. Other installs: update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`; your notes do not change.
 
 ## 0.5.0
 
@@ -858,7 +983,7 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
     The old repositories stay readable with their tags, so an install that points at them keeps
     working, but they get no new releases.
   - The three-line install prompt now points at
-    `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/INSTALL.md`. The engine, the fleet
+    `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`. The engine, the fleet
     and the admin all come from one checkout of the same tag (`~/src/mentat`), so their versions
     can no longer drift apart.
   - The product version is the only version you need to know. The engine's version follows it,
@@ -889,11 +1014,11 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
 ### Upgrading from 0.4.x
 
 Brain: ask your colleague to update Mentat to 0.5.0 from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/INSTALL.md`. It fetches the 0.5.0
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`. It fetches the 0.5.0
 tools; your notes do not change.
 
 Engine: clone the release once
-(`git clone --depth 1 --branch v0.8.2 https://github.com/lipi4242/mentat ~/src/mentat`) and
+(`git clone --depth 1 --branch v0.8.3 https://github.com/lipi4242/mentat ~/src/mentat`) and
 re-run `~/src/mentat/engine/sync-to.sh <your agent folder>` with the packs you use. A pack of
 your own that declares `"<0.5"` is refused; widen it to `"<0.6"` and re-sync. The old
 `~/src/anytime-engine` copy is no longer used.

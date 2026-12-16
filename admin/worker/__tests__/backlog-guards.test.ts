@@ -4,14 +4,14 @@ import { backlogApp } from './backlog-fixture';
 describe('backlog guards fail closed', () => {
   it('refuses a wrong actor for every role-bound verb', async () => {
     const { at, act, checks } = await backlogApp();
-    expect((await act((await at('draft')).id, 'issue', { dev: 'b' }, 'c')).status).toBe(403);
-    expect((await act((await at('issued')).id, 'take', {}, 'c')).status).toBe(403);
+    expect((await act((await at('draft')).id, 'issue', { dev: 'b' }, 'c')).status).toBe(404);
+    expect((await act((await at('issued')).id, 'take', {}, 'c')).status).toBe(404);
     expect((await act((await at('issued')).id, 'take', {}, 'a')).status).toBe(403);
     expect((await act((await at('taken')).id, 'handback', { note: 'x' }, 'a')).status).toBe(403);
     const review = await at('review');
-    expect((await act(review.id, 'accept', { checks: await checks(review.id) }, 'c')).status).toBe(403);
-    expect((await act(review.id, 'reject', { checks: await checks(review.id, false), note: 'n' }, 'c')).status).toBe(403);
-    for (const verb of ['hold', 'drop']) expect((await act((await at('draft')).id, verb, {}, 'c')).status).toBe(403);
+    expect((await act(review.id, 'accept', { checks: await checks(review.id) }, 'c')).status).toBe(404);
+    expect((await act(review.id, 'reject', { checks: await checks(review.id, false), note: 'n' }, 'c')).status).toBe(404);
+    for (const verb of ['hold', 'drop']) expect((await act((await at('draft')).id, verb, {}, 'c')).status).toBe(404);
   });
   it('binds the actor to the token: no request field names another principal', async () => {
     const { at, act, call, get, submit } = await backlogApp();
@@ -20,7 +20,7 @@ describe('backlog guards fail closed', () => {
       expect((await submit(row.id, { [field]: 'b' }, 'c')).status).toBe(422);
       expect((await act(row.id, 'hold', { [field]: 'a' }, 'c')).status).toBe(422);
     }
-    expect((await submit(row.id, {}, 'c')).status).toBe(403);
+    expect((await submit(row.id, {}, 'c')).status).toBe(404);
     expect((await call('POST', `/tasks/${row.id}/comments`, { body: 'hi', expected_rev: row.rev }, { 'X-Mentat-Token': 'c' })).status).toBe(404); // c does not see it
     expect((await call('POST', `/tasks/${row.id}/comments`, { body: 'hi', author_id: 'a', expected_rev: row.rev }, { 'X-Mentat-Token': 'b' })).status).toBe(422);
     expect((await call('POST', `/tasks/${row.id}/comments`, { body: 'hi', expected_rev: row.rev }, { 'X-Mentat-Token': 'b' })).status).toBe(200);

@@ -17,32 +17,16 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from fleet import CONFIG_DIR, flotta_http, flotta_report
+from fleet import CONFIG_DIR, flotta_http, flotta_report, todo_box
 
 CLAIMS = CONFIG_DIR / "state" / "claims"
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-def _todo_dir() -> Path:
-    x = os.environ.get("XDG_CONFIG_HOME")
-    d = Path(x) / "todo" if x else Path.home() / ".config" / "todo"
-    return d if d.is_dir() else Path.home() / ".config" / "todo"
-
-
 def manager_token(agent: str) -> str | None:
-    d = _todo_dir()
-    handle = agent
-    try:
-        for line in (d / "handles").read_text().splitlines():
-            k, _, v = line.strip().partition("=")
-            if k.strip() == agent and v.strip():
-                handle = v.strip()
-    except OSError:
-        pass
-    try:
-        return (d / f"{handle}.token").read_text().strip() or None
-    except OSError:
-        return None
+    """A menedzser todo-tokenje; None, ha nincs. TokenProblem, ha van, de nem használható."""
+    home = Path.home()
+    return todo_box.token(todo_box.handle_of(agent, home), home)
 
 
 def claim_path(incident: str) -> Path:
@@ -79,10 +63,14 @@ def _setup(a) -> tuple[str, str] | None:
         print(f"incident: érvénytelen azonosító: {a.incident!r}", file=sys.stderr)
         return None
     cfg = flotta_report.config()
-    tok = manager_token(a.as_agent)
+    try:
+        tok = manager_token(a.as_agent)
+    except todo_box.TokenProblem as e:
+        print(f"incident: {e}", file=sys.stderr)
+        return None
     if cfg is None or not tok:
         print("incident: hiányzik a flotta.env (FLOTTA_URL) vagy a menedzser todo-tokenje "
-              f"({_todo_dir()}/<handle>.token)", file=sys.stderr)
+              f"({todo_box.cfg_dir(Path.home())}/<handle>.token)", file=sys.stderr)
         return None
     return cfg[0], tok
 

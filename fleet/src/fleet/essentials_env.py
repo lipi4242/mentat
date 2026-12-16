@@ -25,7 +25,8 @@ from fleet import titok_hely as H, unit_exec as X
 from fleet.titok_formatum import ENV_LINE
 
 TOKEN = "TELEGRAM_BOT_TOKEN"
-SOURCE = re.compile(r"""^\s*(?:set\s+-a\s*;\s*)?(?:\.|source)\s+["']?([^"'\s;]+)""", re.M)
+# `[ \t]`, nem `\s`: a `\s*` sorvégen át is fut, és ügynök-írta üres sorokon négyzetes (20 ezer sor: 14 s)
+SOURCE = re.compile(r"""^[ \t]*(?:set[ \t]+-a[ \t]*;[ \t]*)?(?:\.|source)[ \t]+["']?([^"'\s;]+)""", re.M)
 SCRIPT_DIRS = ("bin", "scripts")
 MAX_SCRIPTS = 200
 

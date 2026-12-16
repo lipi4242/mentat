@@ -41,6 +41,11 @@ class Client:
         self._token = token
 
     def _call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+        return self._request(method, path, body)[0]
+
+    def _request(self, method: str, path: str,
+                 body: dict[str, Any] | None = None) -> tuple[Any, dict[str, str]]:
+        """The parsed body and the response headers (names lower-cased)."""
         data = json.dumps(body).encode() if body is not None else None
         headers = {"X-Mentat-Token": self._token, "Accept": "application/json",
                    "User-Agent": USER_AGENT}
@@ -49,7 +54,7 @@ class Client:
         req = urllib.request.Request(self.api + path, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
-                return json.load(resp)
+                return json.load(resp), {k.lower(): v for k, v in resp.headers.items()}
         except urllib.error.HTTPError as e:
             try:
                 err = json.loads(e.read() or b"null")
@@ -85,6 +90,12 @@ class Client:
     def get_json(self, path: str, query: dict[str, Any] | None = None) -> Any:
         q = {k: v for k, v in (query or {}).items() if v is not None}
         return self._call("GET", path + ("?" + urllib.parse.urlencode(q) if q else ""))
+
+    def get_with_headers(self, path: str, query: dict[str, Any] | None = None) -> tuple[Any, dict[str, str]]:
+        """get_json plus the response headers (lower-cased names); caps.py reads
+        `x-todo-features` from it."""
+        q = {k: v for k, v in (query or {}).items() if v is not None}
+        return self._request("GET", path + ("?" + urllib.parse.urlencode(q) if q else ""))
 
     def send(self, method: str, path: str, body: dict[str, Any]) -> Any:
         return self._call(method, path, {k: v for k, v in body.items() if v is not None})

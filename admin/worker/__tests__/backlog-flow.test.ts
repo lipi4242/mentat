@@ -36,8 +36,10 @@ describe('backlog state machine', () => {
         if (from.includes(stage)) continue;
         const row = await app.at(stage);
         const res = await app.act(row.id, verb, body, who);
-        expect([verb, stage, res.status]).toEqual([verb, stage, 409]);
-        expect(res.body.current).toMatchObject({ stage, rev: row.rev });
+        // The developer sees an item only once it is issued to them; before that it answers as missing.
+        const hidden = who === 'b' && ['draft', 'hold', 'dropped'].includes(stage);
+        expect([verb, stage, res.status]).toEqual([verb, stage, hidden ? 404 : 409]);
+        if (!hidden) expect(res.body.current).toMatchObject({ stage, rev: row.rev });
         expect((await app.get(row.id)).rev).toBe(row.rev);
       }
     }

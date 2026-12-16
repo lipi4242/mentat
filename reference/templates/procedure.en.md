@@ -15,7 +15,7 @@ use a `todo` instead.
 type: procedure
 name: <short-slug>
 frequency: on-demand   # on-demand | daily | weekly | monthly | ...
-uses_connectors: []    # list of connector names, e.g. [gmail, ticktick]
+uses_connectors: []    # list of connector names, e.g. [gmail, strava]
 tags: [...]
 ---
 ```

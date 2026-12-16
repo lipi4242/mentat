@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import quote
 
+import brainref
 import fmwrite
 import mdstore
 import mentat_manifest as mm
@@ -102,8 +103,8 @@ class Admin:
     def get(self, cid):
         r = self.raw(cid)
         c = case(r, self.own())
-        path = self.root / (r.get("brain_ref") or "-")
-        c["context"] = fmwrite.context(path.read_text(encoding="utf-8")) if path.is_file() else (r.get("context") or "")
+        path = brainref.resolve(self.root, r.get("brain_ref"))
+        c["context"] = fmwrite.context(path.read_text(encoding="utf-8")) if path else (r.get("context") or "")
         c["version"] = r["version"]
         return c
 

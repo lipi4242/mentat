@@ -43,7 +43,10 @@ def upgrade_agent(ctx: Ctx, e: dict, *, force_install: bool = False) -> dict:
     if (a["unit_changed"] or a["bridge_drift"]) and is_busy:
         res["result"] = "skipped-busy"
         return res
-    maintenance.lock(agent, LOCK_TTL_MIN)
+    if maintenance.is_locked(agent):   # idegen zár (pl. kivezetett ágens): nem írjuk felül, nem indítjuk újra
+        res["result"] = "skipped-locked"
+        return res
+    maintenance.lock(agent, LOCK_TTL_MIN, own=True)
     try:
         if need_install:
             res["did"].append(install(ctx, agent) + (" (újraindítva)" if a["unit_changed"] else ""))
@@ -53,7 +56,7 @@ def upgrade_agent(ctx: Ctx, e: dict, *, force_install: bool = False) -> dict:
         res["result"], res["error"] = "failed", str(err)
         return res
     finally:
-        maintenance.unlock(agent)
+        maintenance.release_own(agent)
     res["result"] = "ok"
     return res
 

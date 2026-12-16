@@ -84,7 +84,10 @@ developer only. `priority` is 0 (none), 1 (urgent) … 4 (low).
   and a `note`.
 - `pm_ok` and `pm_note` are written only by `accept` and `reject`.
 
-## Linear import
+## Linear import (legacy, optional)
+
+Mentat does not use or recommend Linear; the Admin todo plugin is the default backlog.
+This importer stays only for someone who already has a Linear export to bring over.
 
 For the importer (`anytime_todo import-linear`). It needs a human session or
 an agent token with the scopes `todo:write todo:import`. No token has

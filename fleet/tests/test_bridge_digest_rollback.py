@@ -170,13 +170,13 @@ class RollbackTest(unittest.TestCase):
 
     def test_cli_nonzero_and_warns_on_start_failure(self):
         import io, contextlib
-        from fleet import cli
+        from fleet import bridge_cli
         out = io.StringIO()
         res = {"agent": "a", "restored": "x", "unit": "u.service", "stop_rc": 0, "start_rc": 1}
         with mock.patch("fleet.bridge.rollback_bridge", return_value=res), \
-                mock.patch.object(cli, "_entry_or_die", return_value={"agent": "a"}), \
+                mock.patch.object(bridge_cli, "_entry_or_die", return_value={"agent": "a"}), \
                 contextlib.redirect_stdout(out):
-            rc = cli.cmd_bridge_rollback(mock.Mock(agent="a"))
+            rc = bridge_cli.cmd_bridge_rollback(mock.Mock(agent="a"))
         self.assertEqual(rc, 1)
         self.assertIn("FIGYELEM", out.getvalue())
 
@@ -193,8 +193,8 @@ class RollbackTest(unittest.TestCase):
             self.assertEqual(len(list(base.glob("sub-etha.rolledback-*"))), 2)
 
     def test_cli_has_rollback(self):
-        from fleet import cli
-        self.assertTrue(hasattr(cli, "cmd_bridge_rollback"))
+        from fleet import bridge_cli, cli
+        self.assertIs(cli.build_parser().parse_args(["bridge", "rollback", "a"]).fn, bridge_cli.cmd_bridge_rollback)
 
 
 if __name__ == "__main__":

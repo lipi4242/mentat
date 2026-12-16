@@ -18,7 +18,7 @@ describe('cases: confirmation, review, completion', () => {
   it('review is for the owner or assignee and stamps last_reviewed', async () => {
     const { call } = await backlogApp();
     const kase = await newCase(call, undefined, { assignee_id: 'b' });
-    expect((await call('POST', `/tasks/${kase.id}/review`, { expected_rev: 1 }, { 'X-Mentat-Token': 'c' })).status).toBe(403);
+    expect((await call('POST', `/tasks/${kase.id}/review`, { expected_rev: 1 }, { 'X-Mentat-Token': 'c' })).status).toBe(404);
     const res = await call('POST', `/tasks/${kase.id}/review`, { note: 'still waiting', expected_rev: 1 }, { 'X-Mentat-Token': 'b' });
     expect(res.body.case).toMatchObject({ last_reviewed_by: 'b' });
   });

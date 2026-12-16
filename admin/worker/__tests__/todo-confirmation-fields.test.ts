@@ -18,7 +18,7 @@ describe('the confirmation fields', () => {
     for (const field of EXPECTED) { // the named list, not the code's: a field dropped from the code fails here
       const kase = (await call('POST', '/tasks', { kind: 'case', title: 'Pay the rent', idem_key: `case-${field}` }, A)).body;
       expect((await call('POST', `/tasks/${kase.id}/confirm`, { expected_rev: 1 }, human)).body.case.confirmed_at).toBeTruthy();
-      const value = field === 'review_every' ? 30 : `changed ${field}`;
+      const value = field === 'review_every' ? 30 : field === 'brain_ref' ? 'cases/changed.md' : `changed ${field}`;
       const edit = ['title', 'description'].includes(field) ? { set: { [field]: value } } : { case: { [field]: value } };
       const res = await call('PATCH', `/tasks/${kase.id}`, { ...edit, expected_rev: 2 }, A);
       expect(res.status, field).toBe(200);

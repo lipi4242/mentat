@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import clock, config
+from . import clock, config, private_io
 
 COMPACT_BYTES = 1 << 20
 REVIEW_PREFIX = "review-window:"
@@ -38,7 +38,7 @@ def append(concern: str, *, trigger: str | None, result: str, at: datetime) -> N
     p.parent.mkdir(parents=True, exist_ok=True)
     line = json.dumps({"concern": concern, "trigger": trigger,
                        "at": clock.stamp(at), "result": result}, ensure_ascii=False)
-    with open(p, "a", encoding="utf-8") as f:
+    with private_io.open_append(p) as f:
         f.write(line + "\n")
         f.flush()
         os.fsync(f.fileno())
@@ -69,9 +69,8 @@ def latest() -> dict[str, dict[str, Any]]:
 
 def _compact(p: Path) -> None:
     keep = latest()
-    tmp = p.with_name(p.name + ".compact")
-    tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in keep.values()))
-    os.replace(tmp, p)
+    private_io.write_text(p, "".join(json.dumps(r, ensure_ascii=False) + "\n"
+                                     for r in keep.values()))
 
 
 def overlay(state: Any) -> None:

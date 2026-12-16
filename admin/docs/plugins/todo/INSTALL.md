@@ -34,6 +34,13 @@ to `TODO_API=`, with the token in `~/.config/todo/<handle>.token` (0600).
    `0400_todo.sql` separately through the human-approved migration track;
    after the owner applies it, release worker first, then admin. Do not run
    migrations as part of a code deploy.
+   **0.8.3 adds migration `0403_todo_ref.sql`** (the `todo_ref` table and its
+   three indexes; it only adds, nothing existing changes). Order: the owner
+   applies `0403` (`npm run migrate:remote` for Cloudflare, `migrate:local`
+   locally; both take a backup first), then release the worker, then the
+   admin. Refs (`refs` on rows, `POST /tasks/:id/refs`, `ref=` filter, `close-ref`)
+   read and write `todo_ref`, so do not release the worker before `0403` is applied.
+   Check with `npm run status` (it lists the applied migrations).
 2. Sign in as an allowlisted admin. On **Résztvevők**, create a human principal
    with your login email, a lowercase handle (`[a-z0-9_]+`) and display name.
    This self-bootstrap works before any principal exists. Other API routes
@@ -142,6 +149,7 @@ Validation errors are 422 `{error}`. Dates are `YYYY-MM-DD`; `due_time` is
 | `GET /principals`, `POST /principals` | create `{kind,handle,display_name,auth_email?,agent_token_id?,avatar?,idem_key}`; admin session only for POST |
 | `GET /me` | the caller's own principal |
 | cases, backlog items | see [BACKLOG.md](BACKLOG.md) |
+| `X-Todo-Features`, `children_open`, refs, `POST /tasks/close-ref` | see [FEATURES.md](FEATURES.md) |
 | `GET /changes` | `since` exclusive seq, `limit` 1–500, optional known `for=<handle>`; ascending array, `diff_json` and `recipients_json` are JSON strings |
 
 Design decisions: parents close separately.

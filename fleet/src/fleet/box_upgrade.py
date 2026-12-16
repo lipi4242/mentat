@@ -89,8 +89,7 @@ def _apply(ctx: Ctx, steps: list[Step], out: dict) -> None:
             done.append(s)
             s.apply(ctx)
             s.verify(ctx)
-        busy = any(a["result"] == "skipped-busy" for a in ctx.agents)
-        out["result"] = "partial" if busy else "ok"
+        out["result"] = "partial" if any(a["result"].startswith("skipped-") for a in ctx.agents) else "ok"
     except Halt as e:
         out.update(result="halted", error=str(e))
     except (Exception, KeyboardInterrupt) as e:   # noqa: BLE001 — minden bukás visszaállít…

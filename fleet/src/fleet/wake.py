@@ -17,7 +17,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from fleet import precheck_todo as pt
+from fleet import precheck_todo as pt, todo_box
 
 
 def target_handle(entry: dict, home: Path) -> str:
@@ -26,14 +26,7 @@ def target_handle(entry: dict, home: Path) -> str:
     h = ((entry.get("tick_gate") or {}).get("release") or {}).get("todo_handle") or entry.get("todo_handle")
     if h:
         return str(h)
-    f = home / ".config" / "todo" / "handles"
-    try:
-        for ln in f.read_text().splitlines():
-            if ln.startswith(entry["agent"] + "="):
-                return ln.split("=", 1)[1].strip()
-    except OSError:
-        pass
-    return entry["agent"]
+    return todo_box.handle_of(entry["agent"], home)
 
 
 def my_handle(home: Path) -> str | None:
@@ -45,7 +38,10 @@ def my_handle(home: Path) -> str | None:
 
 def principal_id(handle: str, me: str | None, home: Path, opener=None) -> str | None:
     """A cél principalja a todo-példányon (a hívó tokenjével olvasva); None: nincs / nem elérhető."""
-    c = pt._todo_cfg(me, home) if me else None
+    try:
+        c = pt._todo_cfg(me, home) if me else None
+    except todo_box.TokenProblem:
+        return None  # a precheck mondja ki a teendőt; az ébresztés tartalékra vált
     if c is None:
         return None
     try:

@@ -15,6 +15,7 @@ import shutil
 from pathlib import Path
 
 from fleet import TEMPLATES_DIR, BRIDGE_DIR
+from fleet.names import is_valid_unit
 from fleet.registry import is_dormant
 from fleet.install import backup, UNIT_DIR
 
@@ -32,6 +33,8 @@ def bridge_version(root: Path = BRIDGE_DIR) -> str:
 
 def render_unit(entry: dict, *, env_file: str, state_dir: str,
                 template: str | None = None) -> str:
+    if not is_valid_unit(entry.get("unit")):
+        raise ValueError(f"érvénytelen unitnév a híd-unithoz: {entry.get('unit')!r}")
     text = template if template is not None else (TEMPLATES_DIR / "bridge.service.tmpl").read_text()
     text = (text.replace("@@AGENT@@", entry["agent"])
                 .replace("@@UNIT_AFTER@@", entry["unit"])
@@ -95,13 +98,15 @@ def install_bridge(entry: dict, *, root: Path = BRIDGE_DIR,
     if (entry.get("bridge") or {}).get("custom"):
         raise RuntimeError(f"{agent}: a híd egyedi (bridge.custom) — nem írom felül: "
                            f"{(entry.get('bridge') or {}).get('custom_note', '')}")
+    unit_name = (entry.get("bridge") or {}).get("unit") or f"{agent}-telegram-bridge.service"
+    if not is_valid_unit(unit_name):
+        raise ValueError(f"{agent}: érvénytelen bridge.unit: {unit_name!r}")
     dest_root = Path(dest_root) if dest_root else (Path.home() / ".config")
     dest = dest_root / agent / "sub-etha"
     copy_bridge(dest, root=root)
     version = bridge_version(root)
     stamp(dest / "bridge.mjs", version)
 
-    unit_name = (entry.get("bridge") or {}).get("unit") or f"{agent}-telegram-bridge.service"
     # A HÍD env-fájlja NEM az ágensé: egy ágens saját <agent>.env-je az ágens
     # titkait tartja, a bot-token a telegram.env-ben él. 2026-09-17 01:22:
     # az ágens env-fájljával renderelt híd-unit 16× újraindult FATAL-lal. Ezért a

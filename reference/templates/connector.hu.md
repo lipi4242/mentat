@@ -4,7 +4,7 @@ Konfigurációs rekord egy külső eszköz integrációjához.
 
 ## Mikor hozz létre ilyet
 
-A tulaj először kér segítséget egy külső eszközhöz (Gmail, TickTick, Asana, Strava stb.).
+A tulaj először kér segítséget egy külső eszközhöz (Gmail, Asana, Strava stb.).
 Állítsd be a hitelesítést `.env`-ben (SOHA ne commitold), az interfészt dokumentáld itt.
 
 ## Frontmatter

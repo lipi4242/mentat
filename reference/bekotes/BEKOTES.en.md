@@ -1,6 +1,6 @@
 # Onboarding (bekötés) — taking over a business
 
-Run this when the USER asks this agent to take over a business (repos, an old agent's memories, Linear issues).
+Run this when the USER asks this agent to take over a business (repos, an old agent's memories; Linear issues only if the business already has an export).
 `<root>` is the brain root (`mentat.json` → `components.brain.root`, e.g. `brain`), `<name>` the business's short name
 (`zoldag`). Precondition: mentat.json exists (init-brain). Run every command in bash after `BK="python3 .mentat/bin/bekotes/bekotes.py"`.
 
@@ -16,7 +16,7 @@ for f in bekotes/bekotes.py bekotes/leltar.py bekotes/fajlszuro.py bekotes/linea
   bekotes/szerepek/kiado.hu.md bekotes/szerepek/kiado.en.md manifest/mentat_manifest.py manifest/mentat_rules.py \
   manifest/mentat_cli.py manifest/mentat_roles.py manifest/mentat_self_image.py; do
   if [ -n "$REF" ]; then cp "$REF/$f" ".mentat/bin/bekotes/${f#*/}" || echo "ERROR: $f"
-  else curl -fsSL "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.2/reference/$f" -o ".mentat/bin/bekotes/${f#*/}" || echo "ERROR: $f"; fi
+  else curl -fsSL "https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/$f" -o ".mentat/bin/bekotes/${f#*/}" || echo "ERROR: $f"; fi
 done
 cp .mentat/bin/bekotes/mentat_*.py .mentat/bin/
 ```
@@ -48,7 +48,7 @@ are not enough (missing access, a security clarification), one line: `- kivétel
   except where a name holds personal data: then a placeholder (e.g. `email-1f3a.md`).
 - A source the USER names is `elérhető` (the filter still runs on it). `tiltott` is only what the USER (or the repo's
   own rules) explicitly forbids — never decide it yourself; ask whether there are such globs. A whole folder: `folder/**` (matches at any depth).
-- Linear export: `python3 .mentat/bin/bekotes/linear_export.py --team ZOL --out munka/linear.json` (key: `LINEAR_API_KEY`).
+- Linear export (optional; only for a business that already uses Linear, Mentat does not recommend it): `python3 .mentat/bin/bekotes/linear_export.py --team ZOL --out munka/linear.json` (key: `LINEAR_API_KEY`).
 
 ## 3–4. Preparation in one call (no LLM)
 Right after bekotes.json: `$BK elokeszit --business <name>` — clones (sparse), inventories, stages the memory, prints ONE

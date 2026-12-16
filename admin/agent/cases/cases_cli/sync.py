@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 import adminstore
+import brainref
 import fmwrite
 import mdstore
 from common import TRACKED, case
@@ -59,7 +60,7 @@ def _up(admin, root, brain, rows, problems):
         admin.put_raw(cid, {"context": ctx})
         sent += 1
     for cid, r in rows.items():
-        if r.get("brain_ref") and not (root / r["brain_ref"]).is_file():
+        if r.get("brain_ref") and not brainref.resolve(root, r["brain_ref"]):
             problems.append("brain file missing: %s (%s, %s)" % (r["brain_ref"], r["title"], cid))
     return "context: %d uploaded, %d unchanged" % (sent, same)
 

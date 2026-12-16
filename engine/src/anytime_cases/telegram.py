@@ -9,7 +9,7 @@ repo's `.env` (0600, gitignored). Where send.mjs lives: SUBETHA_SEND_MJS, else
     python3 -m anytime_cases.deliver --find-chat [--save]
 lists the chats in the bridge's events log (BRIDGE_STATE_DIR/telegram-inbox,
 last 7 days; message the bot first) and, with --save, writes TELEGRAM_CHAT_ID
-into .env.
+into .env (allowlisted chats only, see findchat.py).
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from anytime_engine import hold
+from anytime_engine import hold, untrusted
 
 from .admin import _dotenv
 
@@ -114,13 +114,5 @@ def find_chats(root: Path, days: int = 7) -> list[tuple[str, str]]:
             msg = (upd.get("message") or upd.get("channel_post") or {}) if isinstance(upd, dict) else {}
             chat = msg.get("chat") if isinstance(msg, dict) else None
             if isinstance(chat, dict) and "id" in chat:
-                seen[str(chat["id"])] = chat.get("title") or chat.get("first_name") or "?"
+                seen[str(chat["id"])] = untrusted.clean(chat.get("title") or chat.get("first_name") or "?", 80)
     return list(seen.items())
-
-
-def save_chat(root: Path, chat_id: str) -> None:
-    env = root / ".env"
-    lines = env.read_text().splitlines() if env.exists() else []
-    lines = [ln for ln in lines if not ln.strip().startswith("TELEGRAM_CHAT_ID=")]
-    env.write_text("\n".join(lines + [f"TELEGRAM_CHAT_ID={chat_id}"]) + "\n")
-    env.chmod(0o600)

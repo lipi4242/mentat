@@ -25,24 +25,24 @@ describe("another principal's task", () => {
       call('POST', `${path}/labels`, { label_ids: [], expected_rev: 1 }, A),
       call('POST', `${path}/deps`, { depends_on_id: row.id, remove: true, expected_rev: 1 }, A),
     ];
-    for (const res of await Promise.all(tries)) expect(res.status).toBe(403);
+    for (const res of await Promise.all(tries)) expect(res.status).toBe(404);
     expect((await call('GET', path, undefined, B)).body).toMatchObject({ rev: 1, description: 'Do X', status: 'open', owner_id: 'b', assignee_id: null });
   });
 
   it('a refused takeover changes nothing, and the complete after it is refused too', async () => {
     const { call, row } = await bTask();
     const path = `/tasks/${row.id}`;
-    expect((await call('PATCH', path, { set: { owner_id: 'a' }, expected_rev: 1 }, A)).status).toBe(403);
-    expect((await call('PATCH', path, { set: { assignee_id: 'a' }, expected_rev: 1 }, A)).status).toBe(403);
+    expect((await call('PATCH', path, { set: { owner_id: 'a' }, expected_rev: 1 }, A)).status).toBe(404);
+    expect((await call('PATCH', path, { set: { assignee_id: 'a' }, expected_rev: 1 }, A)).status).toBe(404);
     expect((await call('GET', path, undefined, B)).body).toMatchObject({ rev: 1, owner_id: 'b', assignee_id: null, status: 'open' });
-    expect((await call('POST', `${path}/complete`, { expected_rev: 1 }, A)).status).toBe(403);
+    expect((await call('POST', `${path}/complete`, { expected_rev: 1 }, A)).status).toBe(404);
     expect((await call('GET', path, undefined, B)).body).toMatchObject({ rev: 1, status: 'open', done_by: null });
   });
 
   it("A cannot create a task in B's name, nor hang a child under B's task", async () => {
     const { call, row } = await bTask();
     expect((await call('POST', '/tasks', { title: 'For B', idem_key: 'k1', owner_id: 'b' }, A)).status).toBe(403);
-    expect((await call('POST', '/tasks', { title: 'Child', idem_key: 'k2', parent_id: row.id }, A)).status).toBe(403);
+    expect((await call('POST', '/tasks', { title: 'Child', idem_key: 'k2', parent_id: row.id }, A)).status).toBe(422); // an unreadable parent answers like a missing one
     const delegated = await call('POST', '/tasks', { title: 'Please gate PR 1', idem_key: 'k3', assignee_id: 'b' }, A);
     expect(delegated.body).toMatchObject({ owner_id: 'a', assignee_id: 'b' }); // delegation still works
   });
@@ -82,13 +82,13 @@ describe("another principal's item", () => {
     const { at, item, act, checks, get, call } = await backlogApp();
     const row = await at('review'); // PM a, dev b
     const before = await get(row.id);
-    expect((await call('PATCH', `/items/${row.id}`, { set: { pm: 'c' }, expected_rev: before.rev }, { 'X-Mentat-Token': 'c' })).status).toBe(403);
+    expect((await call('PATCH', `/items/${row.id}`, { set: { pm: 'c' }, expected_rev: before.rev }, { 'X-Mentat-Token': 'c' })).status).toBe(404);
     const draft = await item(); // PM a, no developer yet
-    expect((await act(draft.id, 'issue', { dev: 'c' }, 'c')).status).toBe(403);
+    expect((await act(draft.id, 'issue', { dev: 'c' }, 'c')).status).toBe(404);
     expect(await get(draft.id)).toMatchObject({ owner_id: 'a', dev_id: null, stage: 'draft', rev: draft.rev });
     const after = await get(row.id);
     expect(after).toMatchObject({ owner_id: 'a', dev_id: 'b', stage: 'review', rev: before.rev, title: before.title });
-    expect((await act(row.id, 'accept', { checks: await checks(row.id) }, 'c')).status).toBe(403);
+    expect((await act(row.id, 'accept', { checks: await checks(row.id) }, 'c')).status).toBe(404);
     expect((await get(row.id)).stage).toBe('review');
   });
 });

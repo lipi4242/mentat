@@ -6,28 +6,20 @@ cím: `TODO_API` vagy `~/.config/todo/env`; a token sosem kerül kimenetbe.
 from __future__ import annotations
 
 import json
-import os
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from fleet import release_work as rw
+from fleet import release_work as rw, todo_box
 
 TIMEOUT_S = 2
 USER_AGENT = "mentat-fleet-tick-gate/1"
 
 
 def _todo_cfg(handle: str, home: Path) -> tuple[str, str] | None:
-    cfg = home / ".config" / "todo"
-    api = os.environ.get("TODO_API") or ""
-    if not api and (cfg / "env").is_file():
-        for ln in (cfg / "env").read_text().splitlines():
-            if ln.startswith("TODO_API="):
-                api = ln.split("=", 1)[1].strip().strip('"')
-    tok = cfg / f"{handle}.token"
-    if not api or not tok.is_file():
-        return None
-    return api.rstrip("/"), tok.read_text().strip()
+    """(api, token), vagy None: nincs todo ezen a boxon. TokenProblem: van, de nem használható."""
+    url, tok = todo_box.api(home), todo_box.token(handle, home)
+    return (url, tok) if url and tok else None
 
 
 def _get(api: str, token: str, path: str, opener=urllib.request.urlopen):
@@ -39,7 +31,10 @@ def _get(api: str, token: str, path: str, opener=urllib.request.urlopen):
 
 def todo_events(handle: str, since: int | None, me: str | None, home: Path, opener=urllib.request.urlopen) -> dict:
     """{events, last_seq, me}. A kapu SAJÁT kurzorral olvas, nem ackol (az ágens kurzorát nem mozdítja)."""
-    c = _todo_cfg(handle, home)
+    try:
+        c = _todo_cfg(handle, home)
+    except todo_box.TokenProblem as e:
+        return {"events": [], "last_seq": since, "me": me, "skipped": str(e)}
     if c is None:
         return {"events": [], "last_seq": since, "me": me, "skipped": "nincs todo-beállítás"}
     api, token = c

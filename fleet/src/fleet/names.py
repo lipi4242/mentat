@@ -13,6 +13,13 @@ import re
 #: a unit és a --remote-control név közös metszete.
 _SLUG = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
 
+#: systemd unitnév: egy sor, nincs útvonal-elválasztó, szóköz, vezérlőkarakter.
+UNIT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._-]{0,200}\.service$")
+
+
+def is_valid_unit(name: object) -> bool:
+    return isinstance(name, str) and bool(UNIT_RE.fullmatch(name))
+
 
 def is_valid_agent_name(name: str) -> bool:
     return bool(name) and bool(_SLUG.match(name))
@@ -29,6 +36,9 @@ def name_findings(entry: dict) -> list[str]:
         if v and not is_valid_agent_name(v):
             out.append(f"{key} nem slug: {v!r}")
     unit = entry.get("unit", "")
-    if unit and not unit.endswith(".service"):
-        out.append(f"unit nem .service: {unit!r}")
+    if unit and not is_valid_unit(unit):
+        out.append(f"unit nem érvényes .service név: {unit!r}")
+    bunit = (entry.get("bridge") or {}).get("unit")
+    if bunit and not is_valid_unit(bunit):
+        out.append(f"bridge.unit nem érvényes .service név: {bunit!r}")
     return out

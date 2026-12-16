@@ -40,7 +40,7 @@ export async function validateTask(db: D1Database, set: Fields, row?: Task) {
   for (const k of ['owner_id','assignee_id']) {
     const id = next[k as keyof typeof next];
     if (id && (!row || k in set)) {
-      if (!await db.prepare('SELECT 1 FROM todo_principal WHERE id = ? AND disabled_at IS NULL').bind(id).first()) throw new Problem(`${k} must be an active principal`);
+      if (!await db.prepare('SELECT 1 FROM todo_principal WHERE id = ? AND disabled_at IS NULL').bind(id).first()) throw new Problem(`${k} must be an active principal id (e.g. p_x); the CLI also takes a handle; GET /principals lists both`);
     }
   }
   if (set.status === 'dropped') Object.assign(set, { assignee_id: null, assignee_note: null, done_at: null, done_by: null });

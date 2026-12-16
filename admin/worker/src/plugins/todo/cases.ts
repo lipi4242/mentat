@@ -3,7 +3,7 @@ import { current, getTask, marked, mutate, now } from './store';
 import { keys, object, Problem, textField, type Task, type TodoEnv } from './types';
 import { actorId, handleId, isHuman } from './kinds';
 import { caseDetail } from './case-fields';
-import { requireSelf, visibleWhere } from './visible';
+import { requireSelf, requireVisible, visibleWhere } from './visible';
 const view = (db: D1Database, id: string) => getTask(db, id).then(t => t && caseDetail(db, t));
 async function openCase(c: Context<TodoEnv>, allowed: string[]) {
   const body = object(await c.req.json()); keys(body, allowed);
@@ -24,6 +24,7 @@ export function registerCases(app: Hono<TodoEnv>) {
     const body = object(await c.req.json()); keys(body, ['expected_rev']);
     const db = c.env.DB, row = await getTask(db, c.req.param('id'));
     if (!row) throw new Problem('task not found', 404);
+    await requireVisible(c, row.id);
     if (row.kind !== 'case') throw new Problem('this endpoint is for cases');
     if (!isHuman(c)) throw new Problem('only a human confirms a case', 403);
     const shown = await view(db, row.id) as unknown as { case: { confirmed_at: string | null } };

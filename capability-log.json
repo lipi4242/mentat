@@ -2006,6 +2006,206 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.8.3",
+      "date": null,
+      "components": {
+        "brain": "0.8.3",
+        "engine": "0.8.3",
+        "fleet": "0.8.3",
+        "admin": "0.7.3"
+      },
+      "changes": [
+        {
+          "id": "todo-attention",
+          "component": "brain",
+          "title": {
+            "en": "The tick tells the agent what on its list needs it",
+            "hu": "A tick megmondja az ágensnek, mi vár rá a listán"
+          },
+          "summary": {
+            "en": "Changes by others, reviews and woken snoozes come on the next tick; overdue, stale and finished-container rows once a day (from 07:00 by default), at most five decisions and three containers, the most overdue first; drafts left lying once a week, and in quiet hours only reviews. todo ball --brief shows the same view; a row from someone not on the trusted list arrives without title or list, and a crashed run shows the rows again.",
+            "hu": "Amit más módosított, ami döntésre vár, és aminek lejárt a halasztása, az a következő tickben jön; a lejárt, elhanyagolt és kész gyerekű sorok naponta egyszer (alapból 7 órától), legfeljebb öt döntés és három konténer, a leginkább lejárttal kezdve; a félbehagyott piszkozatok hetente egyszer, csendes órákban pedig csak az átnézésre várók. A todo ball --brief ugyanezt mutatja; aki nincs a bizalmi listán, annak a sora cím és lista nélkül érkezik, és egy elhasalt futás után a sorok újra jönnek."
+          },
+          "capabilities": [
+            {
+              "id": "engine.todo",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "todo-verbs",
+          "component": "brain",
+          "title": {
+            "en": "Closing, snoozing and acknowledging are real verbs",
+            "hu": "A lezárás, a halasztás és a nyugtázás valódi parancs lett"
+          },
+          "summary": {
+            "en": "task close ends a task, a repeating one too, with a reason and evidence; task snooze moves it to a day with a reason; ack --batch acknowledges a run of alike events; item list and item receipt follow backlog items and their pull requests. A repeated close, snooze or batch ack writes nothing twice. Every verb and the mentat-todo wrapper exit 0, 1, 2 or 3 by one rule, 3 meaning try again later (unreachable, not configured, too old, 401, 408, 425, 429 or 5xx); every verb's --help shows the codes and every verb takes --json. tick --mark with an unknown name records it but exits 1 with close matches instead of saying marked done.",
+            "hu": "A task close indokkal és bizonyítékkal lezár egy teendőt, az ismétlődőt is; a task snooze indokkal egy későbbi napra teszi; az ack --batch egyben nyugtáz egy sor hasonló eseményt; az item list és az item receipt a backlog-tételeket és a PR-jaikat követi. Az újra lefuttatott lezárás, halasztás vagy csoportos nyugta semmit nem ír kétszer. Minden parancs és a mentat-todo burkoló ugyanazzal a szabállyal lép ki 0, 1, 2 vagy 3 kóddal; a 3 azt jelenti, később próbáld újra (nem elérhető, nincs beállítva, túl régi, 401, 408, 425, 429 vagy 5xx). Minden parancs --help-je mutatja a kódokat, és mindegyik elfogadja a --json kapcsolót. A tick --mark ismeretlen névnél rögzíti a jelet, de nem írja ki, hogy kész: hasonló neveket javasol, és 1-gyel lép ki."
+          },
+          "capabilities": [
+            {
+              "id": "engine.todo",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "todo-refs",
+          "component": "brain",
+          "title": {
+            "en": "A task can point at the outside world and be closed from it",
+            "hu": "Egy teendő a külvilágra mutathat, és onnan zárható"
+          },
+          "summary": {
+            "en": "task ref links a task to a case, mail, calendar event, pull request, URL, brain note or source record; find-ref finds the tasks behind a link; close-ref closes every open, non-repeating todo with that link on the server in one call, and leaves a task with a deadline open unless asked.",
+            "hu": "A task ref egy ügyhöz, levélhez, naptáreseményhez, PR-hoz, URL-hez, agyjegyzethez vagy forrásrekordhoz köti a teendőt; a find-ref megkeresi a hivatkozás mögötti teendőket; a close-ref egy hívással, a szerveren lezár minden nyitott, nem ismétlődő teendőt, amelyen rajta van, a határidőset pedig csak külön kérésre."
+          },
+          "capabilities": [
+            {
+              "id": "engine.todo",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "todo-data-model",
+          "component": "brain",
+          "title": {
+            "en": "The task list answers more on its own",
+            "hu": "A teendőlista többet válaszol magától"
+          },
+          "summary": {
+            "en": "GET /tasks filters by archived, age, changes since a point in the feed, due date and link, and each row carries its next due date, its list, its last event and how many children are still open; progress counts only the children the caller can see, and a task's detail lists only the children, parent and dependencies the caller can read. Importer-owned items inherit their project's PM, the feed names who acted, and an item can be found by its pull request.",
+            "hu": "A GET /tasks szűr archiváltságra, korra, az eseménysor egy pontja óta történt változásra, határidőre és hivatkozásra, és minden sor hozza a következő határidejét, a listáját, az utolsó eseményét és azt, hány gyereke nyitott még; a haladás csak a kérdező által látható gyerekeket számolja, és egy teendő részletei is csak azt a gyereket, szülőt és függőséget mutatják, amit a kérdező olvashat. Az importált tételek öröklik a projektjük PM-jét, az eseménysor megnevezi, ki lépett, és egy tétel a PR-ja alapján is megtalálható."
+          },
+          "capabilities": [
+            {
+              "id": "admin",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "backlog-rules",
+          "component": "brain",
+          "title": {
+            "en": "The backlog skill sets the rules for commitments",
+            "hu": "A backlog skill szabályt ad a vállalásokra"
+          },
+          "summary": {
+            "en": "Every commitment becomes a todo when it is made, finished work is closed in the same turn with evidence, a comment addressed to the agent is answered or acknowledged, and a task's comments are the channel between agents. The verb reference and the acceptance-criteria form are installed beside the skill.",
+            "hu": "Minden vállalás abban a pillanatban teendő lesz, a kész munkát ugyanabban a körben, bizonyítékkal zárja le, a neki szóló kommentre válaszol vagy nyugtáz, és egy teendő kommentjei az ágensek közti csatorna. A parancs-kézikönyv és az elfogadási űrlap a skill mellé települ."
+          },
+          "capabilities": [
+            {
+              "id": "backlog",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "todo-visibility",
+          "component": "brain",
+          "title": {
+            "en": "A task you cannot read stays invisible, everywhere",
+            "hu": "Amit nem olvashatsz, az sehol nem látszik"
+          },
+          "summary": {
+            "en": "A write naming a task the caller cannot read answers 404, exactly like a missing task, before any revision check; an unreadable parent is blanked in every answer and the change feed, and naming it as a parent answers like a missing one. Each task and item names who last wrote its text, and with a trusted list a row someone off the list created or rewrote is withheld in every todo command's output, not only in the tick; the agent leaves it to its owner. close-ref works in pages of 50, brain links must be .md paths inside the repository, and close evidence is one kind:value token.",
+            "hu": "Ha egy írás olyan teendőt nevez meg, amelyet a kérdező nem olvashat, 404 a válasz, pontosan mint egy nem létezőnél, még a verzióellenőrzés előtt; az olvashatatlan szülő azonosítója minden válaszban és az eseménysorban is üres, szülőként megnevezve pedig úgy felel, mintha nem létezne. Minden teendő és tétel megmondja, ki írta utoljára a szövegét, és bizalmi listával a listán kívüli által létrehozott vagy átírt sor minden todo-parancs kimenetében visszatartva jelenik meg, nem csak a tickben; az ágens a gazdájára hagyja. A close-ref ötvenes lapokban dolgozik, az agyhivatkozás csak a repón belüli .md út lehet, a lezárás bizonyítéka pedig egyetlen kind:value elem."
+          },
+          "capabilities": [
+            {
+              "id": "admin",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "todo-tidy",
+          "component": "brain",
+          "title": {
+            "en": "An existing todo list can be tidied, by plan",
+            "hu": "Egy meglévő teendőlista terv szerint rendbe tehető"
+          },
+          "summary": {
+            "en": "scripts/todo-tidy.mjs in the admin worker plans the clean-up: list-header prefixes, duplicate lists and leaves, brain: lines in descriptions as brain links, and a project's PM only when asked; long-overdue repeats and open tasks under closed parents are only reported. A person applies the plan after an automatic backup.",
+            "hu": "Az admin worker scripts/todo-tidy.mjs szkriptje megtervezi a takarítást: listafej-előtagok, ismétlődő listák és tételek, a leírások brain: sorai agyhivatkozásként, és kérésre a projekt PM-je; a régóta lejárt ismétlődőket és a lezárt szülő alatti nyitott teendőket csak jelenti. A tervet egy ember alkalmazza, automatikus mentés után."
+          },
+          "capabilities": [
+            {
+              "id": "admin",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "linear-optional",
+          "component": "brain",
+          "title": {
+            "en": "The Linear import is optional and legacy",
+            "hu": "A Linear-import elhagyható, örökölt út"
+          },
+          "summary": {
+            "en": "The fleet keeps its own work in the todo list; the docs and examples no longer suggest Linear or TickTick, and the takeover treats a Linear export as an optional source. The import still works for someone moving off Linear.",
+            "hu": "A flotta a saját munkáját a teendőlistában vezeti; a leírások és a példák már nem ajánlják a Lineart vagy a TickTicket, és a bekötés a Linear-exportot csak opcionális forrásként kezeli. Aki a Linearről költözik, annak az import továbbra is működik."
+          },
+          "capabilities": [
+            {
+              "id": "takeover",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "fleet-fixes-083",
+          "component": "brain",
+          "title": {
+            "en": "Fleet hardening",
+            "hu": "Szigorúbb flotta"
+          },
+          "summary": {
+            "en": "A unit name or environment value cannot inject a line or path into a systemd unit, a slow pattern in the essentials check is linear again, the capability and agent probes no longer run git status, and box-upgrade leaves another tool's maintenance lock alone and its summary names every skipped agent, why, and how it gets finished. fleet commands and options have help text (login, secrets, plugin and incident follow). In the admin's fleet view the todo mirror writes an event only on a real change, and the stale-result audit counts each operation once, checks its id and is capped per hour.",
+            "hu": "Unitnév vagy környezeti érték nem csempészhet sort vagy útvonalat a systemd-unitba, az alapellenőrzés lassú mintája újra lineáris, a képesség- és ágensszonda nem futtat git statust, a box-upgrade békén hagyja más eszköz karbantartási zárját, és az összegzése minden kihagyott ágenst megnevez: miért maradt ki, és mi fejezi be. A fleet parancsainak és kapcsolóinak van súgója (a login, a secrets, a plugin és az incident később). Az admin flottanézetében a todo-tükör csak valódi változáskor ír eseményt, az elakadt eredmények auditja pedig műveletenként egyszer számol, ellenőrzi az azonosítót, és óránként korlátos."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            },
+            {
+              "id": "admin",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "engine-fixes-083",
+          "component": "brain",
+          "title": {
+            "en": "Engine fixes",
+            "hu": "Javítások a motorban"
+          },
+          "summary": {
+            "en": "Runtime plan, summary and receipt files are readable only by their owner, a case's brain link cannot make the command line read outside the repository, find-chat --save keeps only an allowlisted chat, a future timestamp no longer stretches the 24-hour hold, and status warns when the todo is configured but its pack is not loaded.",
+            "hu": "A futási terv, az összefoglaló és a nyugta csak a tulajdonosa számára olvasható, egy ügy agyhivatkozásával nem lehet a repón kívülről olvastatni, a find-chat --save csak engedélyezett csevegést ment el, egy jövőbe mutató időbélyeg nem nyújtja meg a 24 órás tartást, és a status szól, ha a todo be van állítva, de a csomagja nincs betöltve."
+          },
+          "capabilities": [
+            {
+              "id": "engine.core",
+              "change": "improved"
+            },
+            {
+              "id": "engine.cases",
+              "change": "improved"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

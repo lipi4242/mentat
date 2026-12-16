@@ -95,7 +95,7 @@ def add_parser(sub) -> None:
     rs = r.add_subparsers(dest="sub", required=True)
     x = rs.add_parser("set", help="status=active|dormant, tick_period_s=<900|1800|3600|…> (a tick-timer ütemét is átírja)")
     x.add_argument("agent", metavar="ágens")
-    x.add_argument("assignment", metavar="kulcs=érték")
+    x.add_argument("assignment", metavar="kulcs=érték", help="a mező és új értéke, pl. status=dormant")
     x.add_argument("--owner-text", required=True, help="a tulajdonos szó szerinti igene a kifejezett kérdésedre — "
                                                        "naplózott önbevallás, nem hitelesítés (a commitban látszik)")
     x.set_defaults(fn=cmd)

@@ -4,7 +4,7 @@ Configuration record for an external tool integration.
 
 ## When to create one
 
-The USER asks for help with an external tool (Gmail, TickTick, Asana, Strava, etc.)
+The USER asks for help with an external tool (Gmail, Asana, Strava, etc.)
 for the first time. Set up auth in `.env` (NEVER commit), document the interface here.
 
 ## Frontmatter

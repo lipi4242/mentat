@@ -50,7 +50,7 @@ class Precheck(unittest.TestCase):
         cfgdir = self.home / ".config"
         (cfgdir / "todo").mkdir(parents=True)
         (cfgdir / "todo" / "env").write_text("TODO_API=https://todo.example/api/todo/v1\n")
-        (cfgdir / "todo" / "kiado.token").write_text("tok\n")
+        (cfgdir / "todo" / "kiado.token").write_text("tok\n"); (cfgdir / "todo" / "kiado.token").chmod(0o600)
         (cfgdir / "kiado").mkdir()
         (cfgdir / "kiado" / "repos.json").write_text(json.dumps({"repos": [{"slug": "acme/a", "workdir": "~/w/a",
                                                                            "default_branch": "main"}, {"slug": "acme/b"}]}))

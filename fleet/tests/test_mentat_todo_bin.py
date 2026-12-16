@@ -42,8 +42,24 @@ class TestMentatTodoBin(unittest.TestCase):
 
     def test_missing_token_is_a_clear_error(self):
         r = self.run_bin("me", FLEET_AGENT="unknown-agent")
-        self.assertEqual(r.returncode, 2)
+        self.assertEqual(r.returncode, 3)           # „nincs beállítva” = 3 mindenhol (a CLI exit-szerződése)
         self.assertIn("nincs token", r.stderr)
+
+    def test_missing_api_is_exit_3_too(self):
+        (self.cfg / "env").write_text("")
+        r = self.run_bin("me", FLEET_AGENT="minta-agent")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("nincs TODO_API", r.stderr)
+
+    def test_a_broken_install_is_exit_3_too(self):
+        # a burkoló mellett nincs engine/…/anytime_todo: a hívó argumentumokkal nem javíthatja → 3
+        lone = Path(self.tmp.name) / "x" / "fleet" / "bin"
+        lone.mkdir(parents=True)
+        (lone / "mentat-todo").write_text(BIN.read_text())
+        r = subprocess.run(["sh", str(lone / "mentat-todo"), "me"], capture_output=True, text=True,
+                           env={"PATH": os.environ["PATH"], "HOME": self.tmp.name}, cwd=self.tmp.name)
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("anytime_todo", r.stderr)
 
     def test_no_identity_is_refused(self):
         r = self.run_bin("me")

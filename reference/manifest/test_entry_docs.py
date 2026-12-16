@@ -68,6 +68,13 @@ class EntryDocs(unittest.TestCase):
             for w in words:
                 self.assertIn(w, text, name)
 
+    def test_upgrade_all_says_partial_also_means_a_locked_agent(self):  # box-upgrade: locked → partial
+        for lang, words in (("en", ("Result `partial` (an agent was skipped", "under a maintenance lock")),
+                            ("hu", ("`partial` eredmény (egy ágens kimaradt", "karbantartási zár alatt"))):
+            flat = " ".join(doc("UPGRADE-ALL", lang).split())
+            for w in words:
+                self.assertIn(w, flat, lang)
+
 
 if __name__ == "__main__":
     unittest.main()

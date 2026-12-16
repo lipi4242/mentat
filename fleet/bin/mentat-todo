@@ -7,6 +7,9 @@
 # ~/.config/todo/handles fájlból („ágens=handle” soronként; hiányzó sor: az ágens neve);
 # asztali gépen (FLEET_AGENT nélkül) a repó mentat.json-ja (engine.todo_handle).
 # Beállítás: ~/.config/todo/env (TODO_API=…), token: ~/.config/todo/<handle>.token (0600).
+# Kilépési kódok: a CLI szerződése (0 ok, 1 elutasítva, 2 használat, 3 infrastruktúra/nincs beállítva);
+# a hiányzó TODO_API, a hiányzó token és a hiányzó anytime_todo (hibás telepítés) ezért mind 3, nem 2:
+# a 2 csak hibás használat (argumentumok), és azt a CLI adja, nem ez a burkoló.
 # Telepítés: ln -s ~/src/mentat/fleet/bin/mentat-todo ~/.local/bin/mentat-todo
 set -eu
 here=$(dirname "$(readlink -f "$0")")
@@ -14,7 +17,7 @@ src=""
 for d in "$here/../../engine/src" "$here/../../engine/release/src"; do
   [ -d "$d/anytime_todo" ] && { src=$(cd "$d" && pwd); break; }
 done
-[ -n "$src" ] || { echo "mentat-todo: nem találom az anytime_todo csomagot a checkoutban" >&2; exit 2; }
+[ -n "$src" ] || { echo "mentat-todo: nem találom az anytime_todo csomagot a checkoutban" >&2; exit 3; }
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/todo"
 # Egy session saját XDG_CONFIG_HOME-mal (pl. több Claude-fiókos indító) a közös ~/.config/todo-t is lássa.
 [ -d "$cfg" ] || cfg="$HOME/.config/todo"
@@ -27,9 +30,9 @@ if [ -z "${TODO_API:-}" ] && [ -r "$cfg/env" ]; then
   TODO_API=$(sed -n 's/^TODO_API=//p' "$cfg/env" | head -n1)
 fi
 if [ -n "${TODO_HANDLE:-}" ]; then
-  [ -n "${TODO_API:-}" ] || { echo "mentat-todo: nincs TODO_API ($cfg/env)" >&2; exit 2; }
+  [ -n "${TODO_API:-}" ] || { echo "mentat-todo: nincs TODO_API ($cfg/env)" >&2; exit 3; }
   TODO_TOKEN_FILE=${TODO_TOKEN_FILE:-$cfg/$TODO_HANDLE.token}
-  [ -r "$TODO_TOKEN_FILE" ] || { echo "mentat-todo: nincs token: $TODO_TOKEN_FILE" >&2; exit 2; }
+  [ -r "$TODO_TOKEN_FILE" ] || { echo "mentat-todo: nincs token: $TODO_TOKEN_FILE" >&2; exit 3; }
   export TODO_HANDLE TODO_TOKEN_FILE
   # A bizalmi lista ezen a boxon: $cfg/trusted, „handle=p_a,p_b” soronként (`fleet todo-trust`
   # állítja be). Csak ezek tétele végzendő; másé csak értesítés (anytime_engine.trust). Egy már

@@ -11,7 +11,7 @@ Hard-fetch — before creating a new artifact in the USER's brain folder (`brain
 | **decision** | The USER settles something later work must follow — recorded the moment it is made, so drift from it can be caught | [en](decision.en.md) | [hu](decision.hu.md) |
 | **case** | Something to get done and track over time — once or recurring (a bill due every 10th, a claim waiting on someone) | [en](case.en.md) | [hu](case.hu.md) |
 | specification | An upgrade or build with nested todos under it | [en](specification.en.md) | [hu](specification.hu.md) |
-| connector | A capability config to talk to an external tool (Gmail, TickTick, etc.) | [en](connector.en.md) | [hu](connector.hu.md) |
+| connector | A capability config to talk to an external tool (Gmail, Strava, etc.) | [en](connector.en.md) | [hu](connector.hu.md) |
 | procedure | A playbook for a recurring task | [en](procedure.en.md) | [hu](procedure.hu.md) |
 | project | A sustained piece of work with its own folder, optionally its own git repo | [en](project.en.md) | [hu](project.hu.md) |
 | **subagent** | A reusable persona you will call again — expert, business-aware, accountable, or customer voice | [en](subagent.en.md) | [hu](subagent.hu.md) |
@@ -28,7 +28,7 @@ Hard-fetch — before creating a new artifact in the USER's brain folder (`brain
 |---|---|
 | brings up a topic they'll discuss multiple times before deciding | `exploration` |
 | commits to building something specific with multiple subtasks | `specification` |
-| asks for help with an external tool (Gmail, TickTick, Asana, Strava, etc.) | `connector` (and likely `procedure` later) |
+| asks for help with an external tool (Gmail, Asana, Strava, etc.) | `connector` (and likely `procedure` later) |
 | wants a recurring task done a specific way | `procedure` |
 | mentions a sustained piece of work that needs its own folder/repo | `project` |
 | sends a long message (~200+ words) that's a thought stream | `brain-dump` (raw, then process) |

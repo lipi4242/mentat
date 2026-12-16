@@ -9,6 +9,7 @@ import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed a
 import json
 import os
 import pathlib
+import socket
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,30 @@ def url_of(out):
     return next(ln.split(" ", 1)[1] for ln in out.splitlines() if ln.startswith("URL "))
 
 
+def wait_until(pred, deadline=20.0):
+    """Poll the event instead of sleeping a guess: a loaded machine is slow, not wrong."""
+    end = time.monotonic() + deadline
+    while not pred():
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.1)
+    return True
+
+
+def refused(url):
+    try:
+        urllib.request.urlopen(url, timeout=2).read()
+    except OSError:
+        return True
+    return False
+
+
+def free_port():  # from the OS, so two gates on one box never collide
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return str(s.getsockname()[1])
+
+
 class Serve(unittest.TestCase):
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp())
@@ -50,31 +75,25 @@ class Serve(unittest.TestCase):
         self.assertIn("szia", urllib.request.urlopen(url, timeout=5).read().decode())
         self.assertIn("lap", run(self.root, "status").stdout)
         self.assertIn("STOPPED lap", run(self.root, "stop", "lap").stdout)
-        time.sleep(0.5)
-        with self.assertRaises(OSError):
-            urllib.request.urlopen(url, timeout=2)
+        self.assertTrue(wait_until(lambda: refused(url)), url)
 
     def test_it_stops_by_itself_after_its_lifetime(self):
         r = run(self.root, "start", "rovid", "--dir", "site", "--seconds", "2")
         url = url_of(r.stdout)
-        time.sleep(4)
-        with self.assertRaises(OSError):
-            urllib.request.urlopen(url, timeout=2)
-        self.assertIn("stopped", run(self.root, "status", "rovid").stdout)
+        self.assertTrue(wait_until(lambda: refused(url)), url)
+        self.assertTrue(wait_until(lambda: "stopped" in run(self.root, "status", "rovid").stdout))
 
     def test_a_command_is_wrapped_and_probed_on_its_port(self):
-        port = "18%03d" % (os.getpid() % 1000)
+        port = free_port()
         cmd = [sys.executable, "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", "site"]
         r = run(self.root, "start", "dev", "--port", port, "--minutes", "5", "--", *cmd)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("szia", urllib.request.urlopen(url_of(r.stdout), timeout=5).read().decode())
         run(self.root, "stop", "dev")
-        time.sleep(0.5)
-        with self.assertRaises(OSError):
-            urllib.request.urlopen(url_of(r.stdout), timeout=2)
+        self.assertTrue(wait_until(lambda: refused(url_of(r.stdout))))
 
     def test_a_command_that_never_listens_is_not_started(self):
-        r = run(self.root, "start", "rossz", "--port", "18999", "--wait", "2", "--",
+        r = run(self.root, "start", "rossz", "--port", free_port(), "--wait", "2", "--",
                 sys.executable, "-c", "print('nem figyelek'); import time; time.sleep(30)")
         self.assertEqual(r.returncode, 1)
         self.assertIn("NOT STARTED", r.stdout)
@@ -89,16 +108,15 @@ class Serve(unittest.TestCase):
         self.assertIn('type=password', page)
         body = urllib.parse.urlencode({"value": "  s3cr3t-value  "}).encode()
         urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=5).read()
-        time.sleep(0.5)
-        env = self.root / ".env"
-        self.assertEqual(env.read_text(encoding="utf-8"), "OTHER=1\nCF_TOKEN=s3cr3t-value\n")
+        env, want = self.root / ".env", "OTHER=1\nCF_TOKEN=s3cr3t-value\n"
+        wait_until(lambda: env.read_text(encoding="utf-8") == want)
+        self.assertEqual(env.read_text(encoding="utf-8"), want)
         self.assertEqual(env.stat().st_mode & 0o777, 0o600)
         st = run(self.root, "status", "kulcs").stdout
         self.assertIn("received", st)
         logs = "".join(p.read_text(encoding="utf-8") for p in (self.root / ".mentat/state/serve").iterdir())
         self.assertNotIn("s3cr3t", logs + st + r.stdout)
-        with self.assertRaises(OSError):  # one save, then the form is gone
-            urllib.request.urlopen(url, timeout=2)
+        self.assertTrue(wait_until(lambda: refused(url)), url)  # one save, then the form is gone
 
     def test_secret_refuses_an_env_file_git_would_commit(self):
         r = run(self.root, "start", "kulcs", "--secret", "CF_TOKEN", "--env", "keys.txt")
@@ -151,8 +169,7 @@ class Serve(unittest.TestCase):
         url = url_of(run(self.root, "start", "kulcs", "--secret", "CF_TOKEN").stdout)
         body = urllib.parse.urlencode({"value": "elso"}).encode()
         urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=5).read()
-        time.sleep(1.5)
-        self.assertIn("stopped", run(self.root, "status", "kulcs").stdout)
+        self.assertTrue(wait_until(lambda: "stopped" in run(self.root, "status", "kulcs").stdout))
         self.assertIn("CF_TOKEN=elso", (self.root / ".env").read_text(encoding="utf-8"))
 
 
@@ -163,8 +180,7 @@ class Serve(unittest.TestCase):
         self.assertNotIn("URL ", r.stdout)
         self.assertIn("RUNNING figyelo", r.stdout)
         self.assertIn("running", run(self.root, "status", "figyelo").stdout)
-        time.sleep(4)
-        self.assertIn("stopped", run(self.root, "status", "figyelo").stdout)
+        self.assertTrue(wait_until(lambda: "stopped" in run(self.root, "status", "figyelo").stdout))
 
     def test_a_portless_command_that_dies_at_once_is_not_started(self):
         r = run(self.root, "start", "hibas", "--", sys.executable, "-c", "raise SystemExit('rossz')")

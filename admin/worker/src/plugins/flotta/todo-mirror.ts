@@ -103,7 +103,7 @@ export async function syncTasks(db: D1Database, fleet: Fleet, at: Date) {
     }
     system ??= await ensureSystemPrincipal(db);
     const task = await createTask(db, fleet, inc, inc.assigned_principal_id!, system, at);
-    const set = await db.prepare('UPDATE flotta_incident SET todo_task_id = ?1 WHERE id = ?2 AND assigned_principal_id = ?3')
+    const set = await db.prepare('UPDATE flotta_incident SET todo_task_id = ?1 WHERE id = ?2 AND assigned_principal_id = ?3 AND todo_task_id IS NOT ?1')   // csak valódi váltásnál esemény és keret
       .bind(task, inc.id, inc.assigned_principal_id).run();
     if (set.meta.changes) { await event(db, inc.id, at, 'task', { task_id: task, principal_id: inc.assigned_principal_id, handovers: inc.handovers }); budget--; }
   }

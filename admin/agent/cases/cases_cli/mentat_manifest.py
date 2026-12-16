@@ -1,4 +1,4 @@
-# Vendored from the brain 0.3.0 (reference/manifest/mentat_manifest.py).
+# Vendored from the brain 0.8.2 (reference/manifest/mentat_manifest.py).
 # Do not edit here; update from the source.
 """Reference reader/writer for mentat.json and .mentat/local.json.
 
@@ -29,6 +29,7 @@ SECTIONS = {
     "components": (MANIFEST, None),
     "agent": (MANIFEST, "brain"),
     "cases": (MANIFEST, "cases"),
+    "roles": (MANIFEST, "brain"),
     "installed": (LOCAL, None),
     "fleet": (LOCAL, "fleet"),
     "admin": (LOCAL, "admin"),
@@ -92,7 +93,7 @@ def _locked(root):
 def _write_atomic(path, doc):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp-")
-    with os.fdopen(fd, "w", encoding="utf-8") as out:
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as out:
         json.dump(doc, out, indent=2, ensure_ascii=False)
         out.write("\n")
     os.replace(tmp, path)
