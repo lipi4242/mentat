@@ -9,16 +9,14 @@
 The downloaded files are checked against release.json before anything here runs. `plan` writes
 nothing but .mentat/state/upgrade-plan.json; `apply` runs only that plan (an inventory that changed
 since is a stop), only with --yes (the USER's yes), on a clean git tree, after a backup branch.
-A fleet agent on a server (kind `box`) is never upgraded here: `fleet box-upgrade` does it.
+A fleet agent on a server gets its brain here, in its own folder; its running (unit, bridge) is
+`fleet box-upgrade`'s, before this.
 Last line: `MENTAT-UPGRADE OK` or `MENTAT-UPGRADE HIBA: <the one thing>`.
 """
 import argparse
 import importlib.util
 import json
-import os
 import pathlib
-import shutil
-import subprocess
 import sys
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
@@ -50,8 +48,10 @@ def release_version():
 
 def show_plan(root, inv, version, a):
     lines = ["KIND %s · from %s · to %s · language %s" % (inv["kind"], inv["installed"].get("brain") or
-             (inv["engine"] or {}).get("version") or "?", version, a.lang)]
+             (inv["engine"] or {}).get("version") or ("pre-0.5" if inv["kind"] == "pre-0.5" else "?"), version, a.lang)]
     lines += ["WARN " + w for w in inv["warnings"]]
+    lines += ["SERVER a fleet agent: `fleet box-upgrade --to v%s` first (its running), then this plan (its brain); "
+              "after it, a restart loads the new rules" % version] if inv["server"] else []
     lines += ["PLAN %-9s %s" % s for s in steps.plan(inv, version, BASE % version, a.lang)]
     for role, action, _, d in onkep.plan(root, inv["brain_root"], a.lang):
         if action == "offer":
@@ -67,10 +67,10 @@ def apply(root, inv, version, a):
         return [], "the backup branch could not be made: nothing changed"
     done = ["BACKUP branch %s (the state before the upgrade; to undo the upgrade commit: git revert --no-edit "
             "<its sha>)" % name]
-    text, changed, _ = blocks.refreshed((root / "AGENTS.md").read_text(encoding="utf-8"), lang, base)
+    text, changed, _ = blocks.refreshed((root / "AGENTS.md").read_text(encoding="utf-8"), lang, base, root)
     (root / "AGENTS.md").write_bytes(text.encode("utf-8"))
     done.append("AGENTS.md blocks refreshed: %s" % (", ".join(changed) or "none"))
-    if inv["kind"] == "pre-0.5" and not (root / "mentat.json").exists():
+    if not inv["brain_entry"]:
         problem = steps.manifest(root, inv, version, lang, a.agent)
         if problem:
             return done, problem
@@ -91,24 +91,9 @@ def apply(root, inv, version, a):
     if problem:
         return done, problem
     done.append("committed %d file(s): %s" % (len(staged), inv_mod.git(root, "log", "--oneline", "-1").stdout.strip()))
-    return done + check(root, lang, a), None
-
-
-def check(root, lang, a):
-    r = subprocess.run([sys.executable, str(HERE / "mentat_scaffold.py"), "--lang", lang, "--repo", str(root),
-                        "--check"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    out = ["CHECK skeleton: " + (r.stdout.strip().splitlines() or ["?"])[-1]]
-    import mentat_init_os
-    tz = mentat_init_os.ensure_tzdata(lang)  # Windows only: an older install never got it
-    out += [tz] if tz else []
-    if a.prove_question and shutil.which("claude"):
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-        p = subprocess.run(["claude", "-p", a.prove_question], cwd=root, env=env, capture_output=True, text=True,
-                           timeout=180, encoding="utf-8", errors="replace")
-        miss = [w for w in a.prove_expect if w.lower() not in p.stdout.lower()]
-        out.append("CHECK fresh session: %s" % ("remembers %s" % ", ".join(a.prove_expect) if not miss and
-                                                 p.returncode == 0 else "did NOT answer with %s" % ", ".join(miss)))
-    return out
+    checked = blocks.check(root, lang, a)
+    gone = blocks.GONE.match(checked[0][16:])
+    return done + checked, "committed, but the skeleton is not whole: " + checked[0][16:] if gone else None
 
 
 def main(argv=None):
@@ -117,6 +102,7 @@ def main(argv=None):
     p.add_argument("--repo", default=".")
     p.add_argument("--lang", choices=["hu", "en"])
     p.add_argument("--agent", help="pre-0.5 only: the agent's name (ask the USER)")
+    p.add_argument("--brain-root", metavar="DIR", help="pre-0.5 only: the notes folder, if the plan names a wrong one")
     p.add_argument("--yes", action="store_true", help="apply: the USER said yes to the plan")
     p.add_argument("--adopt-onkep", action="append", default=[], metavar="ROLE")
     p.add_argument("--engine-src", help="a local clone or mirror of the Mentat repo instead of GitHub")
@@ -124,7 +110,8 @@ def main(argv=None):
     p.add_argument("--prove-expect", action="append", default=[])
     a = p.parse_args(argv)
     root, version = pathlib.Path(a.repo).resolve(), release_version()
-    inv = inv_mod.inventory(root)
+    inv = inv_mod.inventory(root, a.brain_root)
+    a.agent = a.agent or inv["agent"]
     if a.command == "inventory":
         print(json.dumps(inv, indent=2, ensure_ascii=False))
         return 0

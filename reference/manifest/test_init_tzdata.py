@@ -85,8 +85,9 @@ class Tzdata(unittest.TestCase):
 
 class Wired(unittest.TestCase):
     def test_install_and_upgrade_both_call_it(self):
-        for tool in ("mentat_init.py", "mentat_upgrade.py"):
+        for tool in ("mentat_init.py", "mentat_upgrade_blocks.py"):
             self.assertIn(".ensure_tzdata(", (HERE / tool).read_text(encoding="utf-8"), tool)
+        self.assertIn("blocks.check(", (HERE / "mentat_upgrade.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

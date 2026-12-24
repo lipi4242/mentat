@@ -12,6 +12,7 @@ from unittest import mock
 
 import szerep_bash
 import szerep_kint
+import szerep_ut
 
 
 class WinPath(unittest.TestCase):
@@ -33,7 +34,7 @@ class WindowsZone(unittest.TestCase):
     """With Windows path rules (ntpath), the users folder and HOME are in the zone, by "/"."""
 
     def setUp(self):
-        for p in (mock.patch.object(szerep_kint, "NT", True), mock.patch.object(szerep_bash, "NT", True),
+        for p in (mock.patch.object(szerep_kint, "NT", True), mock.patch.object(szerep_bash, "NT", True), mock.patch.object(szerep_ut, "NT", True),
                   mock.patch.object(szerep_kint.os, "path", ntpath),
                   mock.patch.dict(os.environ, {"HOME": "C:\\Users\\demo", "SystemDrive": "C:"})):
             p.start()
@@ -62,7 +63,7 @@ class OtherWindowsForms(unittest.TestCase):
 
 
     def test_a_glob_with_a_drive_pattern_is_judged_where_it_points(self):
-        with mock.patch.object(szerep_kint, "NT", True), mock.patch.object(szerep_bash, "NT", True), \
+        with mock.patch.object(szerep_kint, "NT", True), mock.patch.object(szerep_bash, "NT", True), mock.patch.object(szerep_ut, "NT", True), \
                 mock.patch.object(szerep_kint.os, "path", ntpath):
             got = [p for p, _ in szerep_kint.paths("Glob", {"pattern": "C:\\Users\\x\\business/**"}, "D:\\repo")]
         self.assertTrue(any(p.replace("\\", "/").lower().startswith("c:/users/x/business") for p in got), got)

@@ -267,3 +267,16 @@ Generated from `capability-log.json` - do not edit by hand.
 - Telegram: friendlier permission requests, and no silently cut message. A permission request says in plain words what is asked and has two buttons, and a reply can no longer reach a later request. A message Telegram cut is marked and the rest is asked for. delivery.mjs --events lists messages and reactions without their text. (Improved: `fleet`)
 - Fleet alerts say what to do, and fewer arrive. Alerts are in plain words and end with one sentence to type; restarts and prompt changes that need nothing go to the log only. fleet doctor goes red when a running agent holds secret-looking variables that are not its own, and prints names, never values. (Improved: `fleet`)
 
+## 0.9.1 (not released yet)
+
+### Safety and control
+
+- The guard raises fewer false alarms. The session's own scratch folder is open. Text inside a heredoc (a letter, a note, a commit message) is not read as commands, while a script still is. A comment no longer hides the lines after it, plain shell variables are followed, and curl -G or -X GET counts as a lookup. (Improved: `guard`)
+- One question opens a folder for good. An assistant that needs a place outside its own folder asks you once, with a four-digit code. Only your own reply with the code opens it, for reading unless the question said writing, and it can be closed again. (Extended: `guard`)
+- The upgrade shows what the guard would stop. After an upgrade the assistant replays its own recent steps against the guard, without running or writing anything, and asks for the places its work needs in one message. (Extended: `guard`)
+
+### Operation and flexibility
+
+- One notes folder, and server assistants get the whole upgrade. An assistant from before 0.5 keeps the notes folder it has, instead of a second, empty one. An assistant on a server gets its brain and the news too, after fleet box-upgrade. (Improved: `mentat.status`)
+- Home through Cloudflare: the key needs one more permission. The guide and the error message now also list Zone (Read). (Improved: `home`)
+

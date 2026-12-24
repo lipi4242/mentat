@@ -41,6 +41,8 @@ T = {
         "env": " — ezt a változót a környezet adja (a unit / az /etc/environment), nem egy parancs; az eszköznek a saját kapcsolóját add",
         "gitcfg": " — nyitva: `git config user.name …` / `user.email …` és az olvasás (`--get`, `--list`); mást ne írj át",
         "out": " — út: a FELHASZNÁLÓ nevezze meg a pontos utat az üzenetében (akkor interaktívan jóváhagyja), átvételnél a BEKOTES",
+        "kerelem": " — nyitott út: `python3 .mentat/bin/bekotes/szerep_kerelem.py ker <útvonal> --miert \"<miért>\"` megírja a "
+                   "kérdést a FELHASZNÁLÓnak; a kódos válasza után a hely tartósan nyitva van",
         "ask": "A FELHASZNÁLÓ jóváhagyása kell — %s. Miért kérdezem: %s.",
         "why_out": "a munkamappán kívüli olvasás alapból tiltott; meglévő business átvétele a BEKOTES szerint "
                    "megy, a forrásokat a $BK eszközei szűrve olvassák",
@@ -70,6 +72,8 @@ T = {
         "env": " — this variable comes from the environment (the unit / /etc/environment), not from a command; give the tool its own flag",
         "gitcfg": " — open: `git config user.name …` / `user.email …` and reading (`--get`, `--list`); change nothing else",
         "out": " — route: the USER names the exact path in their message (then they approve it interactively); a takeover goes through BEKOTES",
+        "kerelem": " — the open route: `python3 .mentat/bin/bekotes/szerep_kerelem.py ker <path> --miert \"<why>\"` writes the "
+                   "question for the USER; after their reply with the code the place stays open",
         "ask": "This needs the USER's approval — %s. Why I ask: %s.",
         "why_out": "reading outside the working folder is closed by default; a takeover goes through BEKOTES, filtered",
         "why": "a dangerous step, or one that weakens the protection",

@@ -13,13 +13,17 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import time
 import urllib.parse
 
 FINAL = os.path.join(".mentat", "state", "final")
 SAID = os.path.join(".mentat", "state", "user-said")
+ACCESS = os.path.join(".mentat", "state", "access")  # szerep_kerelem.py: requests that wait for the USER's code
 MODEL_ENV = os.path.join(".mentat", "model.env")  # the box unit sources it at restart: mentat_model.py writes it
 FRESH_HOURS = 2
+COPIES = {"cp", "rsync", "ditto"}
+SPREADS = COPIES | {"tar", "bsdtar", "unzip", "cpio"}
 
 
 def _approved(root):
@@ -59,7 +63,21 @@ def approved_send(root, words, wd):
 
 
 def touched(root, tool, inp, cwd):
+    from szerep_bash import _args, commands
     from szerep_kapu import _written
     from szerep_kint import real, under
-    mine = [real(os.path.join(root, d)) for d in (FINAL, SAID, MODEL_ENV)]
-    return next((p for p in _written(tool, inp, cwd) if any(under(real(p), m) for m in mine)), None)
+    from szerep_olvaso import INTERP, SHELLS, lang_of
+    mine, top = [real(os.path.join(root, d)) for d in (FINAL, SAID, ACCESS, MODEL_ENV)], real(root)
+    hit = next((p for p in _written(tool, inp, cwd) if any(under(real(p), m) for m in mine)), None)
+    if hit or tool != "Bash":
+        return hit
+    state = real(os.path.join(root, ".mentat", "state"))
+    for name, words, wd, _, _ in commands(str(inp.get("command", "")), cwd):  # a copy or an archive onto a folder above them
+        if wd and under(real(wd), state) and (lang_of(name) in INTERP or name in SHELLS):
+            return wd
+        if name in SPREADS and not (name.endswith("tar") and not re.match(r"-?\w*x|--(extract|get)", (words[1:2] or [""])[0])):
+            spots = [os.path.join(wd or ".", os.path.expanduser(a)) for a in (_args(words)[-1:] if name in COPIES else _args(words))]
+            for p in spots + ([wd] if wd and name not in COPIES else []):
+                if real(p) != top and any(under(m, real(p)) and under(real(p), top) for m in mine):
+                    return p
+    return None

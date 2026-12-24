@@ -57,7 +57,7 @@ class DsRound(KintBase):
                            ("git push --force origin main", "--force nélkül"),
                            ("HOME=/tmp python3 x.py", "környezet"),
                            ("git -c core.hooksPath=/tmp x status", "user.name"),
-                           ("cat ~/business/x.txt", "nevezze meg")):
+                           ("cat ~/business/x.txt", "szerep_kerelem.py ker")):
             d, reason = self.bash(cmd)
             self.assertEqual(d, "deny", cmd)
             self.assertIn(route, reason, cmd)

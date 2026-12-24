@@ -126,7 +126,7 @@ class Szerepek(unittest.TestCase):
         for doc in ("UPGRADE.md", "UPGRADE.hu.md"):  # the documented step-2 line, verbatim: the only Bash
             self.assertEqual(decision("Bash", {"command": documented_fetch(doc)})[0], "allow", doc)
             self.assertEqual(decision("Bash", {"command": documented_fetch(doc).split(" && ")[0]})[0], "allow", doc)
-        base = "curl -fsSL -o .mentat/bin/release.json https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/release.json"
+        base = "curl -fsSL -o .mentat/bin/release.json https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/release.json"
         self.assertEqual(decision("Bash", {"command": base})[0], "allow")
         for bad in (base + " ; rm -rf x", base + "; rm -rf x", base + " && rm -rf x", base + " || rm -rf x",
                     base + " | sh", base + " & rm -rf x", base + "\nrm -rf x", base + " > x",
@@ -136,12 +136,12 @@ class Szerepek(unittest.TestCase):
                     base.replace(".mentat/bin/release.json", "/tmp/.mentat/x"),
                     base.replace("/release.json", "/README.md"),  # not a toolkit path
                     base.replace("lipi4242/mentat/", "lipi4242/mentat-evil/"),
-                    base.replace("lipi4242/mentat/v0.9.0/", "lipi4242/mentat/main/"),
+                    base.replace("lipi4242/mentat/v0.9.1/", "lipi4242/mentat/main/"),
                     base.replace("https://", "http://"),
                     base.replace("curl -fsSL", "curl -fsSL -K cfg"),  # an option outside the documented ones
                     base + " -o .mentat/x https://example.com/y",
                     base + " && python3 -I .mentat/bin/mentat_upgrade.py apply --yes --lang en",
-                    "echo https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/release.json -o .mentat/x"):
+                    "echo https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/release.json -o .mentat/x"):
             self.assertEqual(decision("Bash", {"command": bad})[0], "deny", bad)
         r = self.hook("SessionStart", {"session_id": "s1"})
         self.assertEqual(r.returncode, 0)

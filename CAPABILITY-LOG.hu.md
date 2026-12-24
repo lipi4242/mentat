@@ -267,3 +267,16 @@ A `capability-log.json`-ból generált fájl, kézzel ne írd.
 - Barátságosabb engedélykérés Telegramon, és nincs némán levágott üzenet. Az engedélykérés közérthetően írja le, miről van szó, két gombbal, és egy válasz nem juthat el egy későbbi kéréshez. A Telegram által levágott üzenetet a híd megjelöli, és elkéri a folytatását. A delivery.mjs --events szöveg nélkül sorolja fel az üzeneteket és a reakciókat. (Javult: `fleet`)
 - A riasztás megmondja a teendőt, és kevesebb jön. A riasztás közérthető, és egy beírható mondattal zárul; a teendő nélküli újraindítás és promptváltozás csak a naplóba kerül. A fleet doctor pirosat jelez, ha egy futó ágensnél idegen, titoknak látszó változó van; nevet ír ki, értéket soha. (Javult: `fleet`)
 
+## 0.9.1 (még nincs kiadva)
+
+### Biztonság és kontroll
+
+- Az őr ritkábban riaszt tévesen. A session saját ideiglenes mappája nyitva van. A heredocba írt szöveget (levél, jegyzet, commit-üzenet) az őr nem olvassa parancsnak, a szkriptet továbbra is. Egy megjegyzés nem takarja el az utána jövő sorokat, az egyszerű shell-változókat követi, a curl -G és a -X GET pedig lekérdezésnek számít. (Javult: `guard`)
+- Egy kérdés tartósan megnyit egy mappát. Ha az asszisztensnek a saját mappáján kívül kell egy hely, egyszer kérdez, négyjegyű kóddal. Csak a te kódos válaszod nyitja meg, olvasásra, hacsak a kérdés nem írást kért, és később vissza is zárható. (Bővült: `guard`)
+- A frissítés megmutatja, mit állítana meg az őr. Frissítés után az asszisztens végigjátssza az őrön a saját legutóbbi lépéseit. Közben semmit nem futtat és nem ír, a munkájához kellő helyeket pedig egyetlen üzenetben kéri el. (Bővült: `guard`)
+
+### Működés és rugalmasság
+
+- Egy jegyzetmappa, és a szerveres asszisztens is a teljes frissítést kapja. A 0.5 előtti asszisztens megtartja a meglévő jegyzetmappáját, nem kap mellé egy üreset. A szerveren futó asszisztens is megkapja az agyát és az újdonságokat a fleet box-upgrade után. (Javult: `mentat.status`)
+- Home Cloudflare-en át: még egy jog kell a kulcshoz. Az útmutató és a hibaüzenet most már a Zone (olvasás) jogot is felsorolja. (Javult: `home`)
+

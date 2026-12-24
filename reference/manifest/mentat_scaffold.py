@@ -61,7 +61,7 @@ def scaffold(root, lang, base):
     if mentat_self_image.write(root, lang):
         log.append("wrote   AGENTS.md self-image (first block)")
     ensure_lines(root / "CLAUDE.md", ["@AGENTS.md"], log)
-    for rel, text in layout(lang)["dirs"].items():
+    for rel, text in layout(lang, root)["dirs"].items():
         meta = root / rel / "_meta.md"
         if not meta.exists():
             meta.parent.mkdir(parents=True, exist_ok=True)
@@ -100,7 +100,7 @@ def version(arg):
 
 def init_brain(root, lang, name, ver):
     cmd = [sys.executable, str(HERE / "mentat_cli.py"), "init-brain", "--name", name,
-           "--language", lang, "--brain-root", layout(lang)["root"], "--version", ver,
+           "--language", lang, "--brain-root", layout(lang, root)["root"], "--version", ver,
            "--repo", str(root)]
     return subprocess.run(cmd).returncode
 
@@ -109,7 +109,7 @@ def own_files(root, lang):
     """The files this tool writes; the USER's other changes are never swept into its commit."""
     rels = ["AGENTS.md", "CLAUDE.md", ".gitignore", "mentat.json", ".claude/settings.json", ".claude/commands/whoami.md",
             ".claude/commands/mentat.md"]
-    rels += ["%s/_meta.md" % d for d in layout(lang)["dirs"]] + mentat_skills.written(lang)
+    rels += ["%s/_meta.md" % d for d in layout(lang, root)["dirs"]] + mentat_skills.written(lang)
     return [r for r in rels if (root / r).exists()]
 
 

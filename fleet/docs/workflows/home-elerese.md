@@ -46,7 +46,7 @@ Előkészület a Cloudflare felületén, egyszer:
 
 1. Kapcsold be a Zero Trustot (az ingyenes csomag elég, de fizetési adatot kér).
 2. Állíts be benne egy belépési módot. Ha a Cloudflare-fiókod kétlépcsős, a Cloudflare-belépés a legerősebb; az egyszer használatos e-mail-kód annyira biztos, mint a postafiókod.
-3. Készíts API-kulcsot ezekkel a jogokkal: Access: Apps and Policies (szerkesztés), Access: Organizations, Identity Providers and Groups (olvasás), Cloudflare Tunnel (szerkesztés), és csak erre a domainre DNS (szerkesztés).
+3. Készíts API-kulcsot ezekkel a jogokkal: Access: Apps and Policies (szerkesztés), Access: Organizations, Identity Providers and Groups (olvasás), Cloudflare Tunnel (szerkesztés), és csak erre a domainre Zone (olvasás) és DNS (szerkesztés). Adj neki pár napos lejáratot: egyszer kell.
 
 Utána:
 

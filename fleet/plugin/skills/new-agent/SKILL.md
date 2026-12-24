@@ -71,7 +71,7 @@ A registryben a `workdir` ekkor `%h/flotta-<név>/<név>`. Worktree-t az
 
 ## 2. Agy (ha kell)
 Kövesd a bootstrap eljárást: `WebFetch
-https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/initialization.md`
+https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/reference/initialization.md`
 és hajtsd végre a repóban (AGENTS.md, brain/, intro-chat). Jegyezd fel a
 verziót (a README-ben áll), a `fleet join --brain <verzió>` ezt teszi a
 manifestbe.

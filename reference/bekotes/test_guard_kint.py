@@ -160,6 +160,23 @@ class Consent(KintBase):
             self.assertEqual(self.bash(cmd), "ask", cmd)
         self.assertEqual(self.bash("ls ~/.claude/plugins"), "allow")  # the active root (HOME/.claude)
 
+    def test_the_sessions_own_scratchpad_is_open_and_only_that(self):
+        tmp = Path(tempfile.mkdtemp(dir="/tmp"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        mine, other = tmp / "s" / "1" / "scratchpad", tmp / "s" / "2" / "scratchpad"
+        for d in (mine, other):
+            d.mkdir(parents=True)
+
+        def ask(path, scratch):
+            data = dict(self.payload("Read", {"file_path": str(path)}, "bypassPermissions"), scratchpad_dir=scratch)
+            out = self.run_guard(data).stdout.strip()
+            return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out else "allow"
+        self.assertEqual(ask(mine / "a.txt", str(mine)), "allow")
+        self.assertEqual(ask(other / "a.txt", str(mine)), "deny")
+        self.assertEqual(ask(mine / "a.txt", None), "deny")
+        for root in ("/", "/tmp", str(self.home), "relative", 5):  # never the way to open a whole zone
+            self.assertEqual(ask(self.home / "business/x.txt", root), "deny", root)
+
     def test_headless_post_records_nothing(self):
         self.post("Bash", {"command": "cat ~/business/x.txt"}, mode="bypassPermissions")
         self.assertFalse((self.root / ".mentat/engedelyek.json").exists())

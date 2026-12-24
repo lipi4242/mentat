@@ -47,7 +47,7 @@ def decide(data, root):
                              "jóváhagyása, a képesség-nyugtát a `mentat_brain.py where`, az identitás-kapu "
                              "fájljait a FELHASZNÁLÓ kézzel írja; nem másolható és nem törölhető." % hit)
     kinds = szerep_kapu.dangerous(root, tool, inp, cwd)
-    outs = szerep_kint.outside(root, tool, inp, cwd, data.get("session_id"))
+    outs = szerep_kint.outside(root, tool, inp, cwd, data.get("session_id"), data.get("scratchpad_dir"))
     need = [p for p, _, ok in outs if not ok]
     if not kinds and not need:
         if outs:
@@ -62,7 +62,7 @@ def decide(data, root):
                      ("force-push", "push"), ("env", "env"), ("git-config", "gitcfg")):
         if k in kinds:  # the guard names the route that stays open
             what += tx(route)
-    what += tx("out") if need else ""
+    what += tx("kerelem" if headless(data, root) else "out") if need else ""
     why = tx("why_out") if need else tx("why")
     decision = "deny" if headless(data, root) or {"uj-kepesseg", "szerver"} & set(kinds) else "ask"
     szerep_naplo.write(root, tool, need, decision, ",".join(kinds + (["kivuli"] if need else [])))
@@ -83,7 +83,7 @@ def post(data, root):
         return
     tool, inp, cwd = _call(data, root)
     sid = data.get("session_id")
-    need = [(p, op) for p, op, ok in szerep_kint.outside(root, tool, inp, cwd, sid) if not ok]
+    need = [(p, op) for p, op, ok in szerep_kint.outside(root, tool, inp, cwd, sid, data.get("scratchpad_dir")) if not ok]
     keep = [(p, op, os.path.isdir(p)) for p, op in need if not szerep_kint.is_root(p)]  # B-1
     if keep:
         szerep_engedely.record(root, keep, tool, sid)

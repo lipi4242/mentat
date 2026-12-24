@@ -1,10 +1,9 @@
 """What kind of Mentat install this folder is, from the files alone (nothing written).
 
-inventory(root) -> dict: kind (box / brain / brain+engine / pre-0.5 / none), the installed
-versions, the brain root and the folders that already hold the USER's knowledge, the engine
+inventory(root) -> dict: kind (box / brain / brain+engine / pre-0.5 / none), server (it is a fleet
+agent: this tool brings its brain, `fleet box-upgrade` its running), the installed versions, the brain root and the folders that already hold the USER's knowledge, the engine
 copy, the product blocks of AGENTS.md, git state, and warnings. Kinds:
-  box           a fleet agent (mentat.json components.fleet or .mentat/local.json fleet):
-                its server upgrades it with `fleet box-upgrade`, not this tool
+  box           a fleet agent without a brain of its own (no AGENTS.md): only its server upgrades it
   brain         mentat.json with components.brain, no engine
   brain+engine  the same with components.engine and its vendored package
   pre-0.5       AGENTS.md but no mentat.json: a brain from before the .mentat/ layout,
@@ -22,8 +21,8 @@ import mentat_upgrade_packs as packs
 
 IDS = ("reference-manual", "layers", "brain-dumps", "entities", "files", "frameworks", "claims",
        "large-work", "intake")
-STOP = {"box": "this is a fleet agent on a server: upgrade it there with `fleet box-upgrade --to v%s --dry-run`, "
-               "then the same without --dry-run (UPGRADE.md, \"A fleet agent on a server\")",
+STOP = {"box": "this fleet agent has no brain of its own (no AGENTS.md): only its server upgrades it, with `fleet "
+               "box-upgrade --to v%s --dry-run`, then the same without --dry-run",
         "none": "there is no Mentat brain here (no AGENTS.md): use FIRST-INSTALL.md instead"}
 
 SKIP = {".git", ".mentat", "node_modules", ".venv", "venv", "__pycache__", "anytime_engine",
@@ -60,7 +59,21 @@ def knowledge_dirs(root):
                   if p.parent.name not in SKIP and not p.parent.name.startswith("."))
 
 
-def inventory(root):
+CODE_DIRS = {"scripts", "src", "lib", "app", "apps", "bin", "tools", "tests", "test", "config", "packages", "data"}
+
+
+def notes_root(root, lang):
+    """The folder a brain without mentat.json keeps its notes in today: the usual one, else the only
+    (or the best known) top-level folder with an index. A second, empty one would split the notes."""
+    usual = "agy" if lang == "hu" else "brain"
+    have = [d for d in knowledge_dirs(root) if d != "projects"]
+    known = [d for d in (usual, "agy", "brain", "docs", "memory", "notes") if d in have]
+    deep = [d + "/" + usual for d in ("docs",) if (pathlib.Path(root) / d / usual / "_meta.md").is_file()]
+    other = [d for d in have if d not in CODE_DIRS]
+    return deep[0] if deep and usual not in have else known[0] if known else other[0] if len(other) == 1 else usual
+
+
+def inventory(root, brain_root=None):
     root = pathlib.Path(root).resolve()
     man, loc = _json(root / "mentat.json"), _json(root / ".mentat" / "local.json")
     comp = man.get("components") if isinstance(man.get("components"), dict) else {}
@@ -69,7 +82,9 @@ def inventory(root):
     eng = comp.get("engine") if isinstance(comp.get("engine"), dict) else None
     pkg = root / ((eng or {}).get("path") or "anytime_engine")
     has_pkg = (pkg / "__init__.py").is_file()
-    if "fleet" in comp or isinstance(loc.get("fleet"), dict):
+    fleet = _json(root / ".claude" / "fleet.json")
+    server = "fleet" in comp or isinstance(loc.get("fleet"), dict) or bool(fleet.get("agent"))
+    if server and not text:
         kind = "box"
     elif comp.get("brain"):
         kind = "brain+engine" if eng and has_pkg else "brain"
@@ -89,9 +104,10 @@ def inventory(root):
         warnings.append("these files import an engine module the new engine removes: " + ", ".join(imports))
     if kind != "box" and comp.get("engine") and not has_pkg:
         warnings.append("mentat.json lists the engine, but its package is missing")
-    return {"kind": kind, "root": str(root), "lang": lang, "agent": agent.get("name"),
+    return {"kind": kind, "root": str(root), "lang": lang, "agent": agent.get("name") or fleet.get("agent"), "server": server,
             "installed": loc.get("installed") if isinstance(loc.get("installed"), dict) else {},
-            "brain_root": brain.get("root") or ("agy" if lang == "hu" else "brain"),
+            "brain_entry": bool(brain.get("root")),
+            "brain_root": brain.get("root") or brain_root or notes_root(root, lang),
             "knowledge": knowledge_dirs(root),
             "engine": {"path": pkg.relative_to(root).as_posix(), "version": engine_version(pkg),
                        "packs": [p for p in (eng or {}).get("plugins", []) if isinstance(p, str)]} if has_pkg else None,
@@ -101,7 +117,7 @@ def inventory(root):
 
 
 def fingerprint(inv):
-    keep = {k: inv[k] for k in ("kind", "installed", "engine", "blocks", "knowledge")}
+    keep = {k: inv[k] for k in ("kind", "installed", "engine", "blocks", "knowledge", "brain_root")}
     keep["head"] = inv["git"]["head"]
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()
 
@@ -114,6 +130,8 @@ def blockers(inv, version, lang, agent, bin_dir):
     """The one reason this folder cannot be upgraded now, or None."""
     if inv["kind"] in STOP:
         return STOP[inv["kind"]] % version if "%s" in STOP[inv["kind"]] else STOP[inv["kind"]]
+    if re.match(r"/|~|\\|[A-Za-z]:", inv["brain_root"]) or ".." in re.split(r"[/\\]", inv["brain_root"]):
+        return "the notes folder (--brain-root, or mentat.json) has to be inside this repo: %s is not" % inv["brain_root"]
     linked = [r for r in ("AGENTS.md", "CLAUDE.md", ".claude", ".claude/settings.json", ".mentat", ".gitignore",
                           "mentat.json", inv["brain_root"], "anytime_engine", "projects")
               if (root_of(inv) / r).is_symlink()]
@@ -127,6 +145,6 @@ def blockers(inv, version, lang, agent, bin_dir):
     if not (pathlib.Path(bin_dir) / ("scaffold-agents.%s.md" % lang)).is_file():
         return ("the %s files are not downloaded: run the download step of %s" %
                 (lang, "UPGRADE.hu.md" if lang == "hu" else "UPGRADE.md"))
-    if inv["kind"] == "pre-0.5" and not agent:
-        return "a pre-0.5 brain has no recorded agent name: ask the USER, then pass --agent NAME"
+    if not inv["brain_entry"] and not agent:
+        return "this brain has no recorded agent name: ask the USER, then pass --agent NAME"
     return packs.problem(inv["root"], inv["engine"]["packs"], version) if inv["engine"] else None

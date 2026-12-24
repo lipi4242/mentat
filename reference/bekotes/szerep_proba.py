@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Rehearsal: which of this agent's own recent steps would the guard stop? Nothing is run or written.
+
+    szerep_proba.py [--sessions 3] [--repo .]
+
+Reads the tool calls of the agent's last sessions (its own transcripts) and asks the guard about each:
+the same checks as a live call, without the log. Prints counts and places, never a command's text.
+Places outside the folder come with the one request that opens them (szerep_kerelem.py): an agent
+that already works gets one question to its USER after an upgrade, not a refusal a day later.
+"""
+import argparse
+import collections
+import glob
+import json
+import os
+import pathlib
+import re
+import shlex
+import sys
+for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
+    getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import szerep_kapu as kapu  # noqa: E402
+import szerep_kint as kint  # noqa: E402
+from szerep_kerelem import refused  # noqa: E402
+from szerep_szoveg import kind  # noqa: E402
+
+TEMP = tuple(p + "/" for p in kint.SHARED[:2])
+OWN_TEMP = re.compile(r"/claude-\d+/s/\d+/scratchpad(/|$)")  # a past session's own scratch: open for it when it ran
+MOST_CALLS = 3000
+
+
+def calls(root, sessions):
+    """[(session id, cwd, tool, input)], each different call once, newest sessions."""
+    base = os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude")
+    slugs = {re.sub(r"[^A-Za-z0-9]", "-", f) for f in kint.forms(root)}
+    files = sorted((f for s in slugs for f in glob.glob(os.path.join(base, "projects", s, "*.jsonl"))), key=os.path.getmtime)
+    out, seen = [], set()
+    for f in files[-sessions:]:
+        with open(f, encoding="utf-8", errors="replace") as h:
+            for line in h:
+                if '"tool_use"' not in line:
+                    continue
+                try:
+                    d = json.loads(line)
+                    parts = [c for c in d["message"]["content"] if c.get("type") == "tool_use" and isinstance(c.get("input"), dict)]
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+                for c in parts:
+                    key = json.dumps([c.get("name"), c["input"]], sort_keys=True)
+                    if key not in seen:
+                        seen.add(key)
+                        out.append((os.path.basename(f)[:-6], d.get("cwd") or str(root), str(c.get("name")), c["input"]))
+    return out[-MOST_CALLS:]
+
+
+def place(path):
+    """What to ask for: the repo the path is in, else its own folder, else the file."""
+    p = pathlib.Path(kint.exact(path))
+    for d in (p, *p.parents):
+        if (d / ".git").exists() and not refused(str(d)):
+            return str(d)
+    folder = p if p.is_dir() else p.parent
+    return str(p) if refused(str(folder)) else str(folder)
+
+
+def temporary(path):
+    return (kint.exact(path) + "/").startswith(TEMP)
+
+
+def rehearse(root, todo):
+    """(stopped calls, kind -> count, place -> [count, writes?], calls with only paths nobody can open)"""
+    stopped, kinds, places, loose = 0, collections.Counter(), {}, 0
+    for sid, cwd, tool, inp in todo:
+        try:
+            k = kapu.dangerous(root, tool, inp, cwd)
+            out = [(p, op) for p, op, ok in kint.outside(root, tool, inp, cwd, sid) if not ok and not OWN_TEMP.search(p)]
+        except Exception:  # noqa: BLE001 (one odd old call must not end the rehearsal)
+            continue
+        stopped += bool(k or out)
+        kinds.update(k)
+        asked = {(place(p) if os.path.lexists(p) else kint.exact(p), op) for p, op in out if not temporary(p) and not refused(p)}
+        for spot, op in asked:
+            got = places.setdefault(spot, [0, False])
+            got[0], got[1] = got[0] + 1, got[1] or op == "ir"
+        loose += bool(out and not asked)
+    once = [s for s, (n, _) in places.items() if n < 2 and not os.path.lexists(s)]  # a missing path, once: a typo
+    return stopped, kinds, {s: v for s, v in places.items() if s not in once}, loose + len(once)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="szerep_proba.py")
+    p.add_argument("--sessions", type=int, default=3)
+    p.add_argument("--repo", default=".")
+    a = p.parse_args(argv)
+    root = pathlib.Path(a.repo).resolve()
+    todo = calls(root, max(1, a.sessions))
+    stopped, kinds, places, loose = rehearse(root, todo)
+    print("REHEARSAL %d calls from the last sessions, %d would be stopped" % (len(todo), stopped))
+    for k, n in kinds.most_common():
+        print("STEP %d× %s" % (n, kind(root, k)))
+    for spot, (n, ir) in sorted(places.items(), key=lambda x: -x[1][0]):
+        print("PLACE %d× %s (%s)" % (n, spot, "ir" if ir else "olvas"))
+    if loose:
+        print("OTHER %d× only a temporary, mistyped or never-opened path (nothing to ask for)" % loose)
+    for ir in (False, True):
+        ask = [s for s, (_, w) in sorted(places.items()) if w == ir]
+        if ask:
+            print("ASK python3 .mentat/bin/bekotes/szerep_kerelem.py ker %s%s --miert \"<why, in the USER's language>\""
+                  % (" ".join(shlex.quote(s) for s in ask), " --ir" if ir else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

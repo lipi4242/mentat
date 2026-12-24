@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The consent list: paths outside the working folder the USER approved (.mentat/engedelyek.json).
 
-Written ONLY by the guard's PostToolUse hook, after a call the PreToolUse hook answered with
-"ask" actually ran, i.e. after the USER approved it in Claude Code. The agent cannot write
-it: the guard denies every Edit/Write/Bash touch of the file.
+Written by the guard's PostToolUse hook, after a call the PreToolUse hook answered with "ask"
+actually ran, i.e. after the USER approved it in Claude Code, and by szerep_kerelem.py, after the
+USER's own message with its code. The agent cannot write it: the guard denies every
+Edit/Write/Bash touch of the file.
 
     python3 .mentat/bin/bekotes/szerep_engedely.py lista     show the approved paths
 """
@@ -31,8 +32,9 @@ def load(root):
     return _read(root)
 
 
-def record(root, items, tool, sid=None):
-    """items: [(path, op, folder_sweep)]; a folder sweep is kept for this session only."""
+def record(root, items, tool, sid=None, who="FELHASZNÁLÓ (Claude Code jóváhagyás)"):
+    """items: [(path, op, folder_sweep)]; a folder sweep is kept for this session only. A folder that
+    is no sweep (szerep_kerelem) is open with everything in it: "mappa"."""
     entries = _read(root)
     have = {(e["ut"], e.get("muvelet"), e.get("session")) for e in entries}
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
@@ -41,13 +43,28 @@ def record(root, items, tool, sid=None):
         if key not in have:
             have.add(key)
             e = {"ut": path, "muvelet": op, "session": key[2], "eszkoz": tool, "ido": now,
-                 "ki": "FELHASZNÁLÓ (Claude Code jóváhagyás)"}
+                 "ki": who}
+            if not sweep and os.path.isdir(path):
+                e["mappa"] = True
             try:  # the file's identity, not its spelling (case-sensitive disks, renames)
                 st = os.stat(path)
                 e.update(dev=st.st_dev, ino=st.st_ino)
             except OSError:
                 pass
             entries.append(e)
+    _write(root, entries)
+
+
+def forget(root, paths):
+    """Drop every approval of these exact paths -> how many."""
+    entries = _read(root)
+    keep = [e for e in entries if e["ut"] not in paths]
+    if len(keep) < len(entries):
+        _write(root, keep)
+    return len(entries) - len(keep)
+
+
+def _write(root, entries):
     path = pathlib.Path(root) / LIST
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((json.dumps({"engedelyek": entries}, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))

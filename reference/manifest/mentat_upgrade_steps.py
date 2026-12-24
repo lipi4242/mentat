@@ -9,6 +9,7 @@ the old copy on any failure), the missing role files (mentat_role_files), the ro
 """
 import os
 import pathlib
+import posixpath
 import re
 import subprocess
 import sys
@@ -30,14 +31,14 @@ def plan(inv, version, base, lang):
     old = inv["installed"].get("brain") or ("pre-0.5" if inv["kind"] == "pre-0.5" else "?")
     out.append(("backup", "git branch %s at the current commit (nothing else changes on it)" % branch_name(old, version)))
     text = (root / "AGENTS.md").read_text(encoding="utf-8")
-    _, changed, broken = blocks.refreshed(text, lang, base)
+    _, changed, broken = blocks.refreshed(text, lang, base, root)
     missing = [b for b in blocks.template_blocks(lang, base) if b not in inv["blocks"]]
     out.append(("agents", "AGENTS.md: product blocks refreshed %s, added at the end %s; your text outside "
                 "the markers is kept" % (changed or "none", missing or "none")))
     out += [("agents-broken", "block %s has a missing or doubled marker: left as it is, fix it by hand" % b)
             for b in broken]
-    if inv["kind"] == "pre-0.5":
-        out.append(("manifest", "mentat.json (agent name, language, brain root %s) and .mentat/ are created; your "
+    if not inv["brain_entry"]:
+        out.append(("manifest", "mentat.json (agent name, language, notes in %s/) and .mentat/ are created; your "
                     "notes stay where they are: %s" % (inv["brain_root"], ", ".join(inv["knowledge"]) or "-")))
     out.append(("skeleton", "missing brain folders, CLAUDE.md line, .gitignore lines and the safety guard hook "
                 "are added; no existing file is overwritten (other hooks in .claude/settings.json are kept)"))
@@ -124,14 +125,14 @@ def ours(path, brain_root, own=()):
     """The paths an upgrade writes (`own`: mentat_scaffold's own files); anything else changed meanwhile
     is not swept into its commit."""
     return path in own or bool(re.match(r"^(AGENTS\.md|CLAUDE\.md|\.gitignore|\.claude/settings\.json|mentat\.json|"
-                         r"anytime_[a-z]+/|projects/_meta\.md|%s/)" % re.escape(brain_root.strip("/")), path))
+                         r"anytime_[a-z]+/|projects/_meta\.md|%s/)" % re.escape(posixpath.normpath(brain_root).strip("/")), path))
 
 
 def commit(root, old, version, brain_root, lang):
     import mentat_scaffold
     own = set(mentat_scaffold.own_files(root, lang))
     git(root, "add", "-A", "--", ".")
-    staged = git(root, "diff", "--cached", "--name-only", "--relative", "--", ".").stdout.splitlines()
+    staged = git(root, "diff", "--cached", "--name-only", "--relative", "-z", "--", ".").stdout.split("\0")[:-1]
     bad = [p for p in staged if SECRET.search(p) or not ours(p, brain_root, own)]
     if bad:
         git(root, "reset", "-q")

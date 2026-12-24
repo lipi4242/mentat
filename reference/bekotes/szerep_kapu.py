@@ -14,6 +14,7 @@ from szerep_kapu_git import _git
 from szerep_engedely import LIST
 from szerep_kint import WRITERS, real, under
 from szerep_naplo import LOG
+from szerep_szavak import sends
 
 KINDS = {
     "rm-kivul": "rekurzív vagy kényszerített törlés a munkamappán kívül",
@@ -41,10 +42,9 @@ ENV = [re.compile(r"(?:^|[\s;&|(`])%s=" % VARS),
        re.compile(r"\b(?:export|unset|declare|typeset|readonly|local)\s+(?:-\w+\s+)*%s\b" % VARS),
        re.compile(r"\benv\s+(?:-\S+\s+)*-u\s*%s\b" % VARS)]
 ROLE_CLI = re.compile(r"\s*MENTAT_ROLE=\S+\s+python3\s+\.mentat/bin/mentat_cli\.py\s+role(\s+--json)?\s*")
+OWN_RECORD = re.compile(r"mentat/state/(access|user-said)|(?:(?:import|from)\s+|import\w*\(\W*|python[\w.]*\s+(?:-\S+\s+)*\S*|\./)szerep_prompt")  # the USER's words, the open requests: not by any route
 GUARD_CODE = (".mentat/bin", ".claude/settings.json", ".claude/settings.local.json")  # the guard and the product's tools
 REFRESH = "cp .mentat/bin/bekotes/mentat_*.py .mentat/bin/"  # BEKOTES step 0, verbatim
-DATA = ("-d", "--data", "--data-raw", "--data-binary", "--data-urlencode", "-F", "--form",
-        "-T", "--upload-file", "--json", "--post-data", "--post-file")
 LOCAL, REPLACERS = ("localhost", "127.0.0.1", "[::1]"), {"mv", "rm", "rmdir", "ln", "unlink", "rsync"}
 EXECS = {"python3", "python", "sh", "bash", "zsh", "env", "node"}  # what the hooks run via PATH
 
@@ -94,6 +94,8 @@ def protected(root, tool, inp, cwd):
     cmd = str(inp.get("command", "")).lower()
     if tool == "Bash" and ("engedelyek" in cmd or "naplo/kivuli" in cmd) and "szerep_engedely.py lista" not in cmd:
         return LIST  # python -c, ln, … : the list is not the agent's to touch
+    if tool == "Bash" and OWN_RECORD.search(cmd):
+        return OWN_RECORD.search(cmd).group(0)
     return None
 
 
@@ -116,10 +118,9 @@ def _bash(root, cmd, cwd):
             if any(not under(real(os.path.join(wd or ".", os.path.expanduser(a))), real(root)) for a in args):
                 out.append("rm-kivul")
         if name in ("curl", "wget"):
-            sends = any(w in DATA or w.startswith(tuple(d + "=" for d in DATA)) for w in words) or any(
-                re.fullmatch(r"(-X|--request|--method)=?(POST|PUT|PATCH|DELETE)?", w, re.I) for w in words)
+            out_goes = sends(name, words)
             urls = [w for w in args if "://" in w or re.match(r"[\w.-]+\.\w+(/|$)", w)]
-            if sends and any(not re.sub(r"^\w+://", "", u).startswith(LOCAL) for u in urls or ["?"]) and \
+            if out_goes and any(not re.sub(r"^\w+://", "", u).startswith(LOCAL) for u in urls or ["?"]) and \
                     not __import__("szerep_kapu_final").approved_send(root, words, wd):
                 out.append("post")
         if name not in TEXT and any(SECRET.match(os.path.basename(w.rstrip("/"))) for w in _not_own(words)):

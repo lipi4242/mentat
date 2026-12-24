@@ -1,10 +1,10 @@
-"""The working-folder boundary (friction #8): outside(root, tool, inp, cwd, sid) ->
+"""The working-folder boundary (friction #8): outside(root, tool, inp, cwd, sid, scratch) ->
 [(path, op, consented)] for each path in the zone the base allowlist does not open.
 Zone: HOME, /Users, /home, /root, /tmp, /Volumes, /mnt, $CLAUDE_CONFIG_DIR and all above them
 (`find /`), resolved, case-insensitive. Open: the repo; in the ACTIVE config root this project's
-folder and plugins|skills|commands|agents; its /tmp/claude-*/<slug>/; TOOLS; a fleet agent's
+folder and plugins|skills|commands|agents; its /tmp/claude-*/<slug>/, its scratchpad_dir; TOOLS; a fleet agent's
 ~/.config/<agent>/; onboarded non-memory sources. Consent (.mentat/engedelyek.json): a file by
-inode and op (olvas/ir), a folder for one session, a zone root never. Every tool counts (MCP,
+inode and op (olvas/ir), a folder for one session or lasting (szerep_kerelem), a zone root never. Every tool counts (MCP,
 LSP, WebFetch file://); ALLOW and consent never match by lowercase.
 """
 import glob
@@ -15,10 +15,11 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from szerep_bash import NT, analyse, win_path  # noqa: E402
+from szerep_bash import NT, analyse  # noqa: E402
 from szerep_engedely import load  # noqa: E402
 from szerep_pin import brain_root  # noqa: E402
 from szerep_tiltott import sources  # noqa: E402
+from szerep_ut import _fs, exact, forms, real, under  # noqa: E402
 
 LEGACY_TOOLS = ("~/src/anytime-engine", "~/src/mentat-ai-bootstrap", "~/src/mentat-admin", "~/fleet-leader")  # < 0.5.0
 TOOLS = ("~/src/mentat",) + LEGACY_TOOLS  # the one Mentat clone (0.5.0+)
@@ -26,30 +27,6 @@ HOMES = ("/users", "/home", "/root")
 SHARED = ("/tmp", "/private/tmp", "/volumes", "/mnt", "/media")  # other sessions' scratch, disks (B-2)
 CODE_DIRS = ("plugins", "skills", "commands", "agents")  # product code, not memories
 WRITERS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
-
-
-def _fs(p):
-    """The path with "/" separators on every OS (Windows: C:/Users/x), ~ expanded."""
-    return win_path(os.path.expanduser(win_path(str(p), NT)), NT)
-
-
-def forms(p):
-    """Written and resolved form, case kept: what an ALLOW matches (Codex: no lowercase identity)."""
-    p = _fs(p)
-    return {win_path(os.path.normpath(p), NT), win_path(os.path.realpath(p), NT)}
-
-
-def under(f, base):
-    return f == base or f.startswith(base.rstrip("/") + "/")
-
-
-def real(p):
-    """Resolved and lowercased: what a DENY matches (conservative on case-insensitive disks)."""
-    return win_path(os.path.realpath(_fs(p)), NT).lower()
-
-
-def exact(p):
-    return win_path(os.path.realpath(_fs(p)), NT)
 
 
 def _homes():
@@ -141,16 +118,19 @@ def _consented(path, op, entries, sid):
     for e in entries:
         if e.get("muvelet") != op:
             continue
-        if e.get("session") is None and _same(path, e):  # a file, exactly
-            return True
+        if e.get("session") is None and (_same(path, e) or e.get("mappa") and under(exact(path), exact(e["ut"]))):
+            return True  # a file, exactly; a folder the USER opened by their own message
         if e.get("session") and e["session"] == sid and op == "olvas" and under(exact(path), exact(e["ut"])):
             return True  # a folder sweep, this session only
     return False
 
 
-def outside(root, tool, inp, cwd, sid=None):
-    """[(path, op, consented)] in the zone that the base allowlist does not open."""
+def outside(root, tool, inp, cwd, sid=None, scratch=None):
+    """[(path, op, consented)] in the zone that the base allowlist does not open.
+    scratch: the hook input's scratchpad_dir, this session's own temporary folder (Claude Code 2.1.257+)."""
     ok, zone, entries = base_allowed(root), _zone(), load(root)
+    if isinstance(scratch, str) and os.path.isabs(scratch) and not is_root(scratch):
+        ok = ok | {exact(scratch)}
     out = []
     for p, op in paths(tool, inp, cwd):
         f = real(p)

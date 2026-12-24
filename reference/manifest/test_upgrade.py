@@ -63,14 +63,81 @@ class Kinds(Base):
         self.assertEqual(inv.inventory(self.root)["kind"], "brain+engine")
         (self.root / "mentat.json").write_text(json.dumps({"schema": 1, "components": {
             "brain": {"root": "agy"}, "fleet": {}}}), encoding="utf-8")
-        self.assertEqual(inv.inventory(self.root)["kind"], "box")
+        got = inv.inventory(self.root)
+        self.assertEqual((got["kind"], got["server"]), ("brain", True))
+        (self.root / "AGENTS.md").unlink()
+        self.assertEqual(inv.inventory(self.root)["kind"], "box", "a fleet agent without a brain: its server only")
 
-    def test_a_box_agent_is_sent_to_box_upgrade(self):
-        fx.pre05(self.root, self.env)
-        (self.root / "mentat.json").write_text(json.dumps({"schema": 1, "components": {"brain": {}, "fleet": {}}}), encoding="utf-8")
+    def test_a_server_agent_gets_its_brain_here_and_is_told_the_servers_half(self):
+        fx.pre05(self.root, self.env, engine=False)
+        (self.root / ".claude").mkdir(exist_ok=True)
+        (self.root / ".claude" / "fleet.json").write_text(json.dumps({"agent": "terem-agent"}), encoding="utf-8")
+        fx.commit(self.root, "fleet", self.env)
         r = self.up("plan")
-        self.assertIn("fleet box-upgrade --to v%s" % VERSION, r.stdout)
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("SERVER a fleet agent: `fleet box-upgrade --to v%s` first" % VERSION, r.stdout)
+        self.assertEqual(self.up("apply", "--yes").returncode, 0)
+        man = json.loads((self.root / "mentat.json").read_text(encoding="utf-8"))
+        self.assertEqual(man["agent"]["name"], "terem-agent", "its fleet name, nobody is asked again")
+
+    def test_the_notes_folder_in_use_stays_the_only_one(self):
+        fx.pre05(self.root, self.env, engine=False)
+        r = self.up("plan", "--agent", "Terem")
+        self.assertIn("notes in docs/", r.stdout)
+        self.assertEqual(self.up("apply", "--yes", "--agent", "Terem").returncode, 0)
+        man = json.loads((self.root / "mentat.json").read_text(encoding="utf-8"))
+        self.assertEqual(man["components"]["brain"]["root"], "docs")
+        self.assertFalse((self.root / "agy").exists(), "no second, empty notes folder")
+        self.assertTrue((self.root / "docs" / "decisions" / "_meta.md").is_file())
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("`docs/<típus>/`", text)
+        self.assertNotIn("`agy/", text)
+        self.assertEqual(self.up("plan").returncode, 0)
+
+    def test_a_fleet_manifest_without_a_brain_gets_one_whole_brain(self):
+        for comp in ({"fleet": {}}, {"brain": {}, "fleet": {}}):
+            with self.subTest(comp):
+                self.setUp()
+                fx.pre05(self.root, self.env, engine=False)
+                (self.root / "mentat.json").write_text(json.dumps({"schema": 1, "components": comp}), encoding="utf-8")
+                fx.commit(self.root, "fleet", self.env)
+                self.assertIn("notes in docs/", self.up("plan", "--agent", "Terem").stdout)
+                r = self.up("apply", "--yes", "--agent", "Terem")
+                self.assertEqual(r.returncode, 0, r.stdout)
+                man = json.loads((self.root / "mentat.json").read_text(encoding="utf-8"))
+                self.assertEqual((man["components"]["brain"]["root"], "fleet" in man["components"]), ("docs", True))
+                self.assertFalse((self.root / "agy").exists())
+
+    def test_the_guess_is_a_notes_folder(self):
+        for made, want in ((["scripts"], "agy"), (["docs/agy"], "docs/agy"), (["tudas"], "tudas"), (["tudas", "docs"], "docs"),
+                           (["agy", "docs"], "agy")):
+            with tempfile.TemporaryDirectory() as d:
+                for m in made:
+                    (pathlib.Path(d) / m).mkdir(parents=True)
+                    (pathlib.Path(d) / m / "_meta.md").write_text("x", encoding="utf-8")
+                self.assertEqual(inv.notes_root(d, "hu"), want)
+        fx.pre05(self.root, self.env, engine=False)
+        self.assertIn("has to be inside this repo", self.up("plan", "--agent", "T", "--brain-root", "../x").stdout)
+
+    def test_odd_notes_folder_names_are_committed_whole(self):
+        for name in ("tudástár", "my notes", ".", "./docs"):
+            with self.subTest(name):
+                self.setUp()
+                fx.pre05(self.root, self.env, engine=False)
+                (self.root / "mentat.json").write_text(json.dumps({"schema": 1, "agent": {"name": "T", "language": "hu"}, "components": {
+                    "brain": {"root": name}}}), encoding="utf-8")
+                fx.commit(self.root, "root", self.env)
+                self.assertEqual(self.up("plan").returncode, 0)
+                r = self.up("apply", "--yes")
+                self.assertEqual(r.returncode, 0, r.stdout)
+                self.assertTrue((self.root / name / "people" / "_meta.md").is_file())
+                self.assertEqual(fx.git(self.root, "status", "--porcelain", env=self.env).stdout, "")
+
+    def test_a_wrong_guess_can_be_named(self):
+        fx.pre05(self.root, self.env, engine=False)
+        self.assertIn("notes in agy/", self.up("plan", "--agent", "Terem", "--brain-root", "agy").stdout)
+        r = self.up("apply", "--yes", "--agent", "Terem")
+        self.assertIn("no current plan", r.stdout, "the applied plan is the shown one")
 
     def test_nothing_to_upgrade_points_to_first_install(self):
         self.assertIn("FIRST-INSTALL.md", self.up("plan").stdout)

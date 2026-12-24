@@ -28,7 +28,7 @@ class Cloudflare:
             if method == "DELETE" and code == 404:
                 return None  # már nincs ott: ez volt a cél
             if code >= 300:
-                hint = " A kulcsnak ezek kellenek: Access: Apps and Policies, Access: Organizations and Identity Providers (olvasás), Cloudflare Tunnel, DNS." if code in (400, 401, 403) else ""
+                hint = " A kulcsnak ezek kellenek: Access: Apps and Policies, Access: Organizations and Identity Providers (olvasás), Cloudflare Tunnel, Zone (olvasás), DNS." if code in (400, 401, 403) else ""
                 raise Stop("A Cloudflare nem engedte (%d): %s %s.%s" % (code, method, path.split("?")[0].rsplit("/", 1)[-1], hint))
             return json.loads(data or b"{}").get("result")
         except (OSError, http.client.HTTPException, ValueError):

@@ -8,7 +8,7 @@ Three parts, in this order. Everything here is optional: the upgrade is complete
 ## 1. What is new (upgrade only)
 
 ```bash
-curl -fsSL -o .mentat/bin/capability-log.json https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/capability-log.json
+curl -fsSL -o .mentat/bin/capability-log.json https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/capability-log.json
 python3 -I .mentat/bin/mentat_news.py --from <the version before the upgrade> --lang en
 ```
 
@@ -53,8 +53,8 @@ again. "Later" is not recorded: the next upgrade asks again.
 `home`, `guard.harness` and `board` need it. With their yes to one of these, once:
 
 ```bash
-[ -d ~/src/mentat ] || git clone -q --depth 1 --branch v0.9.0 https://github.com/lipi4242/mentat ~/src/mentat
-git -C ~/src/mentat fetch -q --depth 1 origin tag v0.9.0 && git -C ~/src/mentat checkout -q v0.9.0
+[ -d ~/src/mentat ] || git clone -q --depth 1 --branch v0.9.1 https://github.com/lipi4242/mentat ~/src/mentat
+git -C ~/src/mentat fetch -q --depth 1 origin tag v0.9.1 && git -C ~/src/mentat checkout -q v0.9.1
 ```
 
 If git refuses because of local changes, stop and show the USER what changed; do not discard it.
@@ -92,8 +92,8 @@ commands are for Home alone, which lets in only its owner and checks the sign-in
   `tailscale serve --bg 4518`. Never `tailscale funnel`: that is public.
 - **Cloudflare:** they prepare it once on Cloudflare's page: Zero Trust on, a sign-in method, and an
   API token with Access: Apps and Policies (Edit), Access: Organizations, Identity Providers and
-  Groups (Read), Cloudflare Tunnel (Edit) and, for this one domain, DNS (Edit). `cloudflared` has to
-  be installed. Then **they** run this in their own terminal, because it asks for the token there,
+  Groups (Read), Cloudflare Tunnel (Edit) and, for this one domain, Zone (Read) and DNS (Edit). A
+  few days of validity are enough: it is used once. `cloudflared` has to be installed. Then **they** run this in their own terminal, because it asks for the token there,
   hidden; the token never goes into the chat:
 
   ```bash
@@ -127,9 +127,9 @@ another one.
 
 | Part | What to say | How |
 |---|---|---|
-| `engine.core` | a morning summary of what is due | [engine/README.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/engine/README.md), "Installing it" |
+| `engine.core` | a morning summary of what is due | [engine/README.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/engine/README.md), "Installing it" |
 | `engine.schedule` | the summary comes by itself while the computer is awake (Mac and Linux) | `python3 -m anytime_engine.setup --tz <timezone>`, then with `--install` |
 | `admin` | todos, cases and a backlog on a web page, shared by them and their agents | `python3 .mentat/bin/mentat_help.py todo` |
-| `google.calendar` | invitations, mail, sheets and shared files in their Google account | [google.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/google.md) |
+| `google.calendar` | invitations, mail, sheets and shared files in their Google account | [google.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/reference/google.md) |
 
 An always-on agent with Telegram needs a Linux server: mention it only if they ask.

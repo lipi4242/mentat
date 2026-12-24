@@ -8,7 +8,7 @@ Három rész, ebben a sorrendben. Itt minden választható: a frissítés enélk
 ## 1. Mi az újdonság (csak frissítésnél)
 
 ```bash
-curl -fsSL -o .mentat/bin/capability-log.json https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/capability-log.json
+curl -fsSL -o .mentat/bin/capability-log.json https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/capability-log.json
 python3 -I .mentat/bin/mentat_news.py --from <a frissítés előtti verzió> --lang hu
 ```
 
@@ -54,8 +54,8 @@ kerül elő. A „később” nincs feljegyezve: a következő frissítés újra
 A `home`, a `guard.harness` és a `board` használja. Ha valamelyikre igent mondott, egyszer:
 
 ```bash
-[ -d ~/src/mentat ] || git clone -q --depth 1 --branch v0.9.0 https://github.com/lipi4242/mentat ~/src/mentat
-git -C ~/src/mentat fetch -q --depth 1 origin tag v0.9.0 && git -C ~/src/mentat checkout -q v0.9.0
+[ -d ~/src/mentat ] || git clone -q --depth 1 --branch v0.9.1 https://github.com/lipi4242/mentat ~/src/mentat
+git -C ~/src/mentat fetch -q --depth 1 origin tag v0.9.1 && git -C ~/src/mentat checkout -q v0.9.1
 ```
 
 Ha a git helyi változás miatt megtagadja, állj meg, és mutasd meg a FELHASZNÁLÓNAK, mi változott;
@@ -93,7 +93,8 @@ ellenőrzi a belépést:
   `tailscale serve --bg 4518`. A `tailscale funnel` tilos: az nyilvános.
 - **Cloudflare:** egyszer elő kell készítenie a Cloudflare oldalán: Zero Trust bekapcsolva, egy
   belépési mód, és egy API-kulcs ezekkel: Access: Apps and Policies (Edit), Access: Organizations,
-  Identity Providers and Groups (Read), Cloudflare Tunnel (Edit), és csak erre a domainre DNS (Edit).
+  Identity Providers and Groups (Read), Cloudflare Tunnel (Edit), és csak erre a domainre Zone (Read)
+  és DNS (Edit). Elég pár napos érvényesség: egyszer kell.
   A `cloudflared` legyen telepítve. Ezt **ő** futtatja a saját terminálában, mert ott kéri be rejtve
   a kulcsot; a kulcs soha nem kerül a chatbe:
 
@@ -129,9 +130,9 @@ feladata nem adható át másiknak.
 
 | Rész | Mit mondj | Hogyan |
 |---|---|---|
-| `engine.core` | reggeli összefoglaló arról, mi esedékes | [engine/README.hu.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/engine/README.hu.md), „Hozzáadás egy meglévő kollégához” |
+| `engine.core` | reggeli összefoglaló arról, mi esedékes | [engine/README.hu.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/engine/README.hu.md), „Hozzáadás egy meglévő kollégához” |
 | `engine.schedule` | az összefoglaló magától jön, amíg a gép ébren van (Mac és Linux) | `python3 -m anytime_engine.setup --tz <időzóna>`, majd `--install`-lal |
 | `admin` | teendők, ügyek és backlog egy webes felületen, közösen az ágenseivel | `python3 .mentat/bin/mentat_help.py todo` |
-| `google.calendar` | meghívó, levél, táblázat és fájlmegosztás a Google-fiókjában | [google.hu.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/google.hu.md) |
+| `google.calendar` | meghívó, levél, táblázat és fájlmegosztás a Google-fiókjában | [google.hu.md](https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/reference/google.hu.md) |
 
 Állandóan futó, Telegramos ágenshez Linux-szerver kell: csak akkor említsd, ha rákérdez.

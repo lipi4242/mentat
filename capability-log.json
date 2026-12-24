@@ -2398,6 +2398,108 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.9.1",
+      "date": null,
+      "components": {
+        "brain": "0.9.1",
+        "engine": "0.9.1",
+        "fleet": "0.9.1",
+        "admin": "0.7.4"
+      },
+      "changes": [
+        {
+          "id": "guard-fewer-false-alarms",
+          "component": "brain",
+          "title": {
+            "en": "The guard raises fewer false alarms",
+            "hu": "Az őr ritkábban riaszt tévesen"
+          },
+          "summary": {
+            "en": "The session's own scratch folder is open. Text inside a heredoc (a letter, a note, a commit message) is not read as commands, while a script still is. A comment no longer hides the lines after it, plain shell variables are followed, and curl -G or -X GET counts as a lookup.",
+            "hu": "A session saját ideiglenes mappája nyitva van. A heredocba írt szöveget (levél, jegyzet, commit-üzenet) az őr nem olvassa parancsnak, a szkriptet továbbra is. Egy megjegyzés nem takarja el az utána jövő sorokat, az egyszerű shell-változókat követi, a curl -G és a -X GET pedig lekérdezésnek számít."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "guard-ask-once",
+          "component": "brain",
+          "title": {
+            "en": "One question opens a folder for good",
+            "hu": "Egy kérdés tartósan megnyit egy mappát"
+          },
+          "summary": {
+            "en": "An assistant that needs a place outside its own folder asks you once, with a four-digit code. Only your own reply with the code opens it, for reading unless the question said writing, and it can be closed again.",
+            "hu": "Ha az asszisztensnek a saját mappáján kívül kell egy hely, egyszer kérdez, négyjegyű kóddal. Csak a te kódos válaszod nyitja meg, olvasásra, hacsak a kérdés nem írást kért, és később vissza is zárható."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "upgrade-rehearsal",
+          "component": "brain",
+          "title": {
+            "en": "The upgrade shows what the guard would stop",
+            "hu": "A frissítés megmutatja, mit állítana meg az őr"
+          },
+          "summary": {
+            "en": "After an upgrade the assistant replays its own recent steps against the guard, without running or writing anything, and asks for the places its work needs in one message.",
+            "hu": "Frissítés után az asszisztens végigjátssza az őrön a saját legutóbbi lépéseit. Közben semmit nem futtat és nem ír, a munkájához kellő helyeket pedig egyetlen üzenetben kéri el."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "upgrade-existing-brain",
+          "component": "brain",
+          "title": {
+            "en": "One notes folder, and server assistants get the whole upgrade",
+            "hu": "Egy jegyzetmappa, és a szerveres asszisztens is a teljes frissítést kapja"
+          },
+          "summary": {
+            "en": "An assistant from before 0.5 keeps the notes folder it has, instead of a second, empty one. An assistant on a server gets its brain and the news too, after fleet box-upgrade.",
+            "hu": "A 0.5 előtti asszisztens megtartja a meglévő jegyzetmappáját, nem kap mellé egy üreset. A szerveren futó asszisztens is megkapja az agyát és az újdonságokat a fleet box-upgrade után."
+          },
+          "capabilities": [
+            {
+              "id": "mentat.status",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "home-cloudflare-key",
+          "component": "brain",
+          "title": {
+            "en": "Home through Cloudflare: the key needs one more permission",
+            "hu": "Home Cloudflare-en át: még egy jog kell a kulcshoz"
+          },
+          "summary": {
+            "en": "The guide and the error message now also list Zone (Read).",
+            "hu": "Az útmutató és a hibaüzenet most már a Zone (olvasás) jogot is felsorolja."
+          },
+          "capabilities": [
+            {
+              "id": "home",
+              "change": "improved"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

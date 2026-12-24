@@ -35,7 +35,7 @@ The role, its duties and its self-image (Szerep önkép) are defined in the role
 
 ```
 Install the Mentat assistant for me in this folder.
-The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/FIRST-INSTALL.md
+The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/FIRST-INSTALL.md
 Tell me each step before you do it.
 ```
 
@@ -71,7 +71,7 @@ while its terminal is open. Nothing of it is installed unless you ask.
 
 ### Rules for the whole install
 
-Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/entry-rules.md` and follow it for the whole install, before Step 1; where a
+Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/reference/entry-rules.md` and follow it for the whole install, before Step 1; where a
 step and those rules disagree, the rules win. For this page they name two outside places: the
 system installers of Step 1 (winget, `xcode-select`, apt/dnf), and only for git and Python; and,
 when the USER wants the engine or an optional part, the one Mentat clone at this tag.
@@ -111,7 +111,7 @@ package: `9NQ7512CXL7T` is the Python Install Manager from the Microsoft Store.
 
 ### Step 2 — Set up the brain
 
-Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/initialization.md`
+Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/reference/initialization.md`
 (Hungarian USER: `initialization.hu.md`) and follow it to the end. In short, it:
 
 1. asks the few real questions in one message (names, form of address, whether they want
@@ -141,5 +141,5 @@ OpenCode when they are installed. The rest can wait until the USER knows the ass
   runs every hour while the computer is awake. Windows has no background schedule. Say so when
   they choose the engine.
 - **The Fleet** (always-on, Telegram) is for a Linux server, not for this computer. Do not offer
-  it here. If the USER asks: `https://github.com/lipi4242/mentat/tree/v0.9.0/fleet`.
+  it here. If the USER asks: `https://github.com/lipi4242/mentat/tree/v0.9.1/fleet`.
 
