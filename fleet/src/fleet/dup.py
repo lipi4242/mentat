@@ -16,9 +16,6 @@ from __future__ import annotations
 
 from fleet.signals import find_agent_process
 
-HINT_409 = ("409: ugyanazon a bot-tokenen más is pollol — ha a saját gépen nincs "
-            "plugin-poller, egy másik gépen futhat ugyanez az ágens")
-
 
 def foreign_here(agents: list[dict], host: str | None, procs: list[dict]) -> list[tuple[dict, int]]:
     """Pure: [(bejegyzés, pid)] — más hostra rendelt ágensek, amelyek itt futnak.

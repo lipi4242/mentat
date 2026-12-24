@@ -35,7 +35,7 @@ The role, its duties and its self-image (Szerep önkép) are defined in the role
 
 ```
 Install the Mentat assistant for me in this folder.
-The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/FIRST-INSTALL.md
+The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/FIRST-INSTALL.md
 Tell me each step before you do it.
 ```
 
@@ -47,10 +47,16 @@ remembers both names. It takes a few minutes.
 (this release) into the folder's `.mentat/bin/`, checks each file against the release's list of
 fingerprints (sha256), and only then runs them.
 
-**What it touches:** only this folder (if you ask for the engine, this release of Mentat is
-cloned once into your home folder, under `src/mentat`, and the engine is copied from there). Two exceptions, each asked first: installing git or
+**What it touches:** only this folder (if you ask for the engine or for Home, this release of Mentat is
+cloned once into your home folder, under `src/mentat`; Home also adds itself to what starts when you
+sign in). Two exceptions, each asked first: installing git or
 Python with your system's own installer, and on Windows a restart of Claude after that.
 It never asks for a password, key or code in the chat.
+
+**At the end, if you want it: Home.** A page that shows which of your agents works on what and which
+one waits for you. Claude asks where it should open: on this computer only, on your phone too, or not
+at all. It needs the one copy of Mentat in your home folder, under `src/mentat`, and on a Mac or
+Linux it then starts by itself when you sign in. The page is in Hungarian for now.
 
 **Later, if you want it: todos + backlog (Mentat Admin).** An optional web app where you and
 your agents keep todos, longer-running cases and a backlog with acceptance criteria, instead of
@@ -65,10 +71,10 @@ while its terminal is open. Nothing of it is installed unless you ask.
 
 ### Rules for the whole install
 
-Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/entry-rules.md` and follow it for the whole install, before Step 1; where a
+Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/entry-rules.md` and follow it for the whole install, before Step 1; where a
 step and those rules disagree, the rules win. For this page they name two outside places: the
 system installers of Step 1 (winget, `xcode-select`, apt/dnf), and only for git and Python; and,
-when the USER wants the engine, the one Mentat clone at this tag.
+when the USER wants the engine or an optional part, the one Mentat clone at this tag.
 
 ### Before Step 1 — the first assistant's role
 
@@ -105,7 +111,7 @@ package: `9NQ7512CXL7T` is the Python Install Manager from the Microsoft Store.
 
 ### Step 2 — Set up the brain
 
-Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/initialization.md`
+Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/initialization.md`
 (Hungarian USER: `initialization.hu.md`) and follow it to the end. In short, it:
 
 1. asks the few real questions in one message (names, form of address, whether they want
@@ -121,6 +127,12 @@ Fetch `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/initia
 
 Nothing is pushed anywhere and no remote is added.
 
+### What to offer at the end
+
+Step 5 of the initialization offers what is useful on day one and fits this computer: Home, a page
+that shows which agent works on what (it asks where it should open), and the safety gates for Pi and
+OpenCode when they are installed. The rest can wait until the USER knows the assistant.
+
 ### What not to offer
 
 - **The engine on a desktop computer** installs without a background timer: it works when the
@@ -129,5 +141,5 @@ Nothing is pushed anywhere and no remote is added.
   runs every hour while the computer is awake. Windows has no background schedule. Say so when
   they choose the engine.
 - **The Fleet** (always-on, Telegram) is for a Linux server, not for this computer. Do not offer
-  it here. If the USER asks: `https://github.com/lipi4242/mentat/tree/v0.8.3/fleet`.
+  it here. If the USER asks: `https://github.com/lipi4242/mentat/tree/v0.9.0/fleet`.
 

@@ -7,6 +7,7 @@
 // getUpdates ugyanattol az update_id-tol hozza le ujra: at-least-once.
 import { saveJson, loadJsonQuarantine } from "./jsonfile.mjs";
 import { writeHealth } from "./health.mjs";
+import * as msg from "./messages.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -44,15 +45,14 @@ export async function pollForever({ tg, offset, offsetFile, healthFile, conflict
       // Az allowed_updates LECSERELI az alapertelmezett halmazt: a reakciot es a
       // szerkesztett uzenetet kulon kell kerni.
       const { status, body } = await tg("getUpdates", {
-        offset, timeout: 50, allowed_updates: ["message", "edited_message", "message_reaction"],
+        offset, timeout: 50, allowed_updates: ["message", "edited_message", "message_reaction", "callback_query"],
       }, 65_000);
       if (status === 409) {
         conflictSince = conflictSince || Date.now();
         writeHealth(healthFile, { last_409: Date.now() });
         if (!conflictAlerted && Date.now() - conflictSince > conflictAlertMs) {
           conflictAlerted = true;
-          await alert("15 perce 409-et kapok a getUpdates-re — valami más poller fogja a bot-tokent. " +
-            "Amíg ez áll, nem érnek be az üzenetek. (Fut valahol a telegram-plugin?)");
+          await alert(msg.pollConflict());
         }
         log("409 Conflict — another poller holds this token. Backing off 20s.");
         await sleep(20_000);
@@ -75,9 +75,7 @@ export async function pollForever({ tg, offset, offsetFile, healthFile, conflict
           log(`update ${upd.update_id} feldolgozása HIBA (az offset nem lép fölé):`, e.message);
           if (!processFailAlerted) {
             processFailAlerted = true;
-            await alert(`nem tudom tartósan rögzíteni a beérkező üzenetet (${e.message}) — ` +
-              "amíg ez áll, nem lépek tovább, az üzenetek újra le fognak jönni. " +
-              "Nézzetek rá a lemezre/állapotkönyvtárra.");
+            await alert(msg.storeFailed());
           }
           break;
         }

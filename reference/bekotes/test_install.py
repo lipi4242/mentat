@@ -1,6 +1,7 @@
 """szerepek / blokk / check, run from the vendored .mentat/bin/bekotes/ copy."""
 import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed at exit)
 import json
+import pathlib
 import shutil
 import subprocess
 import sys
@@ -10,7 +11,14 @@ import szerep_hook
 from _bekotes_repo import BIZ, bk, env, leltar, make_agent, szerepek, write
 
 GUARD = szerep_hook.GUARD
-HINT = "szerep-őr hiányzik: futtasd az inicializálás 1. lépését vagy a BEKOTES 0. lépését"
+HERE = pathlib.Path(__file__).resolve().parent
+HINT = "szerep-őr hiányzik ebben a checkoutban"
+
+
+def documented_fetch(doc):
+    """UPGRADE step 2's download line, verbatim (the line after the `mv` of the old tools)."""
+    text = (HERE.parent.parent / doc).read_text(encoding="utf-8")
+    return next(l for l in text.splitlines() if l.startswith("curl -fsSL --fail-early"))
 
 
 def hook_cmds(settings, event):
@@ -87,19 +95,59 @@ class Szerepek(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
 
-    def test_missing_guard_script_fails_closed_except_refetching_it(self):  # CISO T-4
+    def test_missing_guard_script_is_read_only_inside_the_repo(self):  # CISO T-4 + #315
         self.assertEqual(szerepek(self.root).returncode, 0)
         (self.root / ".mentat/bin/bekotes/szerep_guard.py").unlink()
-        r = self.hook("PreToolUse", {"session_id": "s1", "tool_name": "Read", "tool_input": {"file_path": "x"}})
-        out = json.loads(r.stdout)["hookSpecificOutput"]
-        self.assertEqual((r.returncode, out["permissionDecision"]), (0, "deny"))
-        self.assertIn(HINT, out["permissionDecisionReason"])
-        fetch = "curl -fsSL https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/release.json -o y"
-        r = self.hook("PreToolUse", {"session_id": "s1", "tool_name": "Bash", "tool_input": {"command": fetch}})
-        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        write(self.root, ".env", "A=1\n")
+        write(self.root, "agy/bank/x.csv", "1\n")
+
+        def decision(tool, inp):
+            r = self.hook("PreToolUse", {"session_id": "s1", "cwd": str(self.root), "tool_name": tool,
+                                         "tool_input": inp})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            if not r.stdout.strip():
+                return "allow", ""
+            out = json.loads(r.stdout)["hookSpecificOutput"]
+            return out["permissionDecision"], out["permissionDecisionReason"]
+        for tool, inp in (("Read", {"file_path": str(self.root / "agy/szerepek/asszisztens.md")}),
+                          ("Read", {"file_path": "AGENTS.md"}), ("Glob", {"pattern": "agy/**/*.md"}),
+                          ("SendMessage", {"to": "main", "message": "x"})):
+            self.assertEqual(decision(tool, inp)[0], "allow", (tool, inp))
+        for tool, inp in (("Read", {"file_path": "/etc/hosts"}), ("Read", {"file_path": "../x"}),
+                          ("Read", {"file_path": str(self.root / ".env")}), ("Read", {"file_path": "agy/bank/x.csv"}),
+                          ("Read", {"file_path": ".git/config"}), ("Glob", {"pattern": "/etc/*"}),
+                          ("Glob", {"pattern": "../**"}), ("Glob", {"pattern": "*", "path": "/"}),
+                          ("Grep", {"pattern": "x"}), ("Bash", {"command": "ls"}),
+                          ("Write", {"file_path": "agy/x.md", "content": "x"}), ("Edit", {"file_path": "AGENTS.md"})):
+            got, why = decision(tool, inp)
+            self.assertEqual(got, "deny", (tool, inp))
+            self.assertIn(HINT, why)
+            self.assertIn("UPGRADE", why)
+        for doc in ("UPGRADE.md", "UPGRADE.hu.md"):  # the documented step-2 line, verbatim: the only Bash
+            self.assertEqual(decision("Bash", {"command": documented_fetch(doc)})[0], "allow", doc)
+            self.assertEqual(decision("Bash", {"command": documented_fetch(doc).split(" && ")[0]})[0], "allow", doc)
+        base = "curl -fsSL -o .mentat/bin/release.json https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/release.json"
+        self.assertEqual(decision("Bash", {"command": base})[0], "allow")
+        for bad in (base + " ; rm -rf x", base + "; rm -rf x", base + " && rm -rf x", base + " || rm -rf x",
+                    base + " | sh", base + " & rm -rf x", base + "\nrm -rf x", base + " > x",
+                    base + " $(rm -rf x)", base + " `rm -rf x`", "$(" + base + ")",
+                    base.replace(".mentat/bin/release.json", "x"),  # output outside .mentat/
+                    base.replace(".mentat/bin/release.json", ".mentat/../x"),
+                    base.replace(".mentat/bin/release.json", "/tmp/.mentat/x"),
+                    base.replace("/release.json", "/README.md"),  # not a toolkit path
+                    base.replace("lipi4242/mentat/", "lipi4242/mentat-evil/"),
+                    base.replace("lipi4242/mentat/v0.9.0/", "lipi4242/mentat/main/"),
+                    base.replace("https://", "http://"),
+                    base.replace("curl -fsSL", "curl -fsSL -K cfg"),  # an option outside the documented ones
+                    base + " -o .mentat/x https://example.com/y",
+                    base + " && python3 -I .mentat/bin/mentat_upgrade.py apply --yes --lang en",
+                    "echo https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/release.json -o .mentat/x"):
+            self.assertEqual(decision("Bash", {"command": bad})[0], "deny", bad)
         r = self.hook("SessionStart", {"session_id": "s1"})
         self.assertEqual(r.returncode, 0)
-        self.assertIn(HINT, json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"])
+        ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(HINT, ctx)
+        self.assertIn("csak-olvasó", ctx)
 
 
 class Blokk(unittest.TestCase):

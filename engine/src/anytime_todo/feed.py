@@ -48,7 +48,7 @@ def path() -> Path:
 def _locked() -> Iterator[dict[str, Any]]:
     p = path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p.with_suffix(".lock"), "a") as lock:
+    with open(p.with_suffix(".lock"), "a", encoding="utf-8") as lock:
         filelock.lock(lock)
         try:
             doc = _read(p)

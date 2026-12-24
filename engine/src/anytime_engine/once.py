@@ -22,7 +22,7 @@ def scheduled_at() -> str | None:
     """The `at` of a scheduled tick that landed within the hour and left nothing unhandled
     (route.py: e.g. the todo actions a desktop's deliverer cannot take), else None."""
     try:
-        last = json.loads(config.last_tick_path().read_text())
+        last = json.loads(config.last_tick_path().read_text(encoding="utf-8"))
         at = last["at"]
         if last.get("unhandled"):
             return None

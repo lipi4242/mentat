@@ -2206,6 +2206,198 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.9.0",
+      "date": null,
+      "components": {
+        "brain": "0.9.0",
+        "engine": "0.9.0",
+        "fleet": "0.9.0",
+        "admin": "0.7.4"
+      },
+      "changes": [
+        {
+          "id": "home",
+          "component": "brain",
+          "title": {
+            "en": "Home: see who is working on what",
+            "hu": "Home: egy oldal, ahol látszik, ki min dolgozik"
+          },
+          "summary": {
+            "en": "A page on your own computer shows the work packages with their agents, every agent, the machines and the backlog, each with a page of its own. It answers on this computer only; Tailscale or Cloudflare can open it to its owner, without the accounts page. It writes only what the owner does there, and what a program does not report is shown as unknown.",
+            "hu": "A saját gépeden futó oldal mutatja a munkacsomagokat a rajtuk dolgozó ágensekkel, az összes ágenst, a gépeket és a backlogot, mindegyiket saját oldallal. Csak ezen a gépen érhető el; Tailscale-lel vagy Cloudflare-rel a gazdája kívülről is megnyithatja, a fiókok oldala nélkül. Csak azt írja, amit a gazdája ott megtesz, és amit egy program nem jelent, az ismeretlenként látszik."
+          },
+          "capabilities": [
+            {
+              "id": "home",
+              "change": "new"
+            }
+          ]
+        },
+        {
+          "id": "shared-board",
+          "component": "brain",
+          "title": {
+            "en": "Several assistants can share one project",
+            "hu": "Több asszisztens dolgozhat egy projekten"
+          },
+          "summary": {
+            "en": "Claude Code, Codex, Pi and OpenCode sessions on one machine and repository reserve tasks and paths, ask each other questions, review an exact commit and hand tasks over. A lost session's task moves only on the owner's word. The board is an agreement, not a lock, and another session's approval is never permission to merge or release.",
+            "hu": "Az egy gépen és egy repóban futó Claude Code-, Codex-, Pi- és OpenCode-munkamenetek feladatot és útvonalat foglalnak, kérdeznek egymástól, átnéznek egy pontos commitot, és átadják a feladatot. Egy eltűnt munkamenet feladata csak a gazda szavára kerül máshoz. A tábla megállapodás, nem zár, és egy másik munkamenet jóváhagyása sosem engedély a merge-re vagy a kiadásra."
+          },
+          "capabilities": [
+            {
+              "id": "board",
+              "change": "new"
+            }
+          ]
+        },
+        {
+          "id": "gates-pi-opencode",
+          "component": "brain",
+          "title": {
+            "en": "Three more AI programs: Codex, Pi and OpenCode",
+            "hu": "Három új AI-program: Codex, Pi és OpenCode"
+          },
+          "summary": {
+            "en": "Home shows the open sessions of Codex, Pi and OpenCode and whether they are signed in, and all three can join the shared board. One command puts the secret and identity gates into Pi and OpenCode, and --check says whether they are on; Codex does not get the gates yet, and they do not run on Windows yet. If the gates do not load, OpenCode shows an error and goes on without them; Pi does not start. Memory, roles, Telegram and the fleet still run in Claude Code.",
+            "hu": "A Home a Codex, a Pi és az OpenCode nyitott munkameneteit is mutatja, és azt is, be vannak-e jelentkezve; a közös munkatáblához mindhárom csatlakozhat. A Pibe és az OpenCode-ba egy parancs telepíti a titok- és az azonosság-kaput, a --check pedig megmondja, be vannak-e kapcsolva; a Codex ezeket még nem kapja meg, és Windowson még nem működnek. Ha a kapuk nem töltődnek be, az OpenCode hibát mutat, és nélkülük fut tovább, a Pi el sem indul. A memória, a szerepek, a Telegram és a flotta továbbra is a Claude Code-ban fut."
+          },
+          "capabilities": [
+            {
+              "id": "guard.harness",
+              "change": "new"
+            }
+          ]
+        },
+        {
+          "id": "upgrade-news",
+          "component": "brain",
+          "title": {
+            "en": "An upgrade tells you what is new, and what you could switch on",
+            "hu": "A frissítés elmondja, mi az újdonság, és mit kapcsolhatsz be"
+          },
+          "summary": {
+            "en": "After an upgrade the agent says what changed since the version you had: what you will notice, and what helps it in the background. Then it offers the optional parts that fit your computer, such as Home, and asks where Home should open: on this computer only, also through Tailscale or Cloudflare, or not at all. A no is remembered.",
+            "hu": "Frissítés után az ágens elmondja, mi változott az előző verziód óta: amit te is észreveszel, és ami a háttérben segíti. Utána felajánlja azokat a választható részeket, amelyek a gépedre illenek, például a Home-ot, és megkérdezi, hol nyíljon meg: csak ezen a gépen, Tailscale-en vagy Cloudflare-en át is, vagy sehol. A nemet megjegyzi."
+          },
+          "capabilities": [
+            {
+              "id": "mentat.status",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "upgrade-pack-check",
+          "component": "brain",
+          "title": {
+            "en": "An upgrade stops before it breaks your own pack",
+            "hu": "A frissítés megáll, mielőtt elrontaná a saját csomagodat"
+          },
+          "summary": {
+            "en": "If a concern pack of your own does not accept the new engine, the upgrade changes nothing, names the file and says what to write there. It also writes a role file that mentat.json lists but the folder lacks, and never overwrites one.",
+            "hu": "Ha egy saját csomagod nem fogadja az új motort, a frissítés semmin nem változtat, megnevezi a fájlt, és megmondja, mit írj bele. Pótolja azt a szerepfájlt is, amelyet a mentat.json felsorol, de a mappából hiányzik; meglévőt nem ír felül."
+          },
+          "capabilities": [
+            {
+              "id": "mentat.status",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "guard-read-only",
+          "component": "brain",
+          "title": {
+            "en": "A broken role guard no longer locks the agent out",
+            "hu": "Egy hibás szerepőr nem zárja ki az ágenst"
+          },
+          "summary": {
+            "en": "When the guard cannot tell the role, the agent can still read inside its own folder and send messages. When the guard's own files are missing, only the documented download line passes. fleet doctor shows the fault with its repair.",
+            "hu": "Ha az őr nem tudja, melyik szerep érvényes, az ágens a saját mappájában olvashat és üzenetet küldhet. Ha az őr saját fájljai hiányoznak, csak a leírt letöltő sor megy át. A fleet doctor a hibát a javításával együtt mutatja."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "fewer-stalls",
+          "component": "brain",
+          "title": {
+            "en": "Fewer stalls on commands that only need rewriting",
+            "hu": "Kevesebb elakadás az átírható parancsoknál"
+          },
+          "summary": {
+            "en": "cd followed by a write, and rm with an unchecked variable in the path, are refused at once with the exact rewrite, so the agent goes on by itself. The secret gate has fewer false refusals and says what to do instead.",
+            "hu": "A cd utáni írást és az ellenőrizetlen változót tartalmazó rm parancsot a hook azonnal, a pontos átírással utasítja el, így az ágens magától továbbmegy. A titok-kapu ritkábban tilt tévesen, és megmondja, mit tegyen helyette."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "telegram-requests",
+          "component": "brain",
+          "title": {
+            "en": "Telegram: friendlier permission requests, and no silently cut message",
+            "hu": "Barátságosabb engedélykérés Telegramon, és nincs némán levágott üzenet"
+          },
+          "summary": {
+            "en": "A permission request says in plain words what is asked and has two buttons, and a reply can no longer reach a later request. A message Telegram cut is marked and the rest is asked for. delivery.mjs --events lists messages and reactions without their text.",
+            "hu": "Az engedélykérés közérthetően írja le, miről van szó, két gombbal, és egy válasz nem juthat el egy későbbi kéréshez. A Telegram által levágott üzenetet a híd megjelöli, és elkéri a folytatását. A delivery.mjs --events szöveg nélkül sorolja fel az üzeneteket és a reakciókat."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "fleet-alerts-090",
+          "component": "brain",
+          "title": {
+            "en": "Fleet alerts say what to do, and fewer arrive",
+            "hu": "A riasztás megmondja a teendőt, és kevesebb jön"
+          },
+          "summary": {
+            "en": "Alerts are in plain words and end with one sentence to type; restarts and prompt changes that need nothing go to the log only. fleet doctor goes red when a running agent holds secret-looking variables that are not its own, and prints names, never values.",
+            "hu": "A riasztás közérthető, és egy beírható mondattal zárul; a teendő nélküli újraindítás és promptváltozás csak a naplóba kerül. A fleet doctor pirosat jelez, ha egy futó ágensnél idegen, titoknak látszó változó van; nevet ír ki, értéket soha."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "windows-todo",
+          "component": "brain",
+          "title": {
+            "en": "The todo commands work on Windows",
+            "hu": "A teendőparancsok Windowson is működnek"
+          },
+          "summary": {
+            "en": "On Windows every todo command used to refuse its key file, and an accented letter could crash it. Mac and Linux behave as before. Windows still has no background schedule.",
+            "hu": "Windowson eddig minden teendőparancs elutasította a kulcsfájlt, és egy ékezetes betű leállíthatta. Macen és Linuxon nincs változás. Háttérütemezés Windowson továbbra sincs."
+          },
+          "capabilities": [
+            {
+              "id": "engine.todo",
+              "change": "improved"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -68,7 +68,7 @@ test("injectLine: ablak nelkul es olvashatatlan pane-nel a regi ut fut", () => {
   assert.equal(keys2.length, 2);
 });
 
-test("deliverer: ablaknal a sor pending-be megy, a riasztas megnevezi az okot", async () => {
+test("deliverer: ablaknal a sor pending-be megy, masodik riasztas nincs (a kerdes mar kiment)", async () => {
   const d = tempDir("paneguard-");
   const alerts = [];
   const del = createDeliverer({
@@ -80,5 +80,5 @@ test("deliverer: ablaknal a sor pending-be megy, a riasztas megnevezi az okot", 
   assert.equal(del.depth(), 1);
   await del.retryPending();
   assert.equal(del.depth(), 1);
-  assert.match(alerts.join("\n"), /engedélykérő ablak/);
+  assert.deepEqual(alerts, []);
 });

@@ -43,7 +43,7 @@ def memory_files(folder: Path) -> dict[str, str]:
 def linear_export(src: dict[str, Any], root: Path) -> dict[str, Any] | None:
     """The local export {"exported_at", "complete", "issues": [...]}, or None."""
     try:
-        doc = json.loads(source_path(src["export"], root).read_text())
+        doc = json.loads(source_path(src["export"], root).read_text(encoding="utf-8"))
     except (KeyError, OSError, ValueError):
         return None
     if not isinstance(doc, dict) or not isinstance(doc.get("issues"), list):

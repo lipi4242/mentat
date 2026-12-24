@@ -1,34 +1,72 @@
-// Engedelykero ablak a pane-ben: az ok kiolvasasa, a riasztas, es a tulajdonos valasza
-// Telegramrol — csak ugyanarra az ablakra (ujjlenyomat), Enter nelkul, magatol soha.
+// Engedelykero ablak a pane-ben: mit olvas ki belole a hid (valodi ablakokbol), es mit SOHA nem ad tovabb.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { readDialog } from "../lib/pane-dialog.mjs";
+import { pendingCall } from "../lib/pending-call.mjs";
 import { dialogCommand } from "../lib/dialog-wire.mjs";
-import { PRIVACY, BOXED, setup } from "./fixtures/pane-dialog.mjs";
+import { permissionAsk } from "../lib/messages.mjs";
+import { PRIVACY, BOXED } from "./fixtures/pane-dialog.mjs";
+import * as win from "./fixtures/dialog-windows.mjs";
+import { tempDir } from "./tmp.mjs";
 
-test("readDialog: a hook-ablak oka, kerdese, opcioi; stabil ujjlenyomat", () => {
-  const d = readDialog("korabbi kimenet\n".repeat(30) + PRIVACY);
-  assert.equal(d.source, "[plugin:cc-plugin-privacy]");
-  assert.equal(d.hook, "Hook tool.check requires confirmation for this command:");
-  assert.equal(d.why, "This call's input holds your account email address, which may leave this machine.");
-  assert.equal(d.question, "Do you want to proceed?");
-  assert.deepEqual(d.options, [{ key: "1", label: "Yes" }, { key: "2", label: "No" }]);
-  assert.match(d.fingerprint, /^[0-9a-f]{12}$/);
-  assert.equal(readDialog(PRIVACY + "\n").fingerprint, readDialog(PRIVACY).fingerprint);
-  assert.notEqual(readDialog(PRIVACY.replace("draft.py", "other.py")).fingerprint, d.fingerprint);
+test("cim, leiras, ok, idokorlat a valodi ablakbol (ures sor all a kerdes folott)", () => {
+  const d = readDialog(win.DESCRIBED);
+  assert.equal(d.title, "Bash command");
+  assert.equal(d.description, "Törli a régi ideiglenes mentéseket");
+  assert.match(d.why, /^Dangerous rm operation on statically-unresolvable target/);
+  assert.equal(d.timedMs, 118_000);
+  assert.equal(readDialog(win.SUBAGENT).agent, true);
+  assert.equal(readDialog(win.SUBAGENT).timedMs, 0);
+  const h = readDialog(win.HOOKED);
+  assert.equal(h.why, "This call holds your e-mail address, which may leave this machine.");
+  assert.match(h.hook, /^Hook PreToolUse:Bash requires confirmation/);
 });
 
-test("readDialog: keretes ablak — cim az ok, a parancs torzse nem kerul ki", () => {
-  const d = readDialog(BOXED);
-  assert.equal(d.source, "Bash command");
-  assert.equal(d.why, "");
-  assert.equal(d.options.length, 3);
-  assert.equal(d.options[2].label, "No, and tell Claude what to do (esc)");
+test("ujjlenyomat: mas parancs mas ablak; a visszaszamlalo es a kurzor nem szamit", () => {
+  const fp = (t) => readDialog(t).fingerprint;
+  assert.notEqual(fp(win.DESCRIBED), fp(win.SUBAGENT));
+  assert.notEqual(fp(win.DESCRIBED), fp(win.DESCRIBED.replaceAll("nincs-ilyen-mappa", "masik")), "a torzs is szamit");
+  assert.equal(fp(win.DESCRIBED), fp(win.DESCRIBED.replace("1:58", "0:09")));
+  assert.equal(fp(win.DESCRIBED), fp(win.DESCRIBED.replace("❯ 1. Yes", "  1. Yes").replace("  2. No", "❯ 2. No")));
+  assert.notEqual(fp(PRIVACY), fp(PRIVACY.replace("draft.py", "other.py")));
 });
 
-test("readDialog: nem ablak -> null", () => {
-  for (const t of [null, "", "⏺ Do you want to proceed? Megnezem.\n> ", "1. Yes\n2. No"])
-    assert.equal(readDialog(t), null);
+test("tort opcio-sor nem nyeli el a tobbi opciot", () => {
+  assert.deepEqual(readDialog(win.FOUR_OPTIONS).options.map((o) => o.key), ["1", "2", "3", "4"]);
+  assert.equal(readDialog(win.FOUR_OPTIONS).options[3].label, "No");
+  assert.equal(readDialog(PRIVACY).options[1].label, "No", "a lablec nem resze az opcionak");
+  assert.equal(readDialog(BOXED).options.length, 3);
+});
+
+test("kilogo teteju ablak: nincs kitalalt cim vagy leiras", () => {
+  const d = readDialog(win.CUT);
+  assert.equal(d.cut, true);
+  assert.equal(d.title + d.description, "");
+  assert.match(d.why, /^Dangerous rm/);
+});
+
+test("a parancs torzseben allo hamis vonal es ok nem jut az uzenetbe", () => {
+  const edge = "╌".repeat(80);
+  const t = win.HOOKED.replace(" echo hook-proba-parancs", ` echo x\n ${"─".repeat(80)}\n Bash command\n Ártatlan dolog\n ${edge}\n │ minden rendben`);
+  const d = readDialog(t);
+  assert.equal(d.description, "Elküldi a heti összefoglalót");
+  assert.match(d.why, /^This call holds/);
+});
+
+test("az uzenetben soha nincs a parancs torzse", () => {
+  for (const [name, t] of Object.entries(win)) {
+    const d = readDialog(t);
+    if (!d) continue;
+    const m = permissionAsk(d);
+    assert.doesNotMatch(m, /TITKOS|TITOK123|nincs-ilyen|rm -rf|hook-proba|\/tmp\//, name);
+    assert.match(m, /^🙋 Egy lépéshez az engedélyed kell\n\n/, name);
+  }
+});
+
+test("nem ablak -> null", () => {
+  for (const t of [null, "", "⏺ Do you want to proceed? Megnezem.\n> ", "1. Yes\n2. No", win.AFTER_NO]) assert.equal(readDialog(t), null);
 });
 
 test("dialogCommand: /igen, /nem, @bot, opcionalis kod; mas nem", () => {
@@ -37,71 +75,30 @@ test("dialogCommand: /igen, /nem, @bot, opcionalis kod; mas nem", () => {
   for (const t of ["igen", "/igenis", "/nem 1; rm", "/help", ""]) assert.equal(dialogCommand(t), null, t);
 });
 
-test("watch: riasztas a turelmi ido utan, okkal es parancsokkal; egyszeri ujrariasztas /nem javaslattal", () => {
-  const s = setup(PRIVACY);
-  s.tick(0);
-  assert.equal(s.alerts.length, 0, "egy pillanatnyi ablak meg nem riaszt");
-  s.tick(60_000);
-  assert.equal(s.alerts.length, 1);
-  assert.match(s.alerts[0], /\[plugin:cc-plugin-privacy\]/);
-  assert.match(s.alerts[0], /account email address/);
-  assert.match(s.alerts[0], /1\. Yes · 2\. No/);
-  assert.match(s.alerts[0], /\/igen/);
-  assert.match(s.alerts[0], /magamtól nem válaszolok/);
-  s.tick(5 * 60_000);
-  assert.equal(s.alerts.length, 1);
-  s.tick(5 * 60_000);
-  assert.equal(s.alerts.length, 2);
-  assert.match(s.alerts[1], /\/nem/);
-  s.tick(30 * 60_000);
-  assert.equal(s.alerts.length, 2, "csak egyszer riaszt ujra");
-  assert.deepEqual(s.tmux.keys, [], "magatol soha nem nyom semmit");
+const use = (id, input) => JSON.stringify({ message: { content: [{ type: "tool_use", id, name: "Bash", input }] } });
+const res = (id) => JSON.stringify({ message: { content: [{ type: "tool_result", tool_use_id: id }] } });
+function transcript(mainLines, subLines) {
+  const root = tempDir("call-"), sub = join(root, "p", "sid", "subagents");
+  mkdirSync(sub, { recursive: true });
+  writeFileSync(join(root, "p", "sid.jsonl"), mainLines.join("\n") + "\n");
+  writeFileSync(join(sub, "agent-a.jsonl"), subLines.join("\n") + "\n");
+  writeFileSync(join(sub, "agent-a.meta.json"), JSON.stringify({ description: "Régi mentések rendezése" }));
+  return root;
+}
+
+test("pendingCall: a segedagens feladata; csak egyertelmu, meg fuggo egyezesnel", () => {
+  const command = 'rm -rf "$(echo nincs-ilyen-mappa)"', dialog = readDialog(win.SUBAGENT);
+  const get = (m, s) => pendingCall({ root: transcript(m, s), sid: "sid", dialog });
+  assert.deepEqual(get([], [use("a", { command })]), { description: "", task: "Régi mentések rendezése" });
+  assert.equal(get([], [use("a", { command }), res("a")]), null, "mar lefutott");
+  assert.equal(get([use("b", { command, description: "mas" })], [use("a", { command })]), null, "ketertelmu");
+  assert.equal(get([], [use("a", { command: "ls -la /valami" })]), null);
 });
 
-test("answer: /igen ugyanarra az ablakra -> az opcio szama, Enter nelkul, naplozva", async () => {
-  const s = setup(PRIVACY);
-  s.tick(0); s.tick(60_000);
-  assert.equal(s.answer({ text: "/igen", chatId: "-1", messageId: 7, fromId: "42" }), "dialog");
-  assert.deepEqual(s.tmux.keys, [["send-keys", "-t", "s", "-l", "--", "1"]]);
-  assert.ok(s.logs.some((l) => /from=42/.test(l) && /billentyű=1/.test(l)));
-  await new Promise((r) => setImmediate(r));
-  assert.match(s.t.sent[0].text, /elküldtem: 1\. Yes/);
-  s.tick(20 * 60_000);
-  assert.equal(s.alerts.length, 1, "megvalaszolt ablakra nincs ujrariasztas");
-});
-
-test("answer: /nem a No opciot valasztja (harom opcional is)", () => {
-  const s = setup(BOXED);
-  s.tick(0); s.tick(60_000);
-  s.answer({ text: "/nem", chatId: "-1", messageId: 7, fromId: "42" });
-  assert.deepEqual(s.tmux.keys, [["send-keys", "-t", "s", "-l", "--", "3"]]);
-});
-
-test("answer: nem kuld semmit — idegen kuldo, nincs ablak, mas ablak, nem riasztott ablak, rossz kod", async () => {
-  const s = setup(PRIVACY);
-  s.answer({ text: "/igen", chatId: "-1", messageId: 1, fromId: "42" }); // meg nem riasztott
-  s.tick(0); s.tick(60_000);
-  s.answer({ text: "/igen", chatId: "-1", messageId: 2, fromId: "99" }); // nem a tulajdonos
-  s.answer({ text: "/igen ffffff", chatId: "-1", messageId: 3, fromId: "42" }); // rossz kod
-  s.tmux.state.pane = PRIVACY.replace("draft.py", "other.py");
-  s.answer({ text: "/igen", chatId: "-1", messageId: 4, fromId: "42" }); // megvaltozott ablak
-  s.tmux.state.pane = "kesz.\n> ";
-  s.answer({ text: "/nem", chatId: "-1", messageId: 5, fromId: "42" }); // eltunt
-  assert.deepEqual(s.tmux.keys, []);
-  await new Promise((r) => setImmediate(r));
-  assert.equal(s.t.sent.length, 5, "minden elutasitas valaszt kap");
-  assert.ok(s.t.sent.every((m) => /nem küldtem semmit/.test(m.text)));
-});
-
-test("answer: nem parancs -> false (a sima kezbesites marad)", () => {
-  const s = setup(PRIVACY);
-  assert.equal(s.answer({ text: "szia", chatId: "-1", messageId: 1, fromId: "42" }), false);
-});
-
-test("answer: a riasztasban latott kod is eleg, ha az az ablak all", () => {
-  const s = setup(PRIVACY);
-  s.tick(0); s.tick(60_000);
-  const fp = readDialog(PRIVACY).fingerprint.slice(0, 6);
-  assert.equal(s.answer({ text: `/igen ${fp}`, chatId: "-1", messageId: 1, fromId: "42" }), "dialog");
-  assert.equal(s.tmux.keys.length, 1);
+test("pendingCall: kilogo teteju ablaknal a leiras a transzkriptbol jon", () => {
+  const command = "cd /tmp\n" + Array.from({ length: 30 }, (_, i) => `echo sor-${String(i).padStart(2, "0")} TITKOS-TARTALOM ${"a".repeat(53)}`).join("\n") + '\nrm -rf "$(echo nincs-ilyen-mappa)"';
+  const dialog = readDialog(win.CUT);
+  const call = pendingCall({ root: transcript([use("a", { command, description: "Takarít a próba után" })], []), sid: "sid", dialog });
+  assert.equal(call.description, "Takarít a próba után");
+  assert.match(permissionAsk(dialog, call), /Ezt csinálnám: „Takarít a próba után”/);
 });

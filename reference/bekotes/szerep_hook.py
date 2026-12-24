@@ -8,19 +8,35 @@ import sys
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
+from szerep_letoltes import FETCH  # noqa: E402  (a sibling: every importer has this folder on sys.path)
+
 TIMEOUT = 10  # seconds
 GUARD = 'python3 -I "$CLAUDE_PROJECT_DIR"/.mentat/bin/bekotes/szerep_guard.py'  # -I: no PYTHONPATH, no user site
-HINT = "szerep-őr hiányzik: futtasd az inicializálás 1. lépését vagy a BEKOTES 0. lépését"
-# The hook is committed but the script is not (.mentat/ is git-ignored). A checkout without
-# the tools is fail-closed: every tool is denied except fetching them again (step 1 curl).
+HINT = ("szerep-őr hiányzik ebben a checkoutban (a .mentat/ gitignore-os, merge vagy friss klón nem hozza): "
+        "csak-olvasó mód, a repón belüli Read/Glob és a SendMessage megy, minden más tiltott. Helyreállítás "
+        "a repó gyökerében, egy lépés: az UPGRADE.hu.md 2. lépésének letöltő parancsa (curl, .mentat/bin), "
+        "vagy mkdir -p .mentat && cp -R <a frissítést futtató checkout>/.mentat/bin .mentat/bin")
+# The hook is committed but the script is not (.mentat/ is git-ignored). A checkout without the tools
+# is read-only (#315): Read/Glob inside the repo (no secret-looking, bank, state, .git or .mentat path),
+# SendMessage, and one Bash: UPGRADE step 2's download line in its exact shape (szerep_letoltes.py).
+# Plain python, no ", $, ` or \ (it sits in a double-quoted sh string); -I: no module from the repo.
 _HAVE = '[ -f "$CLAUDE_PROJECT_DIR"/.mentat/bin/bekotes/szerep_guard.py ] || '
 _DENY = json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                            "permissionDecisionReason": HINT}})  # ASCII: no quote clash
-_MISSING = ("import json,sys;d=json.load(sys.stdin);c=str((d.get('tool_input') or {}).get('command',''));"
-            "ok=d.get('tool_name')=='Bash' and 'raw.githubusercontent.com/lipi4242/mentat/' in c;"
+_MISSING = ("import json,os,re,sys" + FETCH + "d=json.load(sys.stdin);t=d.get('tool_name');i=d.get('tool_input') or {};"
+            "c=str(i.get('command',''));r=os.path.realpath(os.environ.get('CLAUDE_PROJECT_DIR') or '.');"
+            "w=str(d.get('cwd') or r);p=str((i.get('file_path') if t=='Read' else i.get('path')) or w);"
+            "g=str(i.get('pattern','')) if t=='Glob' else '';"
+            "q=os.path.realpath(os.path.join(w,os.path.expanduser(p)));"
+            "n=os.path.relpath(q,r).replace(os.sep,'/').lower().split('/')+g.lower().split('/');"
+            "s=any(x in ('..','.git','.ssh','.mentat','state') or x.startswith(('.env','id_','credential','.npmrc'))"
+            " or x.endswith(('.pem','.key')) or any(k in x for k in ('secret','token','passw','bank','szaml','outbox'))"
+            " for x in n);"
+            "o=(q==r or q.startswith(r+os.sep)) and not g.startswith(('/','~')) and ':' not in g and not s;"
+            "ok=(t=='Bash' and fetch(c)) or t=='SendMessage' or (t in ('Read','Glob') and o);"
             "ok or print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', "
             "'permissionDecision': 'deny', 'permissionDecisionReason': %r}}))" % HINT)
-GUARD_PRE = _HAVE + "{ python3 -c \"%s\" || echo '%s'; exit 0; }; %s" % (_MISSING, _DENY, GUARD)
+GUARD_PRE = _HAVE + "{ python3 -I -c \"%s\" || echo '%s'; exit 0; }; %s" % (_MISSING, _DENY, GUARD)
 GUARD_POST = _HAVE + "exit 0; %s --post" % GUARD
 GUARD_STOP = _HAVE + 'exit 0; python3 -I "$CLAUDE_PROJECT_DIR"/.mentat/bin/bekotes/szerep_stop.py'  # fails open
 GUARD_PROMPT = _HAVE + 'exit 0; python3 -I "$CLAUDE_PROJECT_DIR"/.mentat/bin/bekotes/szerep_prompt.py'  # records

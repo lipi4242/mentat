@@ -110,11 +110,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.find_chat:
         return findchat.run(root, save=args.save, chat=args.chat)
     if args.plan:
-        text = Path(args.plan).read_text()
+        text = Path(args.plan).read_text(encoding="utf-8")
     else:
         text = "" if sys.stdin.isatty() else sys.stdin.read()
         if not text.strip() and os.environ.get("ANYTIME_PLAN_PATH"):
-            text = Path(os.environ["ANYTIME_PLAN_PATH"]).read_text()
+            text = Path(os.environ["ANYTIME_PLAN_PATH"]).read_text(encoding="utf-8")
     return run(json.loads(text or "{}"), preview=args.preview)
 
 

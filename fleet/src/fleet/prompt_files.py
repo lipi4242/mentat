@@ -28,10 +28,10 @@ SETTINGS = ("settings.json",)
 MAX_DEPTH = 5          # az @include-lánc mélysége (a Claude Code is korlátoz)
 MAX_FILES = 2000       # egy elszabadult skill-fa se tegye lassúvá a 5 perces kört
 TIME_BUDGET_S = 20.0   # ágensenként; túllépve a mérés ebben a körben elmarad (None)
-#: a Claude Code skill-szinkronjának könyvelése (`skills/synced/<id>/…`): minden szinkronkör
-#: újraírja, a skillek tartalma nélkül; a tartalom a SKILL.md-kben és társaikban van
+#: a Claude Code szinkronizált skill-mappája (`skills/synced/<id>/…`): az Anthropic-fiókból
+#: jön, nem a mi kiadásunk, és nem is a mi teendőnk. 12-16: a thufir boxon 12-08 óta mind
+#: a 174 csak-jelzés innen jött (könyvelő-fájlok és új skillek), egyik sem volt teendő
 SYNC_DIR = ("skills", "synced")
-SYNC_BOOKKEEPING = ("manifest.json",)
 #: a Claude Code rejtett skill-mappái (pl. `skills/.trash/` plugin-frissítéskor): nem töltődnek be
 SKILLS = "skills"
 _INCLUDE = re.compile(r"(?:^|\s)@((?:~/|\.{1,2}/|/)?[\w.\-][\w.\-/]*)")
@@ -66,14 +66,10 @@ def settings_paths(entry: dict, home: Path) -> list[Path]:
     return [Path(entry.get("workdir") or ".") / ".claude" / s for s in SETTINGS] + [config_root(entry, home) / "settings.json"]
 
 
-def sync_bookkeeping(p: Path) -> bool:
-    """Pure: a szinkron könyvelő-fájlja (dotfájl a synced alatt, vagy a mappa manifestje)."""
+def synced_skill(p: Path) -> bool:
+    """Pure: a `skills/synced/` alatti út (a skill tartalma és a szinkron könyvelése is)."""
     parts = p.parts
-    for i in range(len(parts) - 2):
-        if parts[i:i + 2] == SYNC_DIR:
-            rest = parts[i + 2:]
-            return any(x.startswith(".") for x in rest) or (len(rest) == 2 and rest[1] in SYNC_BOOKKEEPING)
-    return False
+    return any(parts[i:i + 2] == SYNC_DIR for i in range(len(parts) - 2))
 
 
 def hidden_skill(p: Path) -> bool:
@@ -85,8 +81,8 @@ def hidden_skill(p: Path) -> bool:
 
 
 def ignored(p: Path) -> bool:
-    """Pure: nem prompt — a szinkron könyvelése vagy rejtett skill-út."""
-    return sync_bookkeeping(p) or hidden_skill(p)
+    """Pure: nem figyelt prompt — szinkronizált Anthropic-skill vagy rejtett skill-út."""
+    return synced_skill(p) or hidden_skill(p)
 
 
 def roots(entry: dict, home: Path) -> list[Path]:
@@ -146,5 +142,5 @@ def newer_than(paths, t: float, slack_s: float = 2.0) -> list[str]:
 
 def changed(old: dict, new: dict) -> list[str]:
     """Pure: a tartalmilag eltérő utak (új, törölt, átírt), rendezve. A szinkron
-    könyvelő-fájlja és a rejtett skill-út egy régebbi verzió alapvonalában sem számít (frissítés után)."""
+    skill-mappája és a rejtett skill-út egy régebbi verzió alapvonalában sem számít (frissítés után)."""
     return sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k) and not ignored(Path(k)))

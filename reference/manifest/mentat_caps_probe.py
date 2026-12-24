@@ -78,6 +78,12 @@ class Prober:
             return arg in _env_keys(self.root), "%s set in the environment or .env (value not read)" % arg
         if kind == "which":
             return bool(shutil.which(arg)), "%s on PATH" % arg
+        if kind == "user_file":  # one of these in the USER's home folder: a part set up for the whole computer
+            return any((pathlib.Path.home() / f).exists() for f in arg), "~/%s exists" % " or ~/".join(arg)
+        if kind == "agents_md":
+            text = self.root / "AGENTS.md"
+            seen = text.is_file() and ":start %s " % arg in text.read_text(encoding="utf-8", errors="replace")
+            return seen, "AGENTS.md has the %s block" % arg
         if kind == "own":
             return (self.root / arg).exists(), "%s exists" % arg
         if kind == "doc":

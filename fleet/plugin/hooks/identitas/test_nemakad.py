@@ -43,7 +43,18 @@ class Alap(unittest.TestCase):
 
 class Mod(Alap):
     def test_felugyelettel_csend(self):
-        self.assertIsNone(self.call("D=; rm -rf $D/x"))
+        for cmd in ("ls", "npm publish", "git push --force", "F=$(git grep -l x); wc $F"):
+            self.assertIsNone(self.call(cmd), cmd)
+        self.assertIsNone(self.call("cd /a && rm x", tool="Edit"))
+
+    def test_atirhato_alak_felugyelettel_sem_var_emberre(self):
+        # az ágens másodpercek alatt átírja; az átírt parancs újra átmegy a jóváhagyáson
+        for cmd, jo in (("D=; rm -rf $D/x", "${D:?}"), ("cd /a/repo && git commit -m x", "git -C")):
+            d = self.call(cmd)["hookSpecificOutput"]["decision"]
+            self.assertEqual(d["behavior"], "deny")
+            self.assertIn(jo, d["message"])
+            self.assertNotIn("hagyd ki", d["message"])
+            self.assertNotIn("nincs, aki jóváhagyja", d["message"])
 
     def test_env_jelek(self):
         for k in allapot.ENV_JELEK:

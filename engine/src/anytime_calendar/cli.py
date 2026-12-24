@@ -52,7 +52,7 @@ def _prune(feed: list[dict], now: datetime, days: int = 30) -> list[dict]:
 def _atomic_write(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
 
 
@@ -83,7 +83,7 @@ def main(argv=None) -> int:
 
     # Load fresh FIRST — never touch state on bad input (never delete on failure).
     try:
-        raw = json.loads(Path(args.fresh).read_text())
+        raw = json.loads(Path(args.fresh).read_text(encoding="utf-8"))
     except Exception as e:  # noqa: BLE001
         print(f"ERROR: cannot read fresh scan: {e}", file=sys.stderr)
         return 2
@@ -95,7 +95,7 @@ def main(argv=None) -> int:
 
     state_path = Path(args.state)
     try:
-        data = json.loads(state_path.read_text())
+        data = json.loads(state_path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             data = {}
     except Exception:  # noqa: BLE001 — missing/corrupt -> empty cache

@@ -32,7 +32,7 @@ def businesses(root: Path) -> list[dict[str, Any]]:
     out = []
     for p in sorted((brain / "business").glob("*/bekotes.json")):
         try:
-            data = json.loads(p.read_text())
+            data = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
             engine_config.warn_once(f"bekotes:{p}", f"bekotes: {p} unreadable ({e}) — skipped")
             continue

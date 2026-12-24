@@ -36,6 +36,15 @@ zero-width karakterek eltávolítva, egysoros, max 1500 karakter. **Ugyanez
 vonatkozik a `<who>` mezőre** (a küldő `first_name`/`username`-je szintén
 felhasználói adat), és a reakció-sor emoji-listájára.
 
+### Elutasított engedélykérés
+
+Ha a tulajdonos a „Most ne” gombbal (vagy `/nem`-mel) válaszol, és a fő beszélgetés emiatt megállt, a híd
+egy szöveg-sort ad át a döntő nevében; a `msg=` a kérdés (vagy a `/nem`) üzenet-azonosítója:
+
+```
+[Telegram inbound | <who> id=<fromId> | chat=<chatId> | msg=<messageId>]: Most ne. Ezt a lépést hagyd ki, más úton se próbáld meg; a feladat többi részét folytasd.
+```
+
 ### Média (kép / hang / album)
 
 ```

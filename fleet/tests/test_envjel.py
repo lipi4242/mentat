@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 os.environ.setdefault("FLEET_MAINTENANCE_DIR", tempfile.mkdtemp(prefix="fleet-test-locks-"))
@@ -67,6 +68,49 @@ class EnvJel(unittest.TestCase):
     def test_alapertelmezes_nem_valtoztat(self):
         """A régi hívók (env_check nélkül) ugyanazt kapják."""
         self.assertTrue(doctor.assess(_entry(), _m(), {}, **KW)["ok"])
+
+
+class IdegenTitok(unittest.TestCase):
+    """603: más ágens titkának NEVE a futó környezetben piros — az érték sosem kerül a sorba."""
+
+    def _box(self, own_env: str):
+        home = Path(tempfile.mkdtemp())
+        ud = home / ".config" / "systemd" / "user"
+        ud.mkdir(parents=True)
+        (ud / "a.service").write_text(f"[Service]\nEnvironmentFile=-%h/.config/a/agent.env\nExecStart=/bin/true\n")
+        (home / ".config" / "a").mkdir()
+        (home / ".config" / "a" / "agent.env").write_text(own_env)
+        return home
+
+    def test_pure_foreign(self):
+        self.assertEqual(envjel.foreign({"PATH", "KATA_TELEGRAM_BOT_TOKEN", "MY_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN",
+                                         "SHELL", "MENTAT_API_KEY"}, {"MY_TOKEN"}), ["KATA_TELEGRAM_BOT_TOKEN"])
+
+    def test_red_line_names_only(self):
+        home = self._box("MY_TOKEN=x\n")
+        proc = fake_proc(77, b"PATH=/bin\0MY_TOKEN=a\0KATA_TELEGRAM_BOT_TOKEN=" + TOKEN.encode() + b"\0")
+        line = envjel.foreign_line({"agent": "a", "unit": "a.service"}, home, 77, proc)
+        self.assertIn("KATA_TELEGRAM_BOT_TOKEN", line)
+        self.assertNotIn("MY_TOKEN", line)
+        self.assertNotIn(TOKEN, line)
+
+    def test_doctor_essentials_carries_the_line(self):
+        with mock.patch("fleet.essentials.probe", return_value={}), \
+             mock.patch("fleet.essentials_env.send_failures", return_value=None), \
+             mock.patch("fleet.kepesseg.check", return_value={"red": [], "unknown": [], "ok": []}), \
+             mock.patch("fleet.pane_engedely.red_line", return_value=None), \
+             mock.patch("fleet.envjel.foreign_line", return_value="idegen titok: X_TOKEN"), \
+             mock.patch("fleet.signals._proc_records", return_value=[]):  # a /proc-olvasás gépfüggő
+            r = doctor.essentials_for({"agent": "a", "session": "a"})
+        self.assertIn("idegen titok: X_TOKEN", r["red"])
+
+    def test_clean_or_unmeasurable_is_none(self):
+        home = self._box("MY_TOKEN=x\n")
+        e = {"agent": "a", "unit": "a.service"}
+        self.assertIsNone(envjel.foreign_line(e, home, 78, fake_proc(78, b"PATH=/bin\0MY_TOKEN=a\0")))
+        self.assertIsNone(envjel.foreign_line(e, home, 999, fake_proc(78, b"")))
+        self.assertIsNone(envjel.foreign_line({"agent": "a", "unit": "nincs.service"}, home, 78,
+                                              fake_proc(78, b"X_TOKEN=a\0")))
 
 
 if __name__ == "__main__":

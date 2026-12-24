@@ -43,7 +43,8 @@ class GuardBypass(GuardBase):
         pin = self.root / ".mentat" / "szerep"
         pin.mkdir(parents=True)
         (pin / "p").write_text("kiado\n", encoding="utf-8")  # kiado is not installed in ROLES
-        self.assertEqual(self.decide("Read", {"file_path": "a"}, sid="p"), "deny")
+        self.assertEqual(self.decide("Edit", {"file_path": "agy/a.md"}, sid="p"), "deny")  # #315: csak-olvasó
+        self.assertEqual(self.decide("Bash", {"command": "ls"}, sid="p"), "deny")
 
     def test_invalid_stdin_denies(self):
         r = subprocess.run([sys.executable, str(GUARD)], input="{nope", capture_output=True, text=True, encoding="utf-8", errors="replace")

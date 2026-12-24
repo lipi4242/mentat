@@ -243,3 +243,27 @@ Generated from `capability-log.json` - do not edit by hand.
 - An existing todo list can be tidied, by plan. scripts/todo-tidy.mjs in the admin worker plans the clean-up: list-header prefixes, duplicate lists and leaves, brain: lines in descriptions as brain links, and a project's PM only when asked; long-overdue repeats and open tasks under closed parents are only reported. A person applies the plan after an automatic backup. (Extended: `admin`)
 - Fleet hardening. A unit name or environment value cannot inject a line or path into a systemd unit, a slow pattern in the essentials check is linear again, the capability and agent probes no longer run git status, and box-upgrade leaves another tool's maintenance lock alone and its summary names every skipped agent, why, and how it gets finished. fleet commands and options have help text (login, secrets, plugin and incident follow). In the admin's fleet view the todo mirror writes an event only on a real change, and the stale-result audit counts each operation once, checks its id and is capped per hour. (Improved: `fleet`, `admin`)
 
+## 0.9.0 (not released yet)
+
+### Proactivity and scheduling
+
+- The todo commands work on Windows. On Windows every todo command used to refuse its key file, and an accented letter could crash it. Mac and Linux behave as before. Windows still has no background schedule. (Improved: `engine.todo`)
+
+### Work and projects
+
+- Several assistants can share one project. Claude Code, Codex, Pi and OpenCode sessions on one machine and repository reserve tasks and paths, ask each other questions, review an exact commit and hand tasks over. A lost session's task moves only on the owner's word. The board is an agreement, not a lock, and another session's approval is never permission to merge or release. (New: `board`)
+
+### Safety and control
+
+- Three more AI programs: Codex, Pi and OpenCode. Home shows the open sessions of Codex, Pi and OpenCode and whether they are signed in, and all three can join the shared board. One command puts the secret and identity gates into Pi and OpenCode, and --check says whether they are on; Codex does not get the gates yet, and they do not run on Windows yet. If the gates do not load, OpenCode shows an error and goes on without them; Pi does not start. Memory, roles, Telegram and the fleet still run in Claude Code. (New: `guard.harness`)
+- A broken role guard no longer locks the agent out. When the guard cannot tell the role, the agent can still read inside its own folder and send messages. When the guard's own files are missing, only the documented download line passes. fleet doctor shows the fault with its repair. (Improved: `guard`)
+- Fewer stalls on commands that only need rewriting. cd followed by a write, and rm with an unchecked variable in the path, are refused at once with the exact rewrite, so the agent goes on by itself. The secret gate has fewer false refusals and says what to do instead. (Improved: `guard`)
+
+### Operation and flexibility
+
+- Home: see who is working on what. A page on your own computer shows the work packages with their agents, every agent, the machines and the backlog, each with a page of its own. It answers on this computer only; Tailscale or Cloudflare can open it to its owner, without the accounts page. It writes only what the owner does there, and what a program does not report is shown as unknown. (New: `home`)
+- An upgrade tells you what is new, and what you could switch on. After an upgrade the agent says what changed since the version you had: what you will notice, and what helps it in the background. Then it offers the optional parts that fit your computer, such as Home, and asks where Home should open: on this computer only, also through Tailscale or Cloudflare, or not at all. A no is remembered. (Extended: `mentat.status`)
+- An upgrade stops before it breaks your own pack. If a concern pack of your own does not accept the new engine, the upgrade changes nothing, names the file and says what to write there. It also writes a role file that mentat.json lists but the folder lacks, and never overwrites one. (Improved: `mentat.status`)
+- Telegram: friendlier permission requests, and no silently cut message. A permission request says in plain words what is asked and has two buttons, and a reply can no longer reach a later request. A message Telegram cut is marked and the rest is asked for. delivery.mjs --events lists messages and reactions without their text. (Improved: `fleet`)
+- Fleet alerts say what to do, and fewer arrive. Alerts are in plain words and end with one sentence to type; restarts and prompt changes that need nothing go to the log only. fleet doctor goes red when a running agent holds secret-looking variables that are not its own, and prints names, never values. (Improved: `fleet`)
+

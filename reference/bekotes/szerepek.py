@@ -1,7 +1,6 @@
 """`szerepek`: role files, guard hooks, the /szerep command, roles, e-mail template folder."""
 import argparse
 import pathlib
-import re
 import sys
 
 import hely
@@ -57,11 +56,6 @@ def _command(repo, lang):
     p.write_bytes(text.encode("utf-8"))
 
 
-def _fill(text, business, sources, root):
-    text = text.replace("<BUSINESS>", business).replace("<FORRASOK>", sources)
-    return text if root == "agy" else re.sub(r"(?<![\w-])agy/", root + "/", text)
-
-
 def run(a):
     repo = pathlib.Path(a.repo)
     root = hely.brain_root(repo)
@@ -81,7 +75,6 @@ def run(a):
             print(KIADO_MSG % why, file=sys.stderr)
             return 1
     _settings(repo)
-    mentat_roles.roles(argparse.Namespace(default=a.default, install=",".join(names[1:]), repo=str(repo)))
     business = cfg.get("name") or a.business
     sources = ", ".join(str(s.get("name")) for s in cfg.get("sources") or [] if isinstance(s, dict)) or "-"
     for n in names:
@@ -91,8 +84,10 @@ def run(a):
             continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         tpl = (HERE / "szerepek" / ("%s.%s.md" % (n, a.lang))).read_text(encoding="utf-8")
-        dest.write_bytes(_fill(szerep_onkep.pointer(tpl, n, a.lang), business, sources, root).encode("utf-8"))
+        dest.write_bytes(szerep_onkep.fill(szerep_onkep.pointer(tpl, n, a.lang), business, sources, root).encode("utf-8"))
         print("szerep: %s" % dest.relative_to(repo))
+    # a fájlok után: a `roles` a hiányzó szerepfájlt a business-adatok nélkül írná meg (#315)
+    mentat_roles.roles(argparse.Namespace(default=a.default, install=",".join(names[1:]), repo=str(repo)))
     if szerep_onkep.write(repo, root, names, a.lang):
         print("önkép: %s/%s" % (root, szerep_onkep.FILE))
     if mentat_self_image.write(repo, a.lang):

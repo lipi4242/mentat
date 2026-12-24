@@ -1,7 +1,7 @@
 """A prompt-drift biztonsági őrei (CISO-audit). Mindegyik a javítás nélkül piros:
 FIFO/óriásfájl/symlink/kifelé mutató include nem akaszt és nem tágít; csak
 kiadott (git-követett, HEAD-del egyező) változás indít restartot; hooks-változás
-és hibás settings csak jelzés; a request-restart csak a sajátra; a fájlnevek szűrve."""
+és hibás settings csak jelzés (a hooks a naplóba, a hibás settings riaszt); a request-restart csak a sajátra; a fájlnevek szűrve."""
 from __future__ import annotations
 import os
 import sys
@@ -64,34 +64,34 @@ class TestTrust(Box):
         self.round(T0)
         self.change("CLAUDE.md", "kézzel átírva\n", commit=False)
         self.settle(T0 + 300)
-        self.assert_alert_only("csak-jelzes")
+        self.assert_logged_only("csak-jelzes")
 
     def test_untracked_new_rule_alerts_only(self):
         self.round(T0)
         self.change(".claude/rules/uj.md", "nem követett\n", commit=False)
         self.settle(T0 + 300)
-        self.assert_alert_only("csak-jelzes")
+        self.assert_logged_only("csak-jelzes")
 
     def test_config_root_change_alerts_only(self):
         self.round(T0)
         cfg = Path(os.environ["HOME"]) / ".claude"; cfg.mkdir()
         (cfg / "CLAUDE.md").write_text("fiók-szintű\n")
         self.settle(T0 + 300)
-        self.assert_alert_only("csak-jelzes")
+        self.assert_logged_only("csak-jelzes")
 
     def test_committed_hooks_change_alerts_only(self):
         self.change(".claude/settings.json", '{"model": "x"}'); self.backdate()
         self.round(T0)
         self.change(".claude/settings.json", '{"model": "x", "hooks": {"PreToolUse": []}}')
         self.settle(T0 + 300)
-        self.assert_alert_only("hooks")
+        self.assert_logged_only("hooks")
 
     def test_invalid_settings_no_restart(self):
         self.change(".claude/settings.json", "{}"); self.backdate()
         self.round(T0)
         self.change(".claude/settings.json", "{nem json")
         self.settle(T0 + 300)
-        self.assert_alert_only("hibas-settings")
+        self.assert_alert_only("Hibás egy beállításfájl")
 
 
 class TestRequestAndNames(Box):
@@ -116,7 +116,7 @@ class TestRequestAndNames(Box):
         self.change(".claude/rules/ré\x1b[31m.md", "x\n")
         self.settle(T0 + 300)
         log = (self.d / "st" / "prompt-drift.log").read_text()
-        for text in (self.sent[0], log, self.alerts[0]):
+        for text in (self.sent[0], log):
             self.assertNotIn("\x1b", text); self.assertNotIn("é", text.split("rules/")[1].split()[0])
         self.assertIn(".claude/rules/r31m.md", self.sent[0])
 

@@ -6,6 +6,10 @@ unitok `EnvironmentFile=` fájljai. Mi számít: fájlnév-heurisztika (*.env, .
 tartalom bizonyítéka (titok_jelolt.py); a fájlmód egyedül soha — a privát, bizonyíték nélküli
 ismeretlen fájl „átnézendő" (`review`: kiírva, a kapu nem tiltja).
 Minden ~/.claude*/projects/ (és file-history/) „atirat": az egész titoktár.
+Nem titok (12-17): a repó PR-ral átnézett `nem-titok.txt`-je soronként `<~/út vagy repó-út>  # indoklás`.
+Csak a most szabályos, ≤4 KiB-os, nem erős nevű, se bizonyítékot, se kulcs-alakú szót nem tartalmazó
+fájl kerül a `nem_titok` közé (dev+inode-dal: a kapu csak ezt az inode-ot engedi); a többi
+a `nem_titok_elutasitva` közé, az okával.
 Kimenet: ~/.mentat/titkok/leltar.json (0600, atomikus; a többi ágens korábbi sorai maradnak) és
 egy táblázat. Lenyomat: HMAC-SHA256 a boxonkénti sóval; só nélkül nincs leltár (OSError). A régi
 (schema 1, sha256[:8]) sorokat a mentés újraszámolja, vagy ha a fájl már nincs meg, a lenyomatot kiveszi. A titok-kapu (titok_kapu.py) ebből tudja, mit nem nyithat meg senki.
@@ -47,8 +51,11 @@ def _atirat(home: Path) -> list[dict]:
 def scan(agents: list[str], home: Path | None = None, repos: dict | None = None) -> dict:
     home = Path(home or Path.home())
     salt = H.receipt_salt(home)  # fail-closed: hibás vagy idegen só = nincs leltár
-    files, review, seen = [], [], set()
+    files, review, seen, free, rejected = [], [], set(), [], []
     for a in agents:
+        repo = dict(H.agent_roots(a, (repos or {}).get(a), home)).get("repó")
+        ok, bad = J.nem_titok(a, repo, home, H.unit_env_files(a, home))
+        free, rejected, seen = free + ok, rejected + bad, seen | {Path(r["path"]) for r in ok}
         found = [(label, k, p) for label, root in H.agent_roots(a, (repos or {}).get(a), home) for k, p in _walk(root)]
         found += [("unit EnvironmentFile", "titok", p) for p in H.unit_env_files(a, home) if p.is_file()]
         for label, kind, p in sorted(found, key=lambda x: x[1] != "titok"):  # a titok-ítélet nyer
@@ -65,7 +72,7 @@ def scan(agents: list[str], home: Path | None = None, repos: dict | None = None)
                 d["symlink"] = True
             files.append(d)
     return {"schema": SCHEMA, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "agents": sorted(agents),
-            "files": files + _atirat(home), "review": review}
+            "files": files + _atirat(home), "review": review, "nem_titok": free, "nem_titok_elutasitva": rejected}
 
 
 def _upgrade(row: dict, salt: bytes) -> dict:
@@ -92,7 +99,8 @@ def save(inv: dict, home: Path | None = None) -> Path:
     keep = [_upgrade(f, salt) for f in old.get("files", [])
             if f.get("class") != "atirat" and f.get("agent") not in inv["agents"]]
     keep_rev = [f for f in old.get("review", []) if f.get("agent") not in inv["agents"]]
-    merged = {**inv, "review": keep_rev + inv.get("review", []), "agents": sorted(set(old.get("agents", [])) | set(inv["agents"])), "files": keep + inv["files"]}
+    keep_nt = [f for f in old.get("nem_titok", []) if f.get("agent") not in inv["agents"]]
+    merged = {**inv, "nem_titok": keep_nt + inv.get("nem_titok", []), "review": keep_rev + inv.get("review", []), "agents": sorted(set(old.get("agents", [])) | set(inv["agents"])), "files": keep + inv["files"]}
     return W.write_secret(Path(home or Path.home()), path, json.dumps(merged, ensure_ascii=False, indent=1) + "\n")
 
 
@@ -112,6 +120,11 @@ def table(inv: dict, home: Path | None = None) -> str:
     rev = [f["shown"].replace(h, "~", 1) for f in inv.get("review", [])]
     if rev:
         rows.append("átnézendő (privát, de nincs titok-bizonyíték; a kapu NEM tiltja): " + ", ".join(rev))
+    nt = ["%s (%s)" % (f["shown"], f.get("reason") or f.get("why")) for k in ("nem_titok", "nem_titok_elutasitva")
+          for f in inv.get(k, [])]
+    if nt:
+        rows.append("nem-titok.txt (az első %d-t a kapu olvasni engedi, a többit nem): %s" % (
+            len(inv.get("nem_titok", [])), ", ".join(nt)))
     rows.append("%d titokfájl. A titok-kapu ezeket ettől kezdve nem engedi megnyitni." %
                 sum(1 for f in inv["files"] if f.get("class") != "atirat"))
     return "\n".join(rows)

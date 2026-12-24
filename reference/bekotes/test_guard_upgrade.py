@@ -52,7 +52,7 @@ class Harden(unittest.TestCase):
     def test_a_missing_guard_script_no_longer_passes(self):  # a 0.3.0 line: exit 0 = success
         def run(cmd):
             env = dict(os.environ, CLAUDE_PROJECT_DIR=str(self.repo))  # no .mentat/: a fresh clone
-            payload = json.dumps({"tool_name": "Read", "tool_input": {"file_path": "x"}})
+            payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": "x"}})  # read-only: #315
             r = subprocess.run(["/bin/sh", "-c", cmd], input=payload, capture_output=True, text=True, env=env, encoding="utf-8", errors="replace")
             return r.returncode, r.stdout.strip()
         self.assertEqual(run(OLD_GUARD), (0, ""))  # the 0.3.0 line: a silent allow

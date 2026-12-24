@@ -28,7 +28,7 @@ def load(biz_dir: str | Path) -> dict[str, Any] | None:
     """The pending run, or None (none, or unreadable: an unreadable one never
     advances anything, so it is as good as absent)."""
     try:
-        data = json.loads(path(biz_dir).read_text())
+        data = json.loads(path(biz_dir).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) and data.get("run_id") else None
@@ -68,6 +68,6 @@ def clear(biz_dir: str | Path) -> None:
 
 def _ignore(biz_dir: Path) -> None:
     gi = biz_dir / ".gitignore"
-    lines = gi.read_text().splitlines() if gi.exists() else []
+    lines = gi.read_text(encoding="utf-8").splitlines() if gi.exists() else []
     if NAME not in lines:
-        gi.write_text("\n".join([*lines, NAME]) + "\n")
+        gi.write_text("\n".join([*lines, NAME]) + "\n", encoding="utf-8")

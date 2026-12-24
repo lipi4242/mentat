@@ -116,6 +116,17 @@ def alert(key: str, text: str, *, agent_env_file: Path | list[Path] | None = Non
     return res
 
 
+def stamp(key: str, *, now: float | None = None, repeat_s: float = REPEAT_S) -> bool:
+    """Küldés nélküli dedup (csak naplózott jelzésekhez): True, ha új vagy `repeat_s` óta nem volt."""
+    t = time.time() if now is None else now
+    seen = _load(t)
+    if key in seen and t - seen[key] < repeat_s:
+        return False
+    seen[key] = t
+    _write(seen)
+    return True
+
+
 def clear(key_prefix: str, *, exact: bool = False) -> None:
     """Gyógyuláskor: a kulcs(ok) törlése, hogy a következő epizód újra riasszon."""
     seen = _load()

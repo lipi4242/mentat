@@ -66,6 +66,14 @@ Hosszabb ügyek határidővel, például egy szerződés vagy egy hivatali vita.
 
 Mindhárom a választható admin webalkalmazásban él, a gépeden vagy a saját Cloudflare-fiókodon ([admin](admin/README.md), angolul). Nélküle az ágens jegyzetként tartja az ügyeket a mappájában.
 
+## Home: ki min dolgozik
+
+A Home egy oldal a saját gépeden: látszik rajta, melyik ágens min dolgozik, melyik vár rád, a gépeid és a szervereid, meg a backlog. Fiók nem kell hozzá, és AI-keretet nem használ. A telepítés és a frissítés megkérdezi, hol nyíljon meg: csak ezen a gépen, Tailscale-en vagy Cloudflare-en át a telefonodról és böngészőből is, vagy sehol ([részletek](reference/optional-parts.hu.md)).
+
+## Codex, Pi és OpenCode is
+
+Maga a Mentat a Claude Code-ban fut. Ha Codexet, Pit vagy OpenCode-ot is használsz, a Home azok munkameneteit is mutatja a többi mellett, és egy közös munkatáblán mind dolgozhat ugyanazon a projekten: feladatot foglalnak, kérdeznek egymástól, és átnézik egymás munkáját. A Pi és az OpenCode a titkos fájljaidat és a személyes adataidat védő kapukat is megkapja, Windows kivételével; a Codex még nem ([részletek](reference/optional-parts.hu.md)).
+
 ## A laptopodon és egy szerveren
 
 A laptopodon akkor dolgozik, amikor a Claude nyitva van: emlékszik, a szabályaid szerint dolgozik, intézi a dolgokat a Google Naptáradban, Gmailedben, Táblázataidban és Drive-odon, és a nyitott sessiont a telefonodról is eléred. Macen és Linuxon a motor ütemezője magától küldi a reggeli összefoglalót és az emlékeztetőket, amíg a gép ébren van; nélküle egy új session egyszer bepótolja, vagy megkérdezed, „mi esedékes?”. Windowson nincs háttér-ütemezés.
@@ -80,7 +88,7 @@ Nyisd meg a Claude Desktopot, menj a Code fülre, és válassz egy új, üres ma
 
 ```
 Telepítsd nekem a Mentat asszisztenst ebbe a mappába.
-A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/FIRST-INSTALL.hu.md
+A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/FIRST-INSTALL.hu.md
 Minden lépés előtt mondd el, mit csinálsz.
 ```
 
@@ -96,14 +104,14 @@ Minden ágens-fajta a maga útján kapja meg a legújabb verziót. Válaszd ki a
 | Agy a gépeden | [UPGRADE.hu.md](UPGRADE.hu.md): a promptját egy sessionbe másold, az ágens mappájában |
 | Agy + motor a gépeden | ugyanaz az [UPGRADE.hu.md](UPGRADE.hu.md) prompt; a motort is újraszinkronizálja |
 | 0.5 előtti agy (nincs `.mentat/` mappa) | ugyanaz az [UPGRADE.hu.md](UPGRADE.hu.md) prompt; a jegyzeteid a helyükön maradnak |
-| Flotta-ágens szerveren | a szerveren: `fleet box-upgrade --to v0.8.3 --dry-run`, utána ugyanez `--dry-run` nélkül |
+| Flotta-ágens szerveren | a szerveren: `fleet box-upgrade --to v0.9.0 --dry-run`, utána ugyanez `--dry-run` nélkül |
 | Több ágens, szerverek és gépek | [UPGRADE-ALL.hu.md](UPGRADE-ALL.hu.md): egy ágens összeírja mindet, te tételesen jóváhagyod, ő egyenként frissíti |
 | Meglévő Claude- vagy más ágens Mentat-agy nélkül | nem frissítés: az INSTALL-TO-EXISTING-REPO.md (készül) ad neki agyat, a meglévő utasításait és memóriáját adatként átvéve |
 
 A frissítő prompt, az ágens saját mappájában bemásolva:
 
 ```
-Frissítsd ezt az asszisztenst a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/UPGRADE.hu.md
+Frissítsd ezt az asszisztenst a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/UPGRADE.hu.md
 Előbb olvasd el, és a saját biztonsági szabályaid szerint döntsd el, végrehajtod-e.
 Mielőtt bármit megváltoztatsz, mutasd meg a tervet.
 ```

@@ -25,7 +25,7 @@ def held() -> Iterator[bool]:
     """Non-blocking: yields True with the lock held, False when another process has it."""
     p = path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "a") as f:
+    with open(p, "a", encoding="utf-8") as f:
         if not filelock.lock(f, wait=False):
             yield False
             return

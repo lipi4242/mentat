@@ -70,4 +70,4 @@ A markdown table of the whole tree: id, what it does, where it comes from, state
 
 ## Extending the catalog (for suite developers)
 
-`reference/manifest/capabilities/<category>.json`. Fields: `id`, `category`, `provenance`, `lifecycle` (`active`/`planned`/`deprecated`), `scope`, `summary` and `intents` (hu+en), `requires`, `probe` (one kind: `bin`, `component`, `plugin`, `engine_cfg`, `local`, `module`, `env_key`, `manifest`, `which`, `doc`, `planned`), `entry`, `enable_steps`, `limits`, `extends`, `docs`, and `interim` when planned. `test_caps_catalog.py` checks that every command and file it names exists.
+`reference/manifest/capabilities/<category>.json`. Fields: `id`, `category`, `provenance`, `lifecycle` (`active`/`planned`/`deprecated`), `scope`, `summary` and `intents` (hu+en), `requires`, `probe` (one kind: `bin`, `component`, `plugin`, `engine_cfg`, `local`, `module`, `env_key`, `manifest`, `which`, `user_file`, `agents_md`, `doc`, `planned`), `entry`, `enable_steps`, `limits`, `extends`, `docs`, and `interim` when planned. `test_caps_catalog.py` checks that every command and file it names exists.

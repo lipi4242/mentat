@@ -7,8 +7,7 @@
 Rule syntax and matching (our own fnmatch subset): see szerep_rules.py.
 The role is resolved once (mentat_roles.role: MENTAT_ROLE if installed, else
 roles.default) and pinned in .mentat/szerep/<session_id>. The repo root comes from CLAUDE_PROJECT_DIR, then this script's own
-location (.mentat/bin/bekotes/), then the hook cwd. Any resolution error denies
-everything. Before any role rule, szerep_dontes guards the working-folder boundary and dangerous
+location (.mentat/bin/bekotes/), then the hook cwd. A resolution error is read-only mode (szerep_csakolvas). Before any role rule, szerep_dontes guards the working-folder boundary and dangerous
 operations (ask interactively, deny headless); --post records the USER's consent. The guard prevents accidents; it is not a security boundary.
 """
 import json
@@ -22,7 +21,7 @@ from szerep_pin import (brain_root, find_root, manifest, pinned_role, resolve,  
                         role_file, safe_sid, write_pin)
 from szerep_rules import GuardError, builtin_rules, match, parse_deny  # noqa: E402
 from szerep_tiltott import grep_denied, read_rules, role_swept  # noqa: E402
-import szerep_dontes  # noqa: E402
+import szerep_csakolvas, szerep_dontes  # noqa: E401,E402
 
 
 def deny_out(reason):
@@ -54,8 +53,7 @@ def role_rules(data, root):
                                     data.get("tool_name", ""), data.get("tool_input") or {},
                                     data.get("cwd"), match)
     except (GuardError, OSError, ValueError, KeyError, TypeError) as e:
-        return deny_out("A szerep nem oldható fel (%s), ezért minden eszköz tiltott. "
-                        "Javítsd a szerepeket vagy indíts újra: MENTAT_ROLE=<név> claude" % e)
+        return szerep_csakolvas.decide(data, root, e)  # #315: csak-olvasó, nem teljes némaság
     if swept:
         return deny_out("A(z) %s szerep nem kereshet tiltott fájlt tartalmazó mappában (%s); "
                         "célzottan olvass: $BK olvas grep|show" % (res["role"], swept))
@@ -86,8 +84,10 @@ def session_start(data):
     sid = safe_sid(data.get("session_id"))
     try:
         res = resolve(root)
+        if res["role"] and not role_file(root, res).is_file():
+            raise GuardError("hiányzik a szerepfájl: %s" % res["file"])
     except GuardError as e:
-        return "A szerep nem oldható fel (%s): a szerep-őr minden eszközt tilt." % e
+        return szerep_csakolvas.note(e)
     if not res["role"]:
         return None
     if sid:

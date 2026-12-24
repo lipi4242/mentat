@@ -46,7 +46,7 @@ def _read(p: Path) -> dict[str, Any] | None:
     if not p.exists():
         return None
     try:
-        data = json.loads(p.read_text())
+        data = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise ManifestError(f"{p}: unreadable ({e})") from e
     if not isinstance(data, dict):
@@ -85,7 +85,7 @@ def check_relative(path: str) -> str:
 def _locked(root: Path) -> Iterator[None]:
     lock = Path(root) / ".mentat" / "lock"
     lock.parent.mkdir(parents=True, exist_ok=True)
-    with open(lock, "a") as fh:
+    with open(lock, "a", encoding="utf-8") as fh:
         filelock.lock(fh)
         try:
             yield
@@ -110,6 +110,6 @@ def update(elem: str, section: str, data: Any, root: Path) -> dict[str, Any]:
         cur = sec.get(elem)
         sec[elem] = {**cur, **data} if isinstance(cur, dict) and isinstance(data, dict) else data
         tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         os.replace(tmp, p)
     return doc

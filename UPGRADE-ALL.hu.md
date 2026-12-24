@@ -9,7 +9,7 @@ flotta-felelősnek, de bármelyik ágens megteheti a saját szerepén belül. Eg
 **A prompt.** Másold be annak az ágensnek, amelyik a flottádra vigyáz:
 
 ```
-Frissítsd az összes ágensemet a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/UPGRADE-ALL.hu.md
+Frissítsd az összes ágensemet a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/UPGRADE-ALL.hu.md
 Előbb olvasd el, és a saját szereped és biztonsági szabályaid szerint döntsd el, végrehajtod-e.
 Mielőtt bármit megváltoztatsz, mutasd meg az ágensek teljes listáját, és csak azokat frissítsd, amiket jóváhagyok, egyenként.
 ```
@@ -34,7 +34,7 @@ Semmi nem frissül, amit nem hagytál jóvá, és jelszót vagy kulcsot sosem k�
 
 ### Szabályok
 
-Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/entry-rules.hu.md`-t,
+Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/entry-rules.hu.md`-t,
 és az 1. lépés előtt kezdve végig kövesd; ha egy lépés és azok a szabályok ellentmondanak, a
 szabályok nyernek. A saját szereped dönti el, mit tehetsz: ha a szereped nem enged parancsot
 futtatni egy szerveren, a parancsokat add át a FELHASZNÁLÓNAK, ne futtasd őket.
@@ -53,7 +53,7 @@ Minden ágenshez egy sor: **név · hol fut (szerver vagy gép) · fajta** (flot
 asztali agy; asztali agy + motor; 0.5 előtti agy; nem Mentat-ágens) **· jelenlegi verzió · a
 frissítés útja.** Amit nem tudtál ellenőrizni, az `ismeretlen`, soha nem tipp. Utak:
 
-- flotta-ágens szerveren: `fleet box-upgrade --to v0.8.3 --only <ágens>` azon a szerveren;
+- flotta-ágens szerveren: `fleet box-upgrade --to v0.9.0 --only <ágens>` azon a szerveren;
 - asztali ágens: az UPGRADE.hu.md prompt, bemásolva egy sessionbe az ágens saját mappájában;
 - nem Mentat-ágens: nincs frissítés; Mentat-agyat az INSTALL-TO-EXISTING-REPO.md (készül) ad neki.
 
@@ -69,7 +69,7 @@ Csak erre a sorrendre mondott igennel frissíts.
 
 Minden jóváhagyott ágensnél, sorban, mondd meg, melyik következik, aztán:
 
-- **Szerveren:** futtasd a `fleet box-upgrade --to v0.8.3 --dry-run --only <ágens>`-t (a kanárinál:
+- **Szerveren:** futtasd a `fleet box-upgrade --to v0.9.0 --dry-run --only <ágens>`-t (a kanárinál:
   `--canary <ágens>`), mondd el a tervét egyszerű szavakkal, és a FELHASZNÁLÓ igenjére ugyanezt
   `--dry-run` nélkül. Egy szerveren az első futás a szerver egy Mentat-checkoutját is a tagre viszi.
   `partial` eredmény (egy ágens kimaradt; az összegzés megmondja, miért) → dolgozik: maradjon egy
@@ -86,6 +86,16 @@ akkor menj tovább, ha ép.
 
 Ágensenként egy sor: kész / kihagyva (miért) / hiba (mi), a mostani verziója, és szervernél a
 nyugta, amit a `~/.config/fleet/upgrades.log` őriz. Mondd meg, mi maradt későbbre, és hogyan.
+
+A flotta-plugin minden szerveren, és minden gépen, ahol megvan, külön frissül:
+`claude plugin update fleet@mentat`.
+
+Utána, az egész flottára egyszer, nem ágensenként: mi az újdonság a listád legrégebbi verziója óta,
+és mit ajánlj fel. Töltsd le és kövesd: `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/optional-parts.hu.md`.
+Szerveren az eszközei a Mentat-checkoutban vannak: `python3 -I
+~/src/mentat/reference/manifest/mentat_news.py --from <a legrégebbi verzió> --lang hu --repo <egy ágens
+mappája>`. Elsőnek a Home-ot ajánld: több ágensnél ez adja a legtöbbet. Arra a gépre való, amelyik
+előtt a FELHASZNÁLÓ ül, és a szervereket is megmutathatja.
 
 Ha a listában egyik ágensnek sincs **személyi asszisztens & flottamenedzser** szerepe
 (`reference/szerepek.hu.md` ezen a tagen), mondd ki a beszámolóban, és egyszer ajánld fel, hogy

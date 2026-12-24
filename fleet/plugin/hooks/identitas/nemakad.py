@@ -8,8 +8,10 @@
     nemakad.py naplo [óra]     az utolsó N óra (alap 24) megtagadásai, a reggeli jelentéshez
 
 A hook CSAK két dolgot tehet: semmit (a Claude Code a szokásos módon kérdez, mert van ember),
-vagy deny (nincs ember). Allow-t SOHA nem ad: így a legrosszabb eset egy kihagyott lépés,
-nem egy jóvá nem hagyott parancs.
+vagy deny. Deny jár, ha nincs ember, és ha a hívás gépiesen átírható (alak.HINTS): ezt az ágens
+másodpercek alatt átírja, ember mellett sem vár kérdésre, és az átírt parancs újra átmegy a
+jóváhagyáson. Allow-t SOHA nem ad: így a legrosszabb eset egy kihagyott lépés, nem egy jóvá
+nem hagyott parancs.
 
 Felügyelet nélküli, ha: `MENTAT_HEADLESS` (ugyanaz a jel, mint az identitás-kapué), vagy
 `FLEET_AGENT`/`THUFIR_AGENT` (a box-unit indítója exportálja), vagy a hívás cwd-jében
@@ -46,14 +48,14 @@ def hook(raw, now=None):
         felugy_nelkul = allapot.mod(now, data.get("cwd"))[0]
     except Exception:  # noqa: BLE001 - ha a mód sem dönthető el, ne akadjon meg
         felugy_nelkul = True
-    if not felugy_nelkul:
-        return None
     tool = data.get("tool_name") if isinstance(data.get("tool_name"), str) else "?"
     try:
         shape = alak.shape(tool, data.get("tool_input"))
         msg = alak.message(tool, data.get("tool_input"))
     except Exception:  # noqa: BLE001
         shape, msg = "hiba", alak.GENERIC
+    if not felugy_nelkul and shape not in alak.HINTS:
+        return None
     allapot.naploz(data, tool, shape)
     return deny(msg)
 

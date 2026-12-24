@@ -28,7 +28,8 @@ def _rel(path: str, entry: dict, home: Path) -> str:
 def shown(entry: dict, m: dict, home: Path | None = None) -> list[str]:
     """A változott fájlok kijelzésre: relatív út, szűrve."""
     home = home or Path.home()
-    return [safe_name(_rel(p, entry, home)) for p in m.get("prompt_drift") or []]
+    # egy út egyszer (12-16: ugyanaz az út nyolcszor állt egy riasztásban)
+    return list(dict.fromkeys(safe_name(_rel(p, entry, home)) for p in m.get("prompt_drift") or []))
 
 
 def _listing(files: list[str]) -> str:

@@ -31,10 +31,13 @@ export function replyHint({ chatId, messageId, env = process.env }) {
 
 // A reply_to mondja meg, MELYIK korabbi uzenetre jott a valasz — jovahagyas-
 // szeru koroknel enelkul minden laza "mehet" barmelyik nyitott kerdesre rairthato.
-export function buildTextLine({ who, fromId, chatId, messageId, replyTo, text, edited, updateId, env }) {
+// cut: a Telegram levágta (lib/tg-cut.mjs) — a vége NINCS meg sehol, a híd már kérte a folytatást.
+export function buildTextLine({ who, fromId, chatId, messageId, replyTo, text, edited, updateId, env, cut }) {
   const rt = replyTo ? ` | reply_to=${replyTo}` : "";
   const ed = edited ? " | szerkesztett" : "";
-  return `[Telegram inbound | ${sanitize(who)} id=${fromId} | chat=${chatId} | msg=${messageId}${rt}${ed}]: ${sanitizeBody(text, { where: fullTextWhere({ updateId, messageId }) })}`
+  const lc = cut ? " | levágva" : "";
+  const cutNote = cut ? " [LEVÁGVA: a Telegram ~4000 karakternél elvágta, a vége nem érkezett meg; a híd már kérte a küldőtől a folytatást — várd meg, ne a csonkán dönts]" : "";
+  return `[Telegram inbound | ${sanitize(who)} id=${fromId} | chat=${chatId} | msg=${messageId}${rt}${ed}${lc}]: ${sanitizeBody(text, { where: fullTextWhere({ updateId, messageId }) })}${cutNote}`
     + replyHint({ chatId, messageId, env });
 }
 

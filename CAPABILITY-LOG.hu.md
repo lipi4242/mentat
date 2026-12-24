@@ -243,3 +243,27 @@ A `capability-log.json`-ból generált fájl, kézzel ne írd.
 - Egy meglévő teendőlista terv szerint rendbe tehető. Az admin worker scripts/todo-tidy.mjs szkriptje megtervezi a takarítást: listafej-előtagok, ismétlődő listák és tételek, a leírások brain: sorai agyhivatkozásként, és kérésre a projekt PM-je; a régóta lejárt ismétlődőket és a lezárt szülő alatti nyitott teendőket csak jelenti. A tervet egy ember alkalmazza, automatikus mentés után. (Bővült: `admin`)
 - Szigorúbb flotta. Unitnév vagy környezeti érték nem csempészhet sort vagy útvonalat a systemd-unitba, az alapellenőrzés lassú mintája újra lineáris, a képesség- és ágensszonda nem futtat git statust, a box-upgrade békén hagyja más eszköz karbantartási zárját, és az összegzése minden kihagyott ágenst megnevez: miért maradt ki, és mi fejezi be. A fleet parancsainak és kapcsolóinak van súgója (a login, a secrets, a plugin és az incident később). Az admin flottanézetében a todo-tükör csak valódi változáskor ír eseményt, az elakadt eredmények auditja pedig műveletenként egyszer számol, ellenőrzi az azonosítót, és óránként korlátos. (Javult: `fleet`, `admin`)
 
+## 0.9.0 (még nincs kiadva)
+
+### Proaktivitás és ütemezés
+
+- A teendőparancsok Windowson is működnek. Windowson eddig minden teendőparancs elutasította a kulcsfájlt, és egy ékezetes betű leállíthatta. Macen és Linuxon nincs változás. Háttérütemezés Windowson továbbra sincs. (Javult: `engine.todo`)
+
+### Munkavégzés és projektek
+
+- Több asszisztens dolgozhat egy projekten. Az egy gépen és egy repóban futó Claude Code-, Codex-, Pi- és OpenCode-munkamenetek feladatot és útvonalat foglalnak, kérdeznek egymástól, átnéznek egy pontos commitot, és átadják a feladatot. Egy eltűnt munkamenet feladata csak a gazda szavára kerül máshoz. A tábla megállapodás, nem zár, és egy másik munkamenet jóváhagyása sosem engedély a merge-re vagy a kiadásra. (Új: `board`)
+
+### Biztonság és kontroll
+
+- Három új AI-program: Codex, Pi és OpenCode. A Home a Codex, a Pi és az OpenCode nyitott munkameneteit is mutatja, és azt is, be vannak-e jelentkezve; a közös munkatáblához mindhárom csatlakozhat. A Pibe és az OpenCode-ba egy parancs telepíti a titok- és az azonosság-kaput, a --check pedig megmondja, be vannak-e kapcsolva; a Codex ezeket még nem kapja meg, és Windowson még nem működnek. Ha a kapuk nem töltődnek be, az OpenCode hibát mutat, és nélkülük fut tovább, a Pi el sem indul. A memória, a szerepek, a Telegram és a flotta továbbra is a Claude Code-ban fut. (Új: `guard.harness`)
+- Egy hibás szerepőr nem zárja ki az ágenst. Ha az őr nem tudja, melyik szerep érvényes, az ágens a saját mappájában olvashat és üzenetet küldhet. Ha az őr saját fájljai hiányoznak, csak a leírt letöltő sor megy át. A fleet doctor a hibát a javításával együtt mutatja. (Javult: `guard`)
+- Kevesebb elakadás az átírható parancsoknál. A cd utáni írást és az ellenőrizetlen változót tartalmazó rm parancsot a hook azonnal, a pontos átírással utasítja el, így az ágens magától továbbmegy. A titok-kapu ritkábban tilt tévesen, és megmondja, mit tegyen helyette. (Javult: `guard`)
+
+### Működés és rugalmasság
+
+- Home: egy oldal, ahol látszik, ki min dolgozik. A saját gépeden futó oldal mutatja a munkacsomagokat a rajtuk dolgozó ágensekkel, az összes ágenst, a gépeket és a backlogot, mindegyiket saját oldallal. Csak ezen a gépen érhető el; Tailscale-lel vagy Cloudflare-rel a gazdája kívülről is megnyithatja, a fiókok oldala nélkül. Csak azt írja, amit a gazdája ott megtesz, és amit egy program nem jelent, az ismeretlenként látszik. (Új: `home`)
+- A frissítés elmondja, mi az újdonság, és mit kapcsolhatsz be. Frissítés után az ágens elmondja, mi változott az előző verziód óta: amit te is észreveszel, és ami a háttérben segíti. Utána felajánlja azokat a választható részeket, amelyek a gépedre illenek, például a Home-ot, és megkérdezi, hol nyíljon meg: csak ezen a gépen, Tailscale-en vagy Cloudflare-en át is, vagy sehol. A nemet megjegyzi. (Bővült: `mentat.status`)
+- A frissítés megáll, mielőtt elrontaná a saját csomagodat. Ha egy saját csomagod nem fogadja az új motort, a frissítés semmin nem változtat, megnevezi a fájlt, és megmondja, mit írj bele. Pótolja azt a szerepfájlt is, amelyet a mentat.json felsorol, de a mappából hiányzik; meglévőt nem ír felül. (Javult: `mentat.status`)
+- Barátságosabb engedélykérés Telegramon, és nincs némán levágott üzenet. Az engedélykérés közérthetően írja le, miről van szó, két gombbal, és egy válasz nem juthat el egy későbbi kéréshez. A Telegram által levágott üzenetet a híd megjelöli, és elkéri a folytatását. A delivery.mjs --events szöveg nélkül sorolja fel az üzeneteket és a reakciókat. (Javult: `fleet`)
+- A riasztás megmondja a teendőt, és kevesebb jön. A riasztás közérthető, és egy beírható mondattal zárul; a teendő nélküli újraindítás és promptváltozás csak a naplóba kerül. A fleet doctor pirosat jelez, ha egy futó ágensnél idegen, titoknak látszó változó van; nevet ír ki, értéket soha. (Javult: `fleet`)
+

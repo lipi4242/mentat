@@ -6,42 +6,11 @@
                            ps e/eww, systemctl … show-environment
     search_args(name, args)  grep/rg/ag-nál a keresett MINTA nem út: kiveszi, a -f/--file fájlját meghagyja
 """
-import os
 import re
 
-from titok_minta import name_hit, secret
-from vedett_ut import STRINGS
-
-#: Azonosító alakú literál (`owner_token`, `api_key`): mezőnév vagy változónév, nem fájlnév — csak akkor
-#: tilt, ha ilyen nevű fájl tényleg ott van a cwd-ben (élő hiba, 2026-11-07: a heartbeat `owner_token` mezője).
-IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+from titok_kodlit import code  # noqa: F401  (a titok_olvas innen importálja; 12-17-ig itt élt)
 
 PROC = re.compile(r"/proc/[^\s'\"]*/environ")
-ENVDUMP = re.compile(r"/proc/[^\s'\"]*/environ|\bprint\(\s*(dict\()?os\.environ\s*\)?\)|"
-                     r"json\.dumps\(\s*(dict\()?os\.environ|JSON\.stringify\(\s*process\.env\s*\)|"
-                     r"console\.log\(\s*process\.env\s*\)|os\.environ\.items\(\)")
-
-
-def code(text, cwd, lel):
-    """Értelmezőnek adott kód: környezet-kiírás, vagy titokra mutató szövegliterál."""
-    if ENVDUMP.search(text):
-        return "környezet kiírása"
-    for m in STRINGS.finditer(text):
-        lit = next(g for g in m.groups() if g is not None)
-        if "\n" in lit or not lit.strip():
-            continue
-        if "/" in lit or lit.startswith("~"):
-            why = secret(lit, cwd, lel)
-            if why:
-                return why
-        elif name_hit(os.path.basename(lit)):
-            # Azonosító (`owner_token`) vagy szóközös szabad szöveg („a Linear app-token kivezetése”):
-            # mezőnév vagy mondat, nem fájlnév — csak akkor tilt, ha ilyen nevű fájl tényleg van.
-            if (IDENT.match(lit) or any(c.isspace() for c in lit)) and \
-                    not os.path.lexists(os.path.join(cwd or ".", lit)):
-                continue
-            return "kulcsfájl-név a kódban"
-    return None
 
 
 def envdump(name, args):
@@ -106,7 +75,8 @@ def _ps_env(args):
 
 SEARCHERS = {"grep", "egrep", "fgrep", "zgrep", "rg", "ag"}
 VALUE_OPTS = {"-m", "-A", "-B", "-C", "-d", "-D", "-g", "-t", "-T", "-j", "-M", "--max-count", "--context",
-              "--after-context", "--before-context", "--glob", "--iglob", "--type", "--type-not", "--max-depth"}
+              "--after-context", "--before-context", "--glob", "--iglob", "--type", "--type-not", "--max-depth",
+              "--exclude", "--exclude-dir", "--include", "--exclude-from"}
 
 
 def search_args(name, args):
@@ -137,4 +107,5 @@ def search_args(name, args):
             out.append(a)
         else:
             pos.append(a)
-    return out + (pos if explicit else pos[1:])
+    pos = pos if explicit else pos[1:]
+    return out + (["--"] if dashdash and pos else []) + pos  # a `--` utáni szó fájl, nem kapcsoló

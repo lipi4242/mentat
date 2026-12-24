@@ -76,7 +76,7 @@ class TestRequestedRestartIsFree(Box):
             self.down_and_reconcile(t + 60 * i)
         lines = self.down_and_reconcile(t + 300)
         self.assertEqual(self.started(), 3)
-        self.assertTrue(any("restart/óra elfogyott" in x for x in lines), lines)
+        self.assertTrue(any("többször nem próbálom" in x for x in lines), lines)
 
     def test_requested_stop_returns_even_with_exhausted_budget(self):
         t = time.time()

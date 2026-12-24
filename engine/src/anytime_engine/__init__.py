@@ -34,5 +34,17 @@ the `anytime_cases` concern pack).
 Consumer repos vendor a copy via `sync-to.sh` — never edit the vendored copy
 directly.
 """
+import os
+import sys
 
-__version__ = "0.8.3"
+__version__ = "0.9.0"
+
+
+def utf8_streams(system: str = os.name) -> None:
+    """Windows gives a piped stream its code page: "ő" is a crash or a wrong letter there. Every
+    command of the engine and its packs passes through this import."""
+    for s in (sys.stdin, sys.stdout, sys.stderr) if system == "nt" else ():
+        getattr(s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
+
+
+utf8_streams()

@@ -81,8 +81,10 @@ class GuardTest(GuardBase):
         self.assertIn("asszisztens", reason)
         self.assertIn("MENTAT_ROLE=<", reason)
 
-    def test_unknown_role_denies_everything(self):
-        self.assertEqual(self.decide("Read", {"file_path": "README.md"}, "kiado"), "deny")
+    def test_unknown_role_is_read_only(self):  # #315: csak-olvasó, nem teljes némaság
+        self.assertEqual(self.decide("Read", {"file_path": "README.md"}, "kiado"), "allow")
+        self.assertEqual(self.decide("Edit", {"file_path": "agy/a.md"}, "kiado"), "deny")
+        self.assertEqual(self.decide("Bash", {"command": "ls"}, "kiado"), "deny")
 
     def test_no_roles_denies_nothing(self):
         shutil.rmtree(self.root)
@@ -96,9 +98,10 @@ class GuardTest(GuardBase):
         # a later run with a different env still uses the pin
         self.assertEqual(self.decide("Bash", {"command": "git push origin feat/x"}), "allow")
 
-    def test_missing_role_file_denies(self):
+    def test_missing_role_file_is_read_only(self):  # #315; részletek: test_guard_csakolvas.py
         (self.root / "agy" / "szerepek" / "asszisztens.md").unlink()
-        self.assertEqual(self.decide("Read", {"file_path": "a"}), "deny")
+        self.assertEqual(self.decide("Read", {"file_path": "a"}), "allow")
+        self.assertEqual(self.decide("Write", {"file_path": "a", "content": "x"}), "deny")
 
     def test_session_start(self):
         r = self.run_guard({}, "fejleszto", ["--session-start"])

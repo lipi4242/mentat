@@ -71,7 +71,7 @@ test("wire BE: deliver -> rogzites; ket deadline utan unconfirmed notice + riasz
   const tgCalls = [], alerts = [], injected = [];
   const clock = { t: 5_000_000 };
   const w = createReceiptWire(cfg, { tg: async (m, p) => { tgCalls.push([m, p]); },
-    alert: async (t) => alerts.push(t), now: () => clock.t });
+    alert: async (...a) => alerts.push(a), now: () => clock.t });
   const d = deliverer(dir, (s, l) => { injected.push(l); return { ok: true }; }, w.hooks);
   w.bind(d);
   d.deliver(LINE);
@@ -83,7 +83,8 @@ test("wire BE: deliver -> rogzites; ket deadline utan unconfirmed notice + riasz
   clock.t += 121_000; w.check();
   await new Promise((r) => setImmediate(r));
   assert.equal(alerts.length, 1);
-  assert.match(alerts[0], /msg=7/);
+  assert.match(alerts[0][0], /küldd el újra/);
+  assert.deepEqual(alerts[0][1], { chat: "-100", replyTo: 7 }, "az erintett uzenetre valaszol");
   assert.deepEqual(tgCalls, [["setMessageReaction",
     { chat_id: "-100", message_id: 7, reaction: [{ type: "emoji", emoji: "😨" }] }]]);
   const rows = readdirSync(join(dir, "telegram-inbox")).filter((f) => f.startsWith("delivery-"))
@@ -111,7 +112,7 @@ const notices = (dir) => readdirSync(join(dir, "telegram-inbox")).filter((f) => 
   .flatMap((f) => readFileSync(join(dir, "telegram-inbox", f), "utf8").trim().split("\n").map((l) => JSON.parse(l)))
   .filter((r) => r.type === "notice");
 
-test("wire: nincs transzkript, ket uzenet -> 2 notice, 1 riasztas, 0 reakcio", async () => {
+test("wire: nincs transzkript, ket uzenet -> 2 notice, az embernek semmi (uzemi hiba)", async () => {
   const dir = tempDir("rw-");
   const o = wired(dir, { transcript: false });
   o.d.deliver(LINE);
@@ -121,7 +122,7 @@ test("wire: nincs transzkript, ket uzenet -> 2 notice, 1 riasztas, 0 reakcio", a
   const n = notices(dir);
   assert.equal(n.length, 2);
   assert.ok(n.every((r) => r.event === "inbound_unconfirmed" && r.detail === "no transcript"));
-  assert.equal(o.alerts.length, 1);
+  assert.equal(o.alerts.length, 0);
   assert.equal(o.tgCalls.length, 0);
 });
 
@@ -149,9 +150,8 @@ test("wire: tobb stale egy koron belul -> EGY osszesito riasztas, 0 reakcio, not
   o.w.check();
   await new Promise((r) => setImmediate(r));
   assert.equal(o.alerts.length, 1);
-  assert.match(o.alerts[0], /2 üzenet ellenőrizetlen maradt/);
-  assert.match(o.alerts[0], /msg=7/);
-  assert.match(o.alerts[0], /msg=8/);
+  assert.match(o.alerts[0], /^⚠️ 2 üzenetedről nem tudom biztosan/);
+  assert.doesNotMatch(o.alerts[0], /msg=/);
   assert.equal(o.tgCalls.length, 0);
   const n = notices(dir);
   assert.equal(n.length, 2);

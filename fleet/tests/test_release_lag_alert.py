@@ -89,7 +89,7 @@ class LagAlert(unittest.TestCase):
         self.run_at(T0 + 32 * H, FRESH)
         texts = self.undelivered()
         self.assertEqual(len(texts), 2, texts)
-        self.assertIn("naprakész", texts[1])
+        self.assertIn("új Mentaton", texts[1])
 
     def test_agent_left_behind_by_the_upgrade_counts_as_lag(self):
         self.run_at(T0, FRESH, pending={"a": T0 - 30 * H})

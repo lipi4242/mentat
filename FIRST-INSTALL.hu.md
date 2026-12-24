@@ -33,7 +33,7 @@ Mit csinálj:
 
 ```
 Telepítsd nekem a Mentat asszisztenst ebbe a mappába.
-A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/FIRST-INSTALL.hu.md
+A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/FIRST-INSTALL.hu.md
 Minden lépés előtt mondd el, mit csinálsz.
 ```
 
@@ -45,10 +45,16 @@ Mi fut a gépeden: a Claude ebből a GitHub-repóból (ebből a kiadásból) let
 eszközeit a mappa `.mentat/bin/` alá, minden fájlt összevet a kiadás ujjlenyomat-listájával
 (sha256), és csak utána futtatja őket.
 
-Mihez nyúl: csak ehhez a mappához (ha kéred a motort, a Mentat ezen kiadása egyszer a saját
-mappádba kerül, a `src/mentat` alá, és a motor onnan másolódik ide). Két kivétel van, mindkettőre előbb rákérdez: a git vagy a
+Mihez nyúl: csak ehhez a mappához (ha kéred a motort vagy a Home-ot, a Mentat ezen kiadása
+egyszer a saját mappádba kerül, a `src/mentat` alá; a Home a bejelentkezéskor induló programok közé is
+felveszi magát). Két kivétel van, mindkettőre előbb rákérdez: a git vagy a
 Python telepítése a rendszered saját telepítőjével, és Windowson utána a Claude újraindítása.
 Jelszót, kulcsot vagy kódot sosem kér a chatbe.
+
+**A végén, ha kéred: Home.** Egy oldal, ahol látszik, melyik ágensed min dolgozik, és melyik vár
+rád. A Claude megkérdezi, hol nyíljon meg: csak ezen a gépen, a telefonodon is, vagy sehol. Az egy
+Mentat-példány kell hozzá a saját mappádban, a `src/mentat` alatt, és Macen meg Linuxon utána
+bejelentkezéskor magától elindul.
 
 **Később, ha kéred: teendők + backlog (Mentat Admin).** Nem kötelező webes felület, ahol te és
 az ágenseid teendőket, hosszabb ügyeket és elfogadási feltételekkel ellátott backlogot vezettek,
@@ -64,11 +70,11 @@ Semmi nem települ belőle, amíg nem kéred.
 
 ### Szabályok a telepítés egészére
 
-Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/entry-rules.hu.md`-t, és az 1. lépés előtt kezdve az egész telepítés
+Töltsd le a `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/entry-rules.hu.md`-t, és az 1. lépés előtt kezdve az egész telepítés
 alatt kövesd; ha egy lépés és azok a szabályok ellentmondanak, a szabályok nyernek. Ehhez az
 oldalhoz két külső helyet neveznek meg: az 1. lépés rendszertelepítőit (winget, `xcode-select`,
-apt/dnf), csak a githez és a Pythonhoz; és ha a FELHASZNÁLÓ kéri a motort, az egy Mentat-klónt
-ezen a tagen.
+apt/dnf), csak a githez és a Pythonhoz; és ha a FELHASZNÁLÓ kéri a motort vagy egy választható
+részt, az egy Mentat-klónt ezen a tagen.
 
 ### Az 1. lépés előtt: az első asszisztens szerepe
 
@@ -108,7 +114,7 @@ Python-csomagot: a `9NQ7512CXL7T` a Microsoft Store-ból a Python Install Manage
 ### 2. lépés: az agy berendezése
 
 Töltsd le a
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/reference/initialization.hu.md`
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/reference/initialization.hu.md`
 fájlt (angol nyelvű FELHASZNÁLÓNÁL: `initialization.md`), és kövesd a végéig. Röviden ezt csinálja:
 
 1. egy üzenetben felteszi a pár valódi kérdést (nevek, megszólítás, kér-e emlékeztetőket a
@@ -125,6 +131,13 @@ fájlt (angol nyelvű FELHASZNÁLÓNÁL: `initialization.md`), és kövesd a vé
 
 Semmi nem kerül fel sehová, és távoli repót sem ad hozzá.
 
+### Mit ajánlj fel a végén
+
+Az inicializálás 5. lépése azt ajánlja fel, ami már az első napon hasznos, és illik erre a gépre: a
+Home-ot, ahol látszik, melyik ágens min dolgozik (megkérdezi, hol nyíljon meg), és a biztonsági
+kapukat a Pibe és az OpenCode-ba, ha telepítve vannak. A többi ráér, amíg a FELHASZNÁLÓ megismeri az
+asszisztensét.
+
 ### Amit ne ajánlj fel
 
 - A motor asztali gépen háttér-időzítő nélkül települ: akkor dolgozik, amikor a FELHASZNÁLÓ kéri
@@ -133,4 +146,4 @@ Semmi nem kerül fel sehová, és távoli repót sem ad hozzá.
   --install`); onnantól óránként fut, amíg a gép ébren van. Windowson nincs háttér-ütemezés. Ezt
   mondd meg, ha a motort választja.
 - A flotta (mindig futó ágens, Telegram) Linux-szerverre való, nem erre a gépre. Itt ne ajánld fel.
-  Ha a FELHASZNÁLÓ rákérdez: `https://github.com/lipi4242/mentat/tree/v0.8.3/fleet`.
+  Ha a FELHASZNÁLÓ rákérdez: `https://github.com/lipi4242/mentat/tree/v0.9.0/fleet`.

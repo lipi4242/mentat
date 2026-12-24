@@ -78,10 +78,10 @@ def apply(root, inv, version, a):
     done += sc.scaffold(root, lang, base)
     import mentat_manifest as mm
     mm.update("brain", "installed", version, root)
+    problem = steps.role_files(root, done) or (inv["engine"] and steps.engine(root, version, a.engine_src))
+    if problem:
+        return done, problem
     if inv["engine"]:
-        problem = steps.engine(root, version, a.engine_src)
-        if problem:
-            return done, problem
         done.append("engine re-vendored at v%s, selftest green" % version)
     done += ["onkep %s: %s" % d for d in onkep.apply(root, inv["brain_root"], lang, version, a.adopt_onkep)]
     import mentat_self_image

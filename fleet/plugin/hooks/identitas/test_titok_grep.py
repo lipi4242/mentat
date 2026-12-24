@@ -40,7 +40,7 @@ class MintaNemUt(Base):
         self.assertEqual(search_args("grep", ["-m", "1", "PAT", "f"]), ["-m", "1", "f"])
         self.assertEqual(search_args("grep", ["-e", "PAT", "f"]), ["f"])
         self.assertEqual(search_args("grep", ["-f", "pats", "f"]), ["-f", "pats", "f"])
-        self.assertEqual(search_args("grep", ["--", "-PAT", "f"]), ["f"])
+        self.assertEqual(search_args("grep", ["--", "-PAT", "f"]), ["--", "f"])  # a `--` marad: utána fájl
         self.assertEqual(search_args("cat", ["a", "b"]), ["a", "b"])
 
 

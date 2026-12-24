@@ -104,6 +104,12 @@ def pointer(tpl, name, lang):
                   lambda m: "%s\n\n%s\n\n" % (head, POINTER[lang] % name), tpl, count=1, flags=re.S | re.M)
 
 
+def fill(text, business, sources, root):
+    """A sablon helyőrzői (<BUSINESS>, <FORRASOK>) és az `agy/` a valódi agy-gyökérre."""
+    text = text.replace("<BUSINESS>", business).replace("<FORRASOK>", sources)
+    return text if root == "agy" else re.sub(r"(?<![\w-])agy/", root + "/", text)
+
+
 def write(repo, root, names, lang):
     """Add a block for every role in `names` that has none; never touch an existing block."""
     repo = pathlib.Path(repo)

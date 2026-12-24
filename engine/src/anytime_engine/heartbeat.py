@@ -80,7 +80,7 @@ def write_heartbeat(owner_token: str, started_at: str | None = None, tty: str | 
         dir=hb_path.parent, suffix=".tmp", prefix=".heartbeat-"
     )
     try:
-        with open(fd, "w") as f:
+        with open(fd, "w", encoding="utf-8") as f:
             f.write(payload)
         Path(tmp_path).replace(hb_path)
     except BaseException:

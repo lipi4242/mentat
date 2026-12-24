@@ -41,7 +41,7 @@ def content_hash(pkg: Path) -> str:
 
 def stamp(pkg: Path, version: str = __version__) -> Path:
     out = Path(pkg) / "VERSION"
-    out.write_text(f"version={version}\nsha256={content_hash(Path(pkg))}\n")
+    out.write_text(f"version={version}\nsha256={content_hash(Path(pkg))}\n", encoding="utf-8")
     return out
 
 
@@ -49,7 +49,7 @@ def read_stamp(pkg: Path) -> dict[str, str] | None:
     p = Path(pkg) / "VERSION"
     if not p.exists():
         return None
-    return dict(line.split("=", 1) for line in p.read_text().splitlines() if "=" in line)
+    return dict(line.split("=", 1) for line in p.read_text(encoding="utf-8").splitlines() if "=" in line)
 
 
 def other_copies(root: Path, own: Path) -> list[Path]:

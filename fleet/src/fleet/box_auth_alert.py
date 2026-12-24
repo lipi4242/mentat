@@ -57,17 +57,19 @@ def _stamp_pane(pairs: list[tuple[dict, dict]], seen: dict, now: float) -> None:
 
 
 def text(host: str, acc: str, names: list[str], v: dict, now: float) -> str:
-    who = f"érintett ágens{'ek' if len(names) > 1 else ''}: {', '.join(names)}"
-    cmd = f"fleet login {names[0]}"
+    """TEENDŐ-üzenet: az első mondat a lépés, utána mi áll miatta. Az ok (`why`) a naplóban van."""
+    who, stand = ", ".join(names), "állnak" if len(names) > 1 else "áll"
+    where = f"(gép: {host}, fiók: {acc})"
+    how = f"Írd be egy munkamenetednek a saját gépeden: fleet login {names[0]}. Ad egy linket, a kapott kódot is ott kéri."
     if v["state"] == "expired":
-        since = f" ({_fmt(v['since_s'])} óta)" if v.get("since_s") else ""
-        return (f"🔑 {host} box, {acc} fiók: lejárt a Claude-login{since} — {v['why']}. {who}. "
-                f"Teendő: {cmd} (a fiók többi ágense ugyanazzal gyógyul; restart nem segít).")
+        since = f" {_fmt(v['since_s'])} óta" if v.get("since_s") else ""
+        return (f"🔑 Lépj be újra a Claude-ba {where}. Lejárt a belépés, ezért{since} {stand}: {who}. "
+                f"{how} Egy belépés mindet rendbe teszi, az újraindítás nem segít.")
     if v["state"] == "expiring":
         days = max(0.0, (v["expires_s"] - now) / DAY)
-        return (f"⏳ {host} box, {acc} fiók: a Claude-login {_fmt(v['expires_s'])}-kor lejár "
-                f"(~{days:.1f} nap múlva). {who}. Teendő még előtte: {cmd}.")
-    return f"✅ {host} box, {acc} fiók: a Claude-login helyreállt. {who}."
+        return (f"⏳ Lépj be újra a Claude-ba {where}. A belépés {_fmt(v['expires_s'])}-kor lejár "
+                f"(~{days:.1f} nap múlva). Utána leállna: {who}. {how}")
+    return f"✅ Rendben a belépés {where}. Újra dolgozhat: {who}. Nincs vele dolgod."
 
 
 def run(host: str, pairs: list[tuple[dict, dict]], *, log, **kw) -> None:

@@ -53,7 +53,10 @@ class Uzenet(Alap):
     def test_javaslat_szovege(self):
         self.assertIn("${D:?}", self.msg("D=; rm -rf $D/x"))
         self.assertIn("git -C", self.msg("cd /a && git push"))
-        for m in (self.msg("D=; rm -rf $D/x"), self.msg("ls"), self.msg("x", tool="Edit")):
+        for m in (self.msg("D=; rm -rf $D/x"), self.msg("cd /a && git push")):
+            self.assertIn("ne küldd újra", m)
+            self.assertNotIn("reggeli jelentés", m)  # átírható: folytatni kell, nem kihagyni
+        for m in (self.msg("ls"), self.msg("x", tool="Edit")):
             self.assertIn("Ne próbáld újra", m)
             self.assertIn("reggeli jelentés", m)
 

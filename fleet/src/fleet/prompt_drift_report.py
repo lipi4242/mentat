@@ -1,29 +1,26 @@
-"""A prompt-drift restartok nyoma: napló, első üzenet, körönként egy összesítő.
+"""A prompt-drift restartok nyoma: napló és első üzenet.
 
-Napló (`~/.config/fleet/state/prompt-drift.log`): soronként, tabulátorral
-  időpont · ágens · ok · változott fájlok · eredmény
-A journal (a reconcile kimenete) ugyanezt mondja; a fájl a hosszabb emlékezet.
+Napló (`~/.config/fleet/state/prompt-drift.log`): időpont · ágens · ok · változott fájlok · eredmény.
 
 Az első üzenet (`drift_notice` az ágens állapotában) a restart után a pane-be
 megy, ugyanazokkal az őrökkel, mint a tick (tick_gate_inject.send). Ha a pane
 még foglalt (indul, fut a startup), a következő kör újrapróbálja, NOTICE_TTL_S-ig.
 
-Összesítő: a kör drift-eseményeiből EGY riasztás a meglévő alerts úton. A
-kulcs az események azonosítóiból áll, így egy változatlanul várakozó vagy
-keret nélküli ágens nem riaszt 5 percenként újra (alerts.REPEAT_S).
+Összesítő: a restart, a várakozás és az elfogyott keret CSAK a naplóba megy. 12-23-ig ez is
+Telegram-üzenet volt (két hét alatt 31 darab egy boxról), és a címzettnek egyikkel sem volt
+teendője: a sikertelen restartot a postcheck és a karantén jelzi. A kulcs az események
+azonosítóiból áll, így egy változatlan állapot nem ír 5 percenként új sort (alerts.REPEAT_S).
 
-A csak-jelzés jellegű események (nem megbízható / hibás settings: nincs restart)
-külön, boxonként egy riasztást kapnak, kulcsuk a (fajta, fájl) párok halmaza —
-se az ágens, se a drift kezdete nincs benne. Így egy fiók közös fájlja, amely
-több ágenst érint, egy üzenet; és ha egy ágensnél a drift eltűnik, majd új
-kezdettel visszajön, vagy a fájl tartalma tovább változik, az nem új üzenet
-(NOTICE_REPEAT_S-ig).
+A jelzések (nincs restart) kulcsa boxonként a (fajta, fájl) párok halmaza, ágens és
+drift-kezdet nélkül: a közös fájl egy bejegyzés, a billegés nem új (NOTICE_REPEAT_S-ig).
+A hibás settings riaszt (teendő); a csak-jelzés CSAK a naplóba megy — 12-16: Telegramon
+zaj volt, a címzettnek nem volt vele teendője.
 """
 from __future__ import annotations
 import hashlib
 import time
 
-from fleet import CONFIG_DIR, alerts, prompt_drift, requested_stop
+from fleet import CONFIG_DIR, alerts, prompt_drift, requested_stop, uzenet
 from fleet.prompt_drift_text import safe_name, shown
 
 LOG_PATH = CONFIG_DIR / "state" / "prompt-drift.log"
@@ -77,44 +74,53 @@ def event(entry: dict, action: str, reason: str, m: dict, st: dict, now: float) 
 
 
 def summarize(events: list[dict], host: str | None, now: float, env_for) -> str | None:
-    """A kör eseményeiből legfeljebb két riasztás: a restart/várakozás-ág és a csak-jelzés ág."""
+    """Riasztás csak a hibás settingsből lesz (teendő); minden más napló."""
     notices = [e for e in events if e["kind"] in _NOTICE]
     rest = [e for e in events if e["kind"] not in _NOTICE]
-    res = [r for r in (_summarize_rest(rest, host, now, env_for), _summarize_notices(notices, host, now, env_for)) if r]
-    return ",".join(res) or None
+    res = [rest and _summarize_rest(rest, now), _summarize_notices(notices, host, now, env_for)]
+    return ",".join(r for r in res if r) or None
+
+
+def _notice_key(events: list[dict]) -> str:
+    pairs = sorted({f"{e['kind']}:{f}" for e in events for f in (e["files"] or ["-"])})
+    return "prompt-drift:jelzes:" + hashlib.sha256("|".join(pairs).encode()).hexdigest()[:16]
 
 
 def _summarize_notices(events: list[dict], host: str | None, now: float, env_for) -> str | None:
-    if not events:
-        return None
-    pairs = sorted({f"{e['kind']}:{f}" for e in events for f in (e["files"] or ["-"])})
-    key = "prompt-drift:jelzes:" + hashlib.sha256("|".join(pairs).encode()).hexdigest()[:16]
-    groups: dict[str, list[dict]] = {}
+    quiet = [e for e in events if e["kind"] == "csak-jelzes"]
+    loud = [e for e in events if e["kind"] != "csak-jelzes"]
+    res = [_log_only(quiet, now)] if quiet else []
+    if loud:
+        text = uzenet.bad_settings(host or "?", sorted({e["agent"] for e in loud}), sorted({f for e in loud for f in e["files"]}))
+        res.append(_send(_notice_key(loud), text, loud, now, env_for, NOTICE_REPEAT_S))
+    return ",".join(res) or None
+
+
+def _log_only(events: list[dict], now: float) -> str:
+    """Csak napló, (fajta, fájl)-halmazonként NOTICE_REPEAT_S-enként egyszer."""
+    if not alerts.stamp(_notice_key(events), now=now, repeat_s=NOTICE_REPEAT_S):
+        return "dup"
     for e in events:
-        groups.setdefault(e["id"], []).append(e)
-    lines = [f"🔄 {host or '?'}: prompt-változás, csak jelzés ({len(events)} ágens)"]
-    for g in groups.values():
-        lines.append(f"- {', '.join(e['agent'] for e in g)}: {g[0]['result']} — {g[0]['reason']}")
-    return _send(key, lines, events, now, env_for, NOTICE_REPEAT_S)
+        log_line(e["agent"], e["reason"], e["files"], e["result"], now)
+    return "log"
 
 
-def _summarize_rest(events: list[dict], host: str | None, now: float, env_for) -> str | None:
-    if not events:
-        return None
+def _summarize_rest(events: list[dict], now: float) -> str:
     key = "prompt-drift:" + hashlib.sha256("|".join(sorted(e["id"] for e in events)).encode()).hexdigest()[:16]
-    lines = [f"🔄 {host or '?'}: prompt-változás / kért újraindítás ({len(events)} ágens)"]
+    if not alerts.stamp(key, now=now):
+        return "dup"
     for e in events:
-        lines.append(f"- {e['agent']}: {e['result']} — {e['reason']}")
-    return _send(key, lines, events, now, env_for, alerts.REPEAT_S)
+        if e["kind"] != "restart":   # a restart sorát a végrehajtás már írta
+            log_line(e["agent"], e["reason"], e["files"], e["result"], now)
+    return "log"
 
 
-def _send(key: str, lines: list[str], events: list[dict], now: float, env_for, repeat_s: float) -> str:
+def _send(key: str, text: str, events: list[dict], now: float, env_for, repeat_s: float) -> str:
     """A riasztás; a sorok a naplóba is (ha nem ismétlés)."""
-    res = alerts.alert(key, "\n".join(lines), agent_env_file=env_for(events[0]["agent"]), now=now, repeat_s=repeat_s)
+    res = alerts.alert(key, text, agent_env_file=env_for(events[0]["agent"]), now=now, repeat_s=repeat_s)
     if res != "dup":
         for e in events:
-            if e["kind"] != "restart":   # a restart sorát a végrehajtás már írta
-                log_line(e["agent"], e["reason"], e["files"], e["result"], now)
+            log_line(e["agent"], e["reason"], e["files"], e["result"], now)
     return res
 
 

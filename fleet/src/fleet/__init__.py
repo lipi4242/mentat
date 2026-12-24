@@ -5,13 +5,14 @@ A registry (agents.json, boxes.json, …) NEM a csomag része: egy konkrét
 flotta példány-adata, külön (privát) helyen él. Az útvonalát a
 `registry_dir()` oldja fel, minden híváskor újra.
 """
+from __future__ import annotations
 import os
 from pathlib import Path
 
 #: A csomag verziója. Ugyanez a szám él a plugin manifestjében és a
 #: `bridge/VERSION`-ben csak akkor egyezik, ha a release-tuple azt mondja —
 #: a három réteg külön verziózódik, a `fleet release` írja össze őket.
-__version__ = "1.8.1"
+__version__ = "1.9.0"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES_DIR = REPO_ROOT / "templates"

@@ -37,7 +37,7 @@ import time
 from pathlib import Path
 
 from fleet import CONFIG_DIR, alerts, dup, install_backup, maintenance, reconcile_sys, requested_stop, signals
-from fleet import box_auth_alert, prompt_drift, prompt_drift_report
+from fleet import box_auth_alert, prompt_drift, prompt_drift_report, uzenet
 from fleet.registry import is_dormant, load_agents, agents_for_host, local_host
 from fleet import liveness
 from fleet.liveness import TRANSCRIPT_FRESH_S
@@ -147,7 +147,7 @@ def decide(entry: dict, m: dict, st, *, unit_active: bool | None,
         if budget_left(st, now) == 0:
             recent = [t for t in st.get("restarts", []) if now - t < BUDGET_WINDOW_S]
             ep = int(min(recent)) if recent else 0   # a keret-epizód azonosítója: a legrégebbi restart ideje
-            return [(f"alert:budget:{a}:{ep}", f"{a}: {RESTART_BUDGET} restart/óra elfogyott, nem indítom újra")]
+            return [(f"alert:budget:{a}:{ep}", uzenet.budget(a, RESTART_BUDGET))]
         return [("start" if not unit_active else "restart", "nincs claude-processz")]
     # fut — függő postcheck?
     pp = st.get("pending_postcheck")
@@ -160,11 +160,10 @@ def decide(entry: dict, m: dict, st, *, unit_active: bool | None,
         if _left(st.get("bridge_restarts", []), now) > 0:
             acts.append(("restart_bridge", s["channel"]["detail"]))
         else:
-            acts.append((f"alert:bridge-budget:{a}", f"{a}: a híd {RESTART_BUDGET}× újraindítva egy órán belül, "
-                         f"még mindig 409 — {dup.HINT_409}"))
+            acts.append((f"alert:bridge-budget:{a}", uzenet.bridge(a, RESTART_BUDGET)))
     if s["rc"]["state"] == "disconnected":
         acts.append((f"alert:rc:{a}:{s['process']['data'].get('started_s')}",
-                     f"{a}: RC leszakadt a futó processz alatt — restart javítja, kézzel"))
+                     uzenet.remote(a)))
     auth = s.get("auth") or {}
     if auth.get("state") == "expired":
         # restart nem gyógyítja; a riasztás fiókonként EGY, a kör végén (box_auth_alert)
@@ -175,7 +174,7 @@ def decide(entry: dict, m: dict, st, *, unit_active: bool | None,
         if MEMORY_ACT and idle and budget_left(st, now) > 0:
             acts.append(("planned_restart", f"{rss} MB > {MEMORY_MAX_MB} MB, idle"))
         else:
-            acts.append((f"alert:memory:{a}:{rss // 200}", f"{a}: {rss} MB memória (küszöb {MEMORY_MAX_MB})"))
+            acts.append((f"alert:memory:{a}:{rss // 200}", uzenet.memory(a, rss, MEMORY_MAX_MB)))
     sch = s["schedule"]
     if sch["state"] == "stale":
         period = sch["data"].get("period_s") or 1800
@@ -185,7 +184,7 @@ def decide(entry: dict, m: dict, st, *, unit_active: bool | None,
         limit = float(entry.get("silence_after_s") or period * SILENCE_PERIODS)
         if age > limit:
             acts.append((f"alert:silence:{a}:{int(age // limit)}",
-                         f"{a}: {int(age // 3600)} órája nem tickelt (periódus {int(period // 60)} perc)"))
+                         uzenet.silence(a, int(age // 3600), int(period // 60))))
     rearm = liveness.rearm_reason(entry, m)
     if rearm:
         acts.append(("rearm", rearm))
@@ -259,7 +258,7 @@ def _record_postcheck(entry: dict, st: dict, r: dict, *, log, sysctl=None) -> No
         from fleet import kepesseg_riaszt
         log(f"{a}: riasztás [{kepesseg_riaszt.alert_red(a, r['problems'])}] képesség")
     elif install_backup.restore(entry, STATE_DIR, sysctl=sysctl or _sysctl, log=log,
-                                alert=lambda k, msg: alerts.alert(k, msg, agent_env_file=env_file)):
+                                alert=lambda k, _: alerts.alert(k, uzenet.rolled_back(a), agent_env_file=env_file)):
         st["pending_postcheck"] = {"restart_at": time.time()}   # a visszaállított unit is postchecket kap
     else:
         st["failed_postchecks"] = st.get("failed_postchecks", 0) + 1
@@ -268,8 +267,7 @@ def _record_postcheck(entry: dict, st: dict, r: dict, *, log, sysctl=None) -> No
         if st["failed_postchecks"] >= QUARANTINE_AFTER:
             st["quarantined"] = True
             st["quarantined_at"] = time.time()   # az epizód azonosítója: egy újabb karantén újabb riasztás
-            alerts.alert(f"quarantine:{a}:{int(st['quarantined_at'])}", f"⛔ {a}: {QUARANTINE_AFTER} bukott postcheck, karanténban. "
-                         f"Utolsó: {'; '.join(r['problems'])}", agent_env_file=env_file)
+            alerts.alert(f"quarantine:{a}:{int(st['quarantined_at'])}", uzenet.quarantine(a, QUARANTINE_AFTER), agent_env_file=env_file)
     save_state(a, st)
 
 
@@ -459,7 +457,7 @@ def _locked_round(observe, only, now, agents, measure, unit_active, execute_fn, 
         msg = dup.dup_message(fe, pid, host)
         log(msg + ("" if acting else " (nem riasztok: megfigyelés)"))
         if acting:
-            alerts.alert(f"dup:{fe['agent']}:{host}", msg,
+            alerts.alert(f"dup:{fe['agent']}:{host}", uzenet.twice(fe["agent"], fe["host"], host),
                          agent_env_file=_env_paths(fe))
     for e in agents_for_host(host or "", all_agents):
         if only and e["agent"] != only:

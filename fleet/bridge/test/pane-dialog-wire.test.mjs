@@ -5,16 +5,17 @@ import { createHandlers } from "../lib/handlers.mjs";
 import { loadConfig } from "../lib/config.mjs";
 import { createBridge } from "../bridge.mjs";
 import { tempDir } from "./tmp.mjs";
-import { PRIVACY, fakeTmux, setup } from "./fixtures/pane-dialog.mjs";
+import { PRIVACY, fakeTmux, setup, settle } from "./fixtures/pane-dialog.mjs";
 
-test("handler: allowlistes /igen -> a valaszolo kapja, a pane-be sor nem megy, naplo kind=dialog", () => {
+test("handler: allowlistes /igen -> a valaszolo kapja, a pane-be sor nem megy, naplo kind=dialog", async () => {
   const s = setup(PRIVACY);
-  s.tick(0); s.tick(60_000);
+  await s.tick(0); await s.tick(60_000);
   const delivered = [], logged = [];
   const h = createHandlers({ groupId: "-1", allowIds: ["42"], requireMention: false, maxFileBytes: 1,
     bot: () => ({ username: "botty", id: 5 }), deliver: (l) => delivered.push(l), enqueueMedia: () => {},
-    logInbound: (r) => logged.push(r), onHelp: (a) => s.answer(a) || false });
+    logInbound: (r) => logged.push(r), onHelp: (a) => s.d.answer(a) || false });
   h.handleMessage({ message_id: 9, date: 1, chat: { id: -1, type: "group" }, from: { id: 42, first_name: "K" }, text: "/igen" });
+  await settle();
   assert.deepEqual(delivered, []);
   assert.equal(logged[0].kind, "dialog");
   assert.deepEqual(s.tmux.keys, [["send-keys", "-t", "s", "-l", "--", "1"]]);
@@ -27,7 +28,7 @@ test("createBridge: a watch es a valaszolo a deps.spawn-on at latja a pane-t; ri
     SUBETHA_TELEGRAM_API: "http://127.0.0.1:9" });
   const b = createBridge(cfg, { spawn: tmux.spawn });
   b.dialogs.check();
-  assert.equal(b.dialogs.alerted(), null, "turelmi ido elott nincs riasztas");
+  assert.equal(b.dialogs.asked(), null, "turelmi ido elott nincs riasztas");
   b.processUpdate({ update_id: 1, message: { message_id: 3, date: 1, chat: { id: -100, type: "group" },
     from: { id: 42, first_name: "K" }, text: "/igen" } });
   assert.deepEqual(tmux.keys, []);

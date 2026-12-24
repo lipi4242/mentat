@@ -179,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     unit_dir = Path(args.unit_dir)
     unit_dir.mkdir(parents=True, exist_ok=True)
     for fname, body in units.items():
-        (unit_dir / fname).write_text(body)
+        (unit_dir / fname).write_text(body, encoding="utf-8")
         print(f"wrote {unit_dir / fname}")
     if not args.no_enable:
         for cmd in enable:

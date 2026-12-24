@@ -18,9 +18,10 @@ import pathlib
 import re
 import subprocess
 
+import mentat_upgrade_packs as packs
+
 IDS = ("reference-manual", "layers", "brain-dumps", "entities", "files", "frameworks", "claims",
        "large-work", "intake")
-RETIRED = ("calendar_reconcile",)  # engine modules a re-sync removes (engine/release/sync-to.sh)
 STOP = {"box": "this is a fleet agent on a server: upgrade it there with `fleet box-upgrade --to v%s --dry-run`, "
                "then the same without --dry-run (UPGRADE.md, \"A fleet agent on a server\")",
         "none": "there is no Mentat brain here (no AGENTS.md): use FIRST-INSTALL.md instead"}
@@ -59,20 +60,6 @@ def knowledge_dirs(root):
                   if p.parent.name not in SKIP and not p.parent.name.startswith("."))
 
 
-def retired_imports(root):
-    """Files outside the engine that import a module the new engine no longer has."""
-    out = []
-    for d, dirs, names in os.walk(root):
-        dirs[:] = [x for x in dirs if x not in SKIP]
-        for n in names:
-            if n.endswith((".py", ".sh")):
-                p = pathlib.Path(d) / n
-                text = p.read_text(encoding="utf-8", errors="replace")
-                if any(re.search(r"anytime_engine[.\s].*%s|%s.*anytime_engine" % (m, m), text) for m in RETIRED):
-                    out.append(p.relative_to(root).as_posix())
-    return sorted(out)
-
-
 def inventory(root):
     root = pathlib.Path(root).resolve()
     man, loc = _json(root / "mentat.json"), _json(root / ".mentat" / "local.json")
@@ -97,7 +84,7 @@ def inventory(root):
     agent = man.get("agent") if isinstance(man.get("agent"), dict) else {}
     lang = agent.get("language") or ("hu" if len(re.findall(r"[áéíóöőúüű]", text.lower())) > 5 else "en")
     warnings = []
-    imports = retired_imports(root) if has_pkg else []
+    imports = packs.retired_imports(root, SKIP) if has_pkg else []
     if imports:
         warnings.append("these files import an engine module the new engine removes: " + ", ".join(imports))
     if kind != "box" and comp.get("engine") and not has_pkg:
@@ -142,4 +129,4 @@ def blockers(inv, version, lang, agent, bin_dir):
                 (lang, "UPGRADE.hu.md" if lang == "hu" else "UPGRADE.md"))
     if inv["kind"] == "pre-0.5" and not agent:
         return "a pre-0.5 brain has no recorded agent name: ask the USER, then pass --agent NAME"
-    return None
+    return packs.problem(inv["root"], inv["engine"]["packs"], version) if inv["engine"] else None

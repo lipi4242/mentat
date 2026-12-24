@@ -159,6 +159,19 @@ notice-okat eseményenként (`notice: inbound_unconfirmed 2, webhook_failed 1, �
 megválaszolatlan bejövőket és a bizonytalan (`unknown`) küldéseket. Kilépési
 kód: `0` rendben, `2` van megválaszolatlan vagy `unknown`, `1` használati hiba.
 
+### Az eseménynapló szűrt nézete (`--events`)
+
+```
+node ~/.config/<ágens>/sub-etha/delivery.mjs --events [--chat <id>] [--since <ISO-idő>] [--day YYYY-MM-DD] [--json]
+```
+
+Az `events-*.jsonl` a nyers Telegram-update, benne a teljes üzenetszöveg; a titok-kapu ezért
+irányít ide. Ez a nézet soronként csak azonosítókat ad: `update_id`, fajta (`message`,
+`edited`, `reaction`, …), `chat_id`, `message_id`, a feladó id-je és keresztneve, a reakció
+emojija, a `reply_to` és az időpont. Üzenetszöveg, média, gomb-adat, felhasználónév nem kerül
+ki. A `--since` a megadott nap fájljától olvas, és időre szűr; nélküle a `--day` (alapból a
+mai) nap. Ezzel igazolható egy emberi 👍 egy adott üzeneten (`reaction`, `message_id`, `from`).
+
 ## Példa
 
 ```json

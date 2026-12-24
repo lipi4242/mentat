@@ -132,7 +132,7 @@ def shell_executor(cmd: str) -> Executor:
         env = dict(os.environ, ANYTIME_PLAN_PATH=str(config.plan_path()))
         payload = json.dumps(plan, ensure_ascii=False, default=str)
         return subprocess.run(cmd, shell=True, input=payload, text=True,
-                              cwd=config.repo_root(), env=env).returncode
+                              cwd=config.repo_root(), env=env, encoding="utf-8").returncode
     return run
 
 

@@ -100,5 +100,15 @@ class Box(unittest.TestCase):
     def restarts(self):
         return [c for c in self.calls if c[0] == "restart"]
 
+    def logged(self) -> list[str]:
+        p = self.d / "st" / "prompt-drift.log"
+        return p.read_text().splitlines() if p.exists() else []
+
+    def assert_logged_only(self, word: str) -> None:
+        """Csak-jelzés: nincs restart, nincs Telegram, a napló viszi (12-16)."""
+        self.assertEqual(self.restarts(), [])
+        self.assertEqual(self.alerts, [])
+        self.assertTrue(any(word in row and "csak-jelzes" in row for row in self.logged()), self.logged())
+
     def st(self, name="probe-agent"):
         return reconcile.load_state(name)

@@ -58,6 +58,11 @@ class BoxConfig(unittest.TestCase):
                          ("https://todo.example/api/todo/v1", "kata", str(self.tok)))
         self.assertEqual(s.token(), "not-a-real-token")
 
+    def test_a_key_others_can_read_is_refused_where_modes_mean_something(self):
+        for mode, system, refused in ((0o644, "posix", True), (0o640, "posix", True), (0o600, "posix", False),
+                                      (0o666, "nt", False)):  # Windows: 0666 for every file
+            self.assertEqual(settings._open_to_others(mode, system), refused, (oct(mode), system))
+
     def test_unmapped_agent_uses_its_own_name(self):
         os.environ["FLEET_AGENT"] = "kata"
         self.assertEqual(settings.load(self.root).handle, "kata")

@@ -32,6 +32,8 @@ GENERIC = ("Ehhez emberi jóváhagyás kellene, de most senki nem tudja megadni 
            "nincs a gépnél, vagy csak Telegramon/RC-n ér el). Ne próbáld újra ugyanezt a parancsot. "
            "Válassz biztonságosabb utat, vagy hagyd ki, és írd be a reggeli jelentésedbe, mit "
            "hagytál ki és miért.")
+ATIR = "Nem futott le, de átírva folytathatod, emberre nem kell várni. "
+UTANA = "Írd át most, és folytasd a munkát; ugyanezt az alakot ne küldd újra."
 HINTS = {
     "rm-valtozo": ("Az `rm` egy ellenőrizetlen változót kap útvonalként (`$D/...`); ha a változó üres, "
                    "a `/`-től törölne. Írd át így: `rm -rf \"${D:?}/x\"` (a `:?` üres változónál "
@@ -68,10 +70,12 @@ def shape(tool_name, tool_input):
 
 
 def message(tool_name, tool_input):
+    """Egy üzenet egy teendőt mond: átírhatónál az átírást, másnál a biztonságosabb utat."""
     hint = HINTS.get(shape(tool_name, tool_input))
+    if hint:
+        return ATIR + hint + " " + UTANA
     tool = tool_name if isinstance(tool_name, str) else "?"
-    head = "Megtagadva (%s), mert nincs, aki jóváhagyja. " % tool[:60]
-    return head + (hint + " " if hint else "") + GENERIC
+    return "Megtagadva (%s), mert nincs, aki jóváhagyja. " % tool[:60] + GENERIC
 
 
 def mask(text):

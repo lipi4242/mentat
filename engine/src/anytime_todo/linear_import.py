@@ -32,10 +32,10 @@ def _now() -> str:
 def started_at(state_file: Path, now: str | None = None) -> str:
     """import_started_at is recorded once, then reused by every rerun."""
     try:
-        return json.loads(state_file.read_text())["import_started_at"]
+        return json.loads(state_file.read_text(encoding="utf-8"))["import_started_at"]
     except (OSError, ValueError, KeyError):
         ts = now or _now()
-        state_file.write_text(json.dumps({"import_started_at": ts}))
+        state_file.write_text(json.dumps({"import_started_at": ts}), encoding="utf-8")
         return ts
 
 
@@ -101,8 +101,8 @@ def main(argv=None, client=None) -> int:
     ap.add_argument("--started-at", help="override import_started_at (tests)")
     a = ap.parse_args(argv)
     try:
-        export = json.loads(Path(a.export).read_text())
-        mp = json.loads(Path(a.map).read_text())
+        export = json.loads(Path(a.export).read_text(encoding="utf-8"))
+        mp = json.loads(Path(a.map).read_text(encoding="utf-8"))
         if a.dry_run:                 # a dry run must not write even the state file
             started = a.started_at or _now()
         else:

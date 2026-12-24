@@ -7,6 +7,7 @@
 // bekovetkezo osszeomlas nemán vinne el a sorelemet. Ezert a puffer lemezen is
 // el, es indulaskor MINDEN benne maradt album azonnal kimegy (resume).
 // Duplikalas elkepzelheto — "inkabb ketszer, mint hogy elvesszen".
+import * as msg from "./messages.mjs";
 import { join } from "node:path";
 import { saveJsonStrict, loadJsonQuarantine } from "./jsonfile.mjs";
 import { sanitize, safeName } from "./sanitize.mjs";
@@ -45,7 +46,7 @@ export function createAlbums({
       log("album kiküldés hiba (a puffer megmarad, restart újrapróbálja):", e.message);
       if (!flushAlerted) {
         flushAlerted = true;
-        alert(`egy album kiküldése nem sikerült (${e.message}) — a puffer megmaradt, restart után újrapróbálom.`)
+        alert(msg.albumFailed())
           .catch(() => {});
       }
     }

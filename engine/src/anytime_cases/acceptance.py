@@ -50,7 +50,7 @@ def check(root: Path, cid: str, occs: list[dict[str, Any]], text: str, lang: str
             json.dump(doc, fh, ensure_ascii=False)
         argv = [sys.executable, str(tool), "--repo", str(root)] + (["--lang", lang] if lang in ("hu", "en") else [])
         r = subprocess.run(argv + (["--part"] if part else []) + [cid, path],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, encoding="utf-8")
         words = (r.stdout.strip() or r.stderr.strip() or "exit %d" % r.returncode)
         return r.returncode == 0, words
     except (OSError, subprocess.SubprocessError) as e:

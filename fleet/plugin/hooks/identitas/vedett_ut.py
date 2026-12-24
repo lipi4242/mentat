@@ -32,7 +32,24 @@ def _targets():
     m = os.path.join(_home(), ".mentat")
     # A teljes ~/.mentat/bin/: a kapu ÉS a nemakad kódja, a jegyzékekkel (CISO, 10-24); a
     # ~/.mentat/titkok/: a titok-leltár, a jóváhagyások és a nyugták (csak `fleet secrets` írja, H5)
-    return [os.path.join(m, f) for f in FILES], [os.path.join(m, "bin"), os.path.join(m, "titkok"), OWN]
+    files, codes = _harness()
+    return [os.path.join(m, f) for f in FILES] + files, [os.path.join(m, "bin"), os.path.join(m, "titkok"), OWN] + codes
+
+
+def _harness():
+    """Pi's and OpenCode's settings that load the gate, protected only inside their own sessions: the
+    adapter sets MENTAT_HARNESS, Claude Code never does, so ordinary work there is not stopped."""
+    if not os.environ.get("MENTAT_HARNESS"):
+        return [], []
+    env, h = os.environ.get, _home()
+    pi = [os.path.join(h, ".pi", "agent"), env("PI_CODING_AGENT_DIR")]
+    oc = [os.path.join(h, ".config", "opencode"), env("OPENCODE_CONFIG_DIR"),
+          env("XDG_CONFIG_HOME") and os.path.join(env("XDG_CONFIG_HOME"), "opencode")]
+    real = [[os.path.realpath(os.path.expanduser(d)) for d in ds if d] for ds in (pi, oc)]
+    files = [os.path.join(d, "settings.json") for d in real[0]]
+    files += [os.path.join(d, f) for d in real[1] for f in ("opencode.json", "opencode.jsonc")]
+    files += [os.path.realpath(os.path.expanduser(env("OPENCODE_CONFIG")))] if env("OPENCODE_CONFIG") else []
+    return files, [os.path.join(d, "extensions") for d in real[0]] + [os.path.join(d, "plugins") for d in real[1]]
 
 
 def is_protected(t, ancestors=False):

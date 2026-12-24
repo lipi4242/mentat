@@ -19,6 +19,8 @@ _OPTION = re.compile(r"^(?:❯\s*)?(\d)\.\s+(.+)$")
 _HOOK = re.compile(r"^Hook\b.*\brequires confirmation\b")
 _PLUGIN = re.compile(r"\[plugin:[^\]\s]{1,80}\]")
 _HEAD_MAX = 12
+#: a Claude Code saját ablakának vonalai a 0. oszloptól (a parancs sorai behúzva állnak, nem hamisíthatják)
+_TOP, _EDGE = re.compile(r"^[─━]{20,}\s*$"), re.compile(r"^╌{20,}\s*$")
 
 
 def _strip(line: str) -> str:
@@ -33,6 +35,18 @@ def _sentence(lines: list[str]) -> str:
     t = re.sub(r"\s+", " ", " ".join(lines)).strip()
     m = re.match(r"^.*?[.!?](?=\s|$)", t)
     return _clip(m.group(0) if m else t)
+
+
+def _framed(raw: list[str], q: int) -> tuple[str, list[str]] | None:
+    """(cím, az ok sorai), ha az ablaknak saját vonalai vannak; kilógó tetejű ablaknál a cím üres."""
+    edges = [i for i in range(q) if _EDGE.match(raw[i])]
+    if not edges:
+        return None
+    title = ""
+    if len(edges) > 1:
+        top = max((i for i in range(edges[-2]) if _TOP.match(raw[i])), default=-1)
+        title = next((_strip(x) for x in raw[top + 1:edges[-2]] if x.strip()), "") if top >= 0 else ""
+    return title, [_strip(x) for x in raw[edges[-1] + 1:q] if x.startswith(" │")]
 
 
 def read(text: str | None) -> dict | None:
@@ -50,6 +64,14 @@ def read(text: str | None) -> dict | None:
             options.append(f"{m.group(1)}. {_clip(m.group(2).strip(), 80)}")
         elif options:
             break
+    framed = _framed([x for x in text.rstrip().split("\n")[-TAIL_LINES:]], q)
+    if framed is not None:
+        title, reason = framed
+        plugin = _PLUGIN.search(" ".join(reason))
+        hook = next((x for x in reason if _HOOK.search(x)), "")
+        why = _sentence([x for x in reason if x != hook and not _PLUGIN.fullmatch(x)])
+        source = plugin.group(0) if plugin else _clip(hook or title or "a cím nem látszik", 120)
+        return {"source": source, "why": why, "question": _clip(lines[q]), "options": options}
     s = q
     while s > 0 and lines[s - 1] and q - s < _HEAD_MAX:
         s -= 1

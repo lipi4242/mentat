@@ -49,7 +49,7 @@ def quarantine_file(path: Path, *, label: str, reason: str) -> Path | None:
 def parse_json_file(path: Path) -> dict[str, Any]:
     """Parse a JSON object from `path`; CorruptStateFile on any failure."""
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError, UnicodeDecodeError) as e:
         raise CorruptStateFile(f"{path} unreadable ({type(e).__name__}: {e})") from e
     if not isinstance(data, dict):
@@ -107,7 +107,7 @@ def write_json_atomic(path: Path, data: dict[str, Any], *, rotate: bool = False)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp", prefix=".state-")
     try:
-        with open(fd, "w") as f:
+        with open(fd, "w", encoding="utf-8") as f:
             f.write(json.dumps(data, indent=2))
         if rotate:
             rotate_backups(path)

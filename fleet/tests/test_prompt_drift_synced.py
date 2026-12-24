@@ -1,8 +1,8 @@
 """Prompt-drift zaj: a Claude Code szinkronizált skill-mappájának könyvelő-fájljai
 (`skills/synced/<id>/.last-complete-round`, `manifest.json`) minden szinkronkörben
-újraíródnak, a skillek tartalma nélkül. Ez nem prompt-változás. És ugyanarról a
+újraíródnak; 12-16 óta a mappa egésze kimarad (Anthropic-skillek). És ugyanarról a
 csak-jelzés változásról — akárhány ágenst érint a közös fájl, akárhányszor
-billeg — egy riasztás megy, nem minden körben, amikor az érintett ágensek köre változik."""
+billeg — egy naplóbejegyzés lesz (Telegram nem), nem minden körben."""
 from __future__ import annotations
 import os
 import sys
@@ -63,6 +63,7 @@ class TestSyncedBookkeeping(Box):
         self.assertFalse(prompt_files.ignored(Path("/h/.claude/skills/pdf/SKILL.md")))
         self.assertTrue(prompt_files.ignored(Path("/h/.claude/skills/.trash/1/pdf/SKILL.md")))
         self.assertFalse(prompt_files.ignored(Path("/h/.claude/rules/.x.md")))
+        self.assertTrue(prompt_files.ignored(Path("/h/.claude/skills/synced/acct/pdf/SKILL.md")))
 
     def test_bookkeeping_newer_than_process_start_is_not_stale(self):
         self.seed(self.started + 100)          # a szinkron az indulás UTÁN írt
@@ -82,15 +83,25 @@ class TestSyncedBookkeeping(Box):
         self.assertEqual(self.alerts, [])
         self.assertIsNone(self.st().get("prompt_drift_since"))
 
-    def test_synced_skill_content_change_still_alerts(self):
+    def test_synced_skill_content_change_is_not_watched(self):
+        """12-16: a szinkronizált Anthropic-skill (új skill vagy új változat) nem a mi
+        kiadásunk és nem teendő — a thufir boxon mind a 174 csak-jelzés ez volt."""
         self.seed(T0 - 1000)
         self.round(T0)
         self.put(f"{SYNCED}/pdf/SKILL.md", "# pdf skill, új változat\n")
+        self.put(f"{SYNCED}/android-widget-builder/SKILL.md", "# új skill\n")
         self.settle(T0 + 300)
         self.assertEqual(self.restarts(), [])
-        self.assertEqual(len(self.alerts), 1)
-        self.assertIn("csak-jelzes", self.alerts[0])
-        self.assertIn("pdf/SKILL.md", self.alerts[0])
+        self.assertEqual(self.alerts, [])
+        self.assertEqual(self.logged(), [])
+        self.assertIsNone(self.st().get("prompt_drift_since"))
+
+    def test_own_skill_change_still_drifts(self):
+        self.seed(T0 - 1000)
+        self.round(T0)
+        self.put("skills/sajat/SKILL.md", "# saját skill\n")
+        self.settle(T0 + 300)
+        self.assert_logged_only("skills/sajat/SKILL.md")
 
 
 class TestNoticeDedupe(Box):
@@ -112,9 +123,11 @@ class TestNoticeDedupe(Box):
             self.round(t)
             t += 300
         self.assertEqual(self.restarts(), [])
-        self.assertEqual(len(self.alerts), 1, self.alerts)
-        self.assertIn("probe-agent", self.alerts[0])
-        self.assertIn("csak-jelzes", self.alerts[0])
+        self.assertEqual(self.alerts, [])                 # 12-16: csak napló
+        rows = self.logged()
+        self.assertTrue(rows and all(r.split("\t")[0] == rows[0].split("\t")[0] for r in rows), rows)
+        self.assertIn("probe-agent", rows[0])
+        self.assertIn("csak-jelzes", rows[0])
 
 
 if __name__ == "__main__":

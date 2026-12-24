@@ -15,7 +15,8 @@ REL = HERE.parent.parent  # release/
 FILES = sorted((HERE / "capabilities").glob("*.json"))
 ENUM = {"provenance": {"suite"}, "lifecycle": {"active", "planned", "deprecated"}, "scope": {"public", "private"}}
 GROUPS = ("memoria", "proaktiv", "munka", "kulvilag", "biztonsag", "mukodes")
-PROBES = {"which", "bin", "component", "plugin", "engine_cfg", "local", "module", "env_key", "manifest", "doc", "planned"}
+PROBES = {"which", "bin", "component", "plugin", "engine_cfg", "local", "module", "env_key", "manifest", "user_file",
+          "agents_md", "doc", "planned"}
 
 
 def entries():

@@ -30,7 +30,7 @@ def save_chat(root: Path, chat_id: str) -> None:
     lines = [ln for ln in lines if not ln.strip().startswith("TELEGRAM_CHAT_ID=")]
     fd, tmp = tempfile.mkstemp(dir=root, prefix=".env.")
     try:
-        os.fchmod(fd, 0o600)
+        os.chmod(tmp, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines + [f"TELEGRAM_CHAT_ID={chat_id}"]) + "\n")
             fh.flush()

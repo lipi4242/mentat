@@ -22,7 +22,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from fleet import dup, signals, maintenance, pane, hookguard, envjel, paneor, outward_hold_box
+from fleet import dup, signals, maintenance, pane, hookguard, envjel, paneor, pane_engedely, outward_hold_box, szerepor
 from fleet.health import HEALTHY, UNHEALTHY, UNKNOWN_H, MARK, judge, worst
 from fleet.registry import load_agents, agents_for_host, local_host, is_dormant
 from fleet.bridge import read_stamp, bridge_version
@@ -132,10 +132,10 @@ def _bridge_stale(entry: dict) -> str | None:
 
 
 def hook_problems_for(entry: dict) -> list[str]:
-    """F-39: the agent repo's hooks and its Claude home's user-level hooks (N1)."""
+    """F-39: the agent repo's hooks and its Claude home's user-level hooks (N1); #315 the role guard's install."""
     home = signals.claude_home(entry)
     return (hookguard.hook_problems(_workdir(entry)) + hookguard.user_hook_problems(home)
-            + hookguard.secrets_gate_problems(home))
+            + hookguard.secrets_gate_problems(home) + szerepor.problems(_workdir(entry)))  # #315: csak-olvasó
 
 
 def essentials_for(entry: dict) -> dict:
@@ -147,9 +147,9 @@ def essentials_for(entry: dict) -> dict:
     sent = essentials_env.send_failures(entry, home)
     from fleet import kepesseg  # 11-07: és le is fut-e (küldés dry-run, todo, állapot, git)
     cap = kepesseg.check(entry, home)
-    from fleet import pane_engedely  # 11-18: engedélykérő ablak a pane-ben = piros, okkal (doctor + flotta)
-    dlg = pane_engedely.red_line(entry)
-    return {**r, "red": r["red"] + ([sent] if sent else []) + cap["red"] + ([dlg] if dlg else []),
+    dlg = pane_engedely.red_line(entry)  # 11-18: engedélykérő ablak a pane-ben = piros, okkal (doctor + flotta)
+    leak = envjel.foreign_line(entry, home, signals.process_signal(entry).data.get("pid"))  # 603: közös tmux-szerver
+    return {**r, "red": r["red"] + [x for x in (sent, *cap["red"], dlg, leak) if x],
             "unknown": r["unknown"] + cap["unknown"], "facts": [kepesseg.summary(cap)] if cap["ok"] else []}
 
 

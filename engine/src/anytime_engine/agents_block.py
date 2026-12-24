@@ -29,7 +29,7 @@ def text(data: dict) -> str:
 
 def upsert(path: Path, block: str) -> str:
     """'written' | 'updated' | 'current'."""
-    old = path.read_text() if path.exists() else ""
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
     if START in old and END in old:
         head, rest = old.split(START, 1)
         new = head + block + rest.split(END, 1)[1]
@@ -39,5 +39,5 @@ def upsert(path: Path, block: str) -> str:
         state = "written"
     if new == old:
         return "current"
-    path.write_text(new)
+    path.write_text(new, encoding="utf-8")
     return state

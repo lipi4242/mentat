@@ -10,12 +10,11 @@ hogy minden ágens-session megkapja — a fogadó is, és az is, amelyikben ninc
                                  egy kulcsfájl-olvasás nem mehet át (CISO Q5); az install hibával áll le
     problems(claude_home, home) -> [probléma]   a doctor-nak (hookguard.secrets_gate_problems)
 
-A kód forrása a checkout `plugin/hooks/identitas/`-a: ez kerül a nyilvános kiadásba (a `security/`
-nem, release_check.PRIVATE_DIRS). A plugin-másolat a plugin-sáv PR-jában jön (#109); amíg nincs bent,
-a fejlesztői `security/eszkozok/identitas/` a forrás. Ha egyik sincs meg teljesen, az install HIBÁVAL
-áll le (CISO Q6: a nyilvános kiadás eddig csendben kapu nélkül maradt volna). Ha mindkettő megvan,
-bájtra egyeznek (tests/test_titok_telepit.py). A ~/.mentat/bin/ az identitás-kapu védett útja:
-az ágens nem írhatja át. A saját bejegyzést cseréli (nem duplázza), a többi hook érintetlen.
+A kód forrása a checkout `plugin/hooks/identitas/`-a (ez kerül a nyilvános kiadásba, a `security/` nem:
+release_check.PRIVATE_DIRS), ha az hiányos, a fejlesztői `security/eszkozok/identitas/`. Ha egyik sincs meg
+teljesen (RUNTIME), az install HIBÁVAL áll le (CISO Q6); ha mindkettő megvan, bájtra egyeznek
+(tests/test_titok_telepit.py). A ~/.mentat/bin/ az identitás-kapu védett útja: az ágens nem írhatja át.
+A saját bejegyzést cseréli (nem duplázza), a többi hook érintetlen.
 """
 from __future__ import annotations
 import hashlib
@@ -29,8 +28,9 @@ from pathlib import Path
 
 from fleet import PLUGIN_DIR, REPO_ROOT, titok_hely as H, titok_iras as W
 
-RUNTIME = ("titok_kapu.py", "titok_minta.py", "titok_olvas.py", "titok_kod.py", "vedett.py", "vedett_ut.py",
-           "agens_hatar.py", "agens_hatar_mod.py", "bash_szavak.py", "hatar_jel.py")
+RUNTIME = tuple(f"{n}.py" for n in ("titok_kapu titok_belepes titok_minta titok_olvas titok_kod vedett vedett_ut agens_hatar "
+    "agens_hatar_mod bash_szavak hatar_jel titok_figy titok_kiut titok_kizaras titok_kodlit titok_mentes "
+    "titok_uzenet titok_valtozo").split())  # egy hiányzó modul = ImportError = a telepített kapu mindent tilt
 MARK = "titok-kapu"
 MATCHER = "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob"
 PLUGIN_SOURCE = PLUGIN_DIR / "hooks" / "identitas"

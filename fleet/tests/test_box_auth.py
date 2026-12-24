@@ -99,7 +99,7 @@ class Round(unittest.TestCase):
         r = self.run_round([_e("idle")], [_m("idle", "unknown")])
         got = self.auth_alerts()
         self.assertEqual(len(got), 1, r["lines"])
-        self.assertIn("lejárt", got[0][1])
+        self.assertIn("Lejárt a belépés", got[0][1])
         self.assertTrue(any("auth[shared]: expired" in ln for ln in r["lines"]), r["lines"])
 
     def test_logged_out_credential_is_expired(self):
@@ -128,7 +128,7 @@ class Round(unittest.TestCase):
         self.run_round([_e("a1")], [_m("a1", "ok")], now=NOW + 300)
         healed = [t for k, t in self.auth_alerts() if ":healed:" in k]
         self.assertEqual(len(healed), 1)
-        self.assertIn("helyreállt", healed[0])
+        self.assertIn("Rendben a belépés", healed[0])
         self.run_round([_e("a1")], [_m("a1", "ok")], now=NOW + 600)
         self.assertEqual(len([k for k, _ in self.auth_alerts() if ":healed:" in k]), 1)
 

@@ -45,3 +45,30 @@ def read_names(pid: int | None, proc: Path = Path("/proc")) -> set[str] | None:
 
 def check(pid: int | None, proc: Path = Path("/proc")) -> tuple[str | None, str | None]:
     return verdict(read_names(pid, proc))
+
+
+#: Ami minden ágens környezetében ott lehet. Csak titok-jellegű nevet vizsgálunk (SECRET_FIELD), tehát a
+#: SHELL/USER/PWD-féle zaj nem jelez; a CLAUDE_* (pl. az OAuth-token) és a saját jelek engedettek.
+ENGEDETT = ("HOME", "PATH", "LANG", "TERM", "XDG_", "DBUS_", "CLAUDE_", "FLEET_AGENT", "MENTAT_", "TMUX")
+
+
+def foreign(names: set[str], own: set[str]) -> list[str]:
+    """Pure: a titok-jellegű nevek, amelyek nincsenek az ágens saját env-fájljaiban és nem engedettek."""
+    from fleet.titok_formatum import SECRET_FIELD
+    return sorted(n for n in names if SECRET_FIELD.search(n) and n not in own
+                  and not n.startswith(ENGEDETT))
+
+
+def foreign_line(entry: dict, home: Path, pid: int | None, proc: Path = Path("/proc")) -> str | None:
+    """Piros doctor-sor, ha a futó ágens környezetében más ágens titkának látszó NÉV van (osztott
+    tmux-szerver szivárgás). Csak nevek; érték soha. None: tiszta vagy nem mérhető."""
+    from fleet import essentials_env as EE
+    names = read_names(pid, proc)
+    files = EE.unit_env_files(entry, home) if names is not None and entry.get("unit") else None
+    if files is None:
+        return None
+    own = set().union(*(EE.key_names(f) for f in files), *(EE.key_names(f) for f in
+                      sorted((home / ".config" / entry["agent"]).glob("*.env"))))
+    bad = foreign(names, own)
+    return (f"a futó környezetben idegen titok-jellegű változók (nincsenek az ágens env-fájljaiban): "
+            f"{', '.join(bad)} — osztott tmux-szerver szivárgás (csak nevek)") if bad else None

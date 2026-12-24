@@ -5,6 +5,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
@@ -97,6 +98,33 @@ class Scan(unittest.TestCase):
         L.save(L.scan(["vilma"], home=self.home), self.home)
         agents = {f.get("agent") for f in json.loads(p.read_text())["files"]}
         self.assertIn("szervezo", agents)  # a korábbi ágens sorai maradnak
+
+
+class NemTitok(unittest.TestCase):
+    """12-17: a repó PR-ral átnézett nem-titok.txt-je; csak a ténylegesen nem kulcs-alakú fájl kerül át."""
+    def test_jelolt_jelzofajl_kikerul_es_megmarad(self):
+        home = make_box()
+        self.addCleanup(shutil.rmtree, home, True)  # a jelölés a távoli fő ág szerint számít (PR), nem helyben
+        (home / ".config/szervezo/token-jel").write_text("2026-12-17T10:00:00+01:00\n")
+        (home / ".config/szervezo/token-masik").write_text("abcDEF1234567890ghijKLMN\n")
+        (home / "szervezo/nem-titok.txt").write_text(
+            "# napi jelzőfájlok\n~/.config/szervezo/token-jel  # csak dátum\n~/.config/szervezo/token-masik  # ?\n"
+            "~/.config/szervezo/szervezo.env  # nem\n~/.config/szervezo/token-jel2\n/etc/x  # abszolút\n")
+        g = ["git", "-C", str(home / "szervezo"), "-c", "user.name=t", "-c", "user.email=t@t.invalid"]
+        for c in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"], ["update-ref", "refs/remotes/origin/main", "HEAD"]):
+            subprocess.run(g + c, check=True, capture_output=True)
+        (home / ".config/szervezo/token-helyi").write_text("2026-12-17\n")  # csak helyben jelölve: nem számít
+        (home / "szervezo/nem-titok.txt").write_text("~/.config/szervezo/token-helyi  # helyi átírás\n")
+        inv = L.scan(["szervezo"], home=home, repos={"szervezo": home / "szervezo"})
+        nt, st = {Path(f["path"]).name: f for f in inv["nem_titok"]}, os.stat(home / ".config/szervezo/token-jel")
+        self.assertEqual((list(nt), nt["token-jel"]["dev"], nt["token-jel"]["ino"]), (["token-jel"], st.st_dev, st.st_ino))
+        names = {Path(f["path"]).name for f in inv["files"]}
+        self.assertEqual(({"token-masik", "szervezo.env"} <= names, "token-jel" in names), (True, False))
+        self.assertEqual(len(inv["nem_titok_elutasitva"]), 4)
+        self.assertNotIn("abcDEF", json.dumps(inv) + L.table(inv, home))
+        p = L.save(inv, home)
+        L.save(L.scan(["vilma"], home=home), home)
+        self.assertEqual([Path(f["path"]).name for f in json.loads(p.read_text())["nem_titok"]], ["token-jel"])
 
 
 class Cli(unittest.TestCase):

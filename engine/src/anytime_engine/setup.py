@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     selftest = "selftest: skipped"
     if not args.no_selftest:
         r = subprocess.run([sys.executable, "-m", "anytime_engine.selftest"],
-                           cwd=config.repo_root(), capture_output=True, text=True)
+                           cwd=config.repo_root(), capture_output=True, encoding="utf-8", errors="replace")
         if r.returncode != 0:   # the failing tests, whole: names, reasons, rerun commands
             return refuse("the selftest is not green:\n" + (r.stdout + r.stderr).rstrip())
         selftest = (r.stdout.strip().splitlines() or ["selftest: OK"])[-1].split(" (")[0]

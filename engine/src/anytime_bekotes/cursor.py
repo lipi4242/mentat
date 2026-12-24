@@ -32,7 +32,7 @@ def load(biz_dir: str | Path) -> dict[str, Any] | None:
     if not p.exists():
         return None
     try:
-        data = json.loads(p.read_text())
+        data = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise CursorError(f"{p}: hibás kurzor ({e}) — futtasd: frissit --baseline") from e
     if not isinstance(data, dict) or not isinstance(data.get("sources"), dict) \
@@ -49,7 +49,7 @@ def save_as(p: Path, data: dict[str, Any]) -> None:
     """Atomic JSON write (also used for the pending run)."""
     fd, tmp = tempfile.mkstemp(prefix=f".{p.stem}-", suffix=".tmp", dir=p.parent)
     try:
-        with os.fdopen(fd, "w") as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
             f.write("\n")
             f.flush()

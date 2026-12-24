@@ -44,7 +44,7 @@ class TestPromptDrift(Box):
         self.assertEqual(len(log), 1)
         self.assertEqual(log[0].split("\t")[1:], ["probe-agent", "változott prompt: .claude/rules/r.md",
                                                   ".claude/rules/r.md", "postcheck ok"])
-        self.assertEqual(len(self.alerts), 1)
+        self.assertEqual(self.alerts, [])                           # 12-23: nem az ember dolga
 
     def test_include_chain_change_is_detected(self):
         self.round(T0)
@@ -61,10 +61,10 @@ class TestPromptDrift(Box):
         self.assertEqual(self.alerts, [])                           # a rövid várakozás nem riaszt
         lines = self.round(T0 + 300 + prompt_drift.WAIT_ALERT_S + 60, age=BUSY)
         self.assertEqual(self.restarts(), [], lines)
-        self.assertEqual(len(self.alerts), 1)
-        self.assertIn("dolgozik-6h+", self.alerts[0])
+        self.assertEqual(self.alerts, [])
+        self.assertEqual((self.d / "st" / "prompt-drift.log").read_text().count("dolgozik-6h+"), 1)
         self.round(T0 + 600 + prompt_drift.WAIT_ALERT_S + 60, age=BUSY)
-        self.assertEqual(len(self.alerts), 1)                       # ugyanaz az epizód: nem ismétel
+        self.assertEqual((self.d / "st" / "prompt-drift.log").read_text().count("dolgozik-6h+"), 1)   # ugyanaz az epizód: nem ismétel
 
     def test_budget_exhausted_no_restart_and_signal(self):
         self.round(T0)
@@ -73,8 +73,8 @@ class TestPromptDrift(Box):
         self.change("CLAUDE.md", "# más\n")
         lines = self.settle(T0 + 300)
         self.assertEqual(self.restarts(), [], lines)
-        self.assertEqual(len(self.alerts), 1)
-        self.assertIn("keret-elfogyott", self.alerts[0])
+        self.assertEqual(self.alerts, [])
+        self.assertIn("keret-elfogyott", (self.d / "st" / "prompt-drift.log").read_text())
         self.assertEqual(self.st().get("restarts"), [])
 
     def test_new_generation_rebaselines_without_restart(self):

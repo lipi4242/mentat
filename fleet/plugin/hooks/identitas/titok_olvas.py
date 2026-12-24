@@ -13,7 +13,10 @@ import re
 
 from bash_szavak import subst, tokens
 from titok_kod import PROC, code, envdump, search_args
+from titok_kiut import grep_form
+from titok_kizaras import _excludes, _find_roots
 from titok_minta import resolve, secret
+from titok_valtozo import leak
 from vedett import HEREDOC, INTERP, PREFIX, SEP, SHELLS
 
 LISTERS = {"ls", "stat", "test", "[", "echo", "printf", "realpath", "readlink", "basename", "dirname", "du",
@@ -24,6 +27,8 @@ KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}",
 GIT_SAFE = {"add", "rm", "mv", "status", "commit", "push", "pull", "fetch", "checkout", "switch", "branch",
             "merge", "rebase", "ls-files", "check-ignore", "worktree", "stash", "tag", "remote", "config",
             "init", "clone", "reset", "restore", "cherry-pick", "revert", "rev-parse", "log"}
+CD_FN = re.compile(r"\b(cd|pushd|popd|builtin)\s*\(\s*\)|\bfunction\s+(cd|pushd|popd|builtin)\b|\balias\b")
+EXCL_VALUE = {"grep", "egrep", "fgrep", "zgrep", "rg", "ag", "tar", "rsync"}
 RECURSIVE = {"find", "rsync", "tar", "zip", "rg", "ag", "7z", "tree", "scp"}
 FLAG_REC = {"grep", "egrep", "fgrep", "cp", "ls", "chmod", "zgrep"}
 
@@ -102,83 +107,11 @@ def _rec(name, args):
         for a in args)
 
 
-def _excludes(name, args):
-    """A parancs saját kizárásai (csak sima név, glob nem): amit kihagy, azt nem olvassa, ezért annak
-    a találata nem tilt (11-07). Jelölés a titok_minta._skipped szerint: `X` = X nevű mappa bárhol
-    (grep --exclude-dir, find -name X -prune), `=X` = X nevű FÁJL bárhol (grep --exclude, find -not
-    -name), `./X` = pontosan ez az út, `./X/` = ami alatta van (find -path)."""
-    if name == "find":
-        return _find_excludes(args)
-    if name not in ("grep", "egrep", "fgrep", "zgrep", "rg"):
-        return ()
-    out = set()
-    for i, a in enumerate(args):
-        if a.startswith(("--exclude-dir=", "--exclude=")):
-            out.add(("" if a.startswith("--exclude-dir=") else "=") + a.split("=", 1)[1].strip("/"))
-        elif a in ("--exclude-dir", "--exclude") and i + 1 < len(args):
-            out.add(("" if a == "--exclude-dir" else "=") + args[i + 1].strip("/"))
-    return tuple(x for x in out if x.strip("=") and not re.search(r"[*?\[/]", x))
-
-
-def _find_excludes(args):
-    """find: a tagadott (`-not`/`!`, páratlanszor) `-name X` → `=X`, `-path ./X` → `./X`,
-    `-path ./X/*` → `./X/`; a kifejezés elején álló `-path ./X -prune -o …` → `./X` + `./X/`,
-    `-name X -prune -o …` → `X`. VAGY, zárójel és az első akció UTÁNI rész mellett nincs kizárás
-    (`-not -path ./.env -o -exec cat {} +`, `-print -not -name X` X-et is olvassa/kiírja)."""
-    expr = args[next((i for i, a in enumerate(args) if a[:1] in ("-", "!", "(")), len(args)):]
-    root = _find_roots(args) == ["."]
-    out = set()
-    depth = any(a in ("-depth", "-d", "-delete") for a in args)  # -depth mellett a -prune hatástalan
-    if not depth and expr[:1] in (["-path"], ["-wholename"], ["-name"]) and expr[2:4] in (["-prune", "-o"],
-                                                                                          ["-prune", "-or"]):
-        rest = expr[4:]
-        if any(a.startswith(("-exec", "-ok", "-print", "-fprint", "-ls", "-fls")) for a in rest):
-            out.update(_find_tok(expr[0], expr[1], root, prune=True))  # akció nélkül az implicit -print
-        expr = rest                                                       # a prune-olt utat is kiírja
-    if any(a in ("-o", "-or", ",", "(", ")", "\\(", "\\)") for a in expr):
-        return tuple(out)
-    act = next((i for i, a in enumerate(expr) if a.startswith(("-exec", "-ok", "-print", "-fprint", "-ls",
-                                                               "-delete", "-fls"))), len(expr))
-    expr = expr[:act]
-    for i, a in enumerate(expr[:-1]):
-        neg = 0
-        while neg < i and expr[i - 1 - neg] in ("-not", "!"):
-            neg += 1
-        if a in ("-path", "-wholename", "-name") and neg % 2:
-            out.update(_find_tok(a, expr[i + 1], root))
-    return tuple(out)
-
-
-def _find_tok(pred, raw, root, prune=False):
-    if pred == "-name":
-        return () if re.search(r"[*?\[/]", raw) or not raw else ((raw,) if prune else ("=" + raw,))
-    if not (root and raw.startswith("./")):
-        return ()  # a -path az egész útra illeszt: csak a `.` gyökér alatti `./X` értelmezhető
-    below = raw.endswith("/*")
-    if not below and (raw.endswith("/") or "//" in raw):
-        return ()  # `-path ./X/` a ./X-re nem illik: ne vegyük kizárásnak
-    v = re.sub(r"/\*$", "", raw[2:])
-    if v != v.strip("/"):
-        return ()
-    if not v or re.search(r"[*?\[]", v):
-        return ()
-    if prune:  # `-path ./X/* -prune`: X maga kiíródik, csak ami alatta van, az nem
-        return ("./" + v + "/",) if below else ("./" + v, "./" + v + "/")
-    return ("./" + v + "/",) if below else ("./" + v,)
-
-
-def _find_roots(args):
-    """A find olvasott gyökerei: az első kifejezés-elem (-x, !, () előtti szavak; alapból `.`)."""
-    roots = []
-    for a in args:
-        if a[:1] in ("-", "!", "("):
-            break
-        roots.append(a)
-    return roots or ["."]
-
-
-def _hint(why):
-    """Végrehajtható kizárás a mappa-találathoz (a `grep -r … .`-tal azonos bánásmód)."""
+def _hint(why, form=None):
+    """Végrehajtható kizárás a mappa-találathoz (a `grep -r … .`-tal azonos bánásmód). Grepnél a
+    PONTOS parancs (titok_kiut), ami minden találatot kizár, és a kapun átmegy."""
+    if form:
+        return "%s — Engedett alak: `%s`" % (why, form)
     m = re.search(r"\(mappa: ([^)]+)\)|a mappában \(([^)]+)\)", why)
     x = m and (m.group(1) or m.group(2))
     if not x:
@@ -222,6 +155,8 @@ def _rel_secret(p, cwd, lel, state, rec=False, skip=()):
     találat tilt — a cd nem biztos, hogy lefutott, sikerült, vagy a szülő shellt váltotta (CISO B-01)."""
     if p.startswith(("/", "~")) or not state.get("cands"):
         return secret(_at(p, state), cwd, lel, rec, skip)
+    if state.get("sure"):  # `cd /abs && …`: ha a cd nem sikerül, a lánc nem fut tovább (12-17)
+        return secret(os.path.join(state["sure"], p), cwd, lel, rec, skip)
     for d in state["cands"]:
         why = secret(os.path.join(d, p), cwd, lel, rec, skip)
         if why:
@@ -229,11 +164,18 @@ def _rel_secret(p, cwd, lel, state, rec=False, skip=()):
     return None
 
 
-def _paths(args, base=None):
+def _paths(args, base=None, name=""):
+    value = dashdash = False
     for a in args:
-        if a.startswith(("--exclude", "--include")):  # szűrő, nem olvasott út
+        if not dashdash and a == "--":
+            dashdash = True
             continue
-        if a.startswith("--") and "=" in a:
+        if not dashdash and (value or a.startswith(("--exclude", "--include"))):  # szűrő, nem olvasott út; a
+            value = a in ("--exclude", "--exclude-dir") and not value and name in EXCL_VALUE  # külön szóban
+            continue                                        # álló értéke is (csak keresőnél, Codex 12-17)
+        if dashdash:
+            pass
+        elif a.startswith("--") and "=" in a:
             a = a.split("=", 1)[1]
         elif a.startswith("-") or re.match(r"^\w+=", a):
             continue
@@ -249,7 +191,7 @@ def _command(words, cwd, lel, state):
         words = words[1:]
     if not words:
         return None
-    name, args = os.path.basename(words[0]), words[1:]
+    orig, name, args = words, os.path.basename(words[0]), words[1:]
     if name in ("cd", "pushd", "popd"):
         _chdir(name, args, cwd, state)
         return None
@@ -273,7 +215,7 @@ def _command(words, cwd, lel, state):
     if name in INTERP or name.startswith("python"):
         flag = next((i for i, a in enumerate(args) if a in ("-c", "-e")), None)
         if flag is not None and flag + 1 < len(args):
-            return code(args[flag + 1], cwd, lel)
+            return code(args[flag + 1], cwd, lel, state.get("cands"))
     if name == "git":
         sub = next((a for i, a in enumerate(args) if not a.startswith("-") and (i == 0 or args[i - 1] != "-C")), "")
         if sub in GIT_SAFE and not (sub == "log" and any(a in ("-p", "--patch") or a.startswith("-L") for a in args)):
@@ -287,10 +229,15 @@ def _command(words, cwd, lel, state):
     if lost:
         return "relatív út egy nem követhető `cd`/`popd` után: %s" % lost
     targs = _find_roots(args) if name == "find" else args[2:] if name == "for" else args
-    for p in _paths(targs, state.get("cands") or [state.get("cwd") or cwd]):
+    bases = state.get("cands") or [state.get("cwd") or cwd]
+    for p in _paths(targs, bases, name):
         why = _rel_secret(p, cwd, lel, state, rec, skip)
         if why and not lister:
-            return _hint("%s: %s" % (why, os.path.basename(p.rstrip("/")) or p))
+            ps = list(_paths(targs, bases, name))
+            form = rec and not state.get("no_kiut") and grep_form(orig, [resolve(q, b) for q in ps for b in bases], lambda ex: next(
+                filter(None, (_rel_secret(q, cwd, lel, state, rec, skip + ex) for q in ps)), None))
+            form = form if form and bash(form, cwd, lel, {"no_kiut": True}) is None else None  # újra a kapun
+            return _hint("%s: %s" % (why, os.path.basename(p.rstrip("/")) or p), form)
         if why:
             state["listed"] = state.get("listed") or "%s: %s" % (why, os.path.basename(p.rstrip("/")))
     if not lister and (name == "xargs" or any("$" in a for a in args)):
@@ -298,10 +245,33 @@ def _command(words, cwd, lel, state):
     return None
 
 
+def _sure(words, sep, state):
+    """A mappa, ahol a lánc következő parancsa BIZTOSAN fut: `cd /abs && …` (és `… && …`, `… | …`
+    ugyanabban a láncban). Bármi más elválasztó (`;`, `||`, `&`, zárójel, új sor) után nincs ilyen:
+    ott a cd kudarca esetén a régi mappában fut tovább, ezért minden jelölt mappa számít (CISO B-01)."""
+    if sep not in ("&&", "|"):
+        return None
+    if words[:1] in (["cd"], ["pushd"], ["popd"]):  # csak létező abszolút cél: a nem létezőnél a
+        d = state.get("cwd")                           # futáskor már más is lehet ott (CISO korpusz)
+        ok = len(words) == 2 and words[0] != "popd" and words[1][:1] in ("/", "~") and not state.get("lost")
+        # `cd X | …` alhéj; `a || cd X && …` és `a | cd X && …` a cd nélkül is továbbfut (Codex 12-17)
+        ok = ok and sep == "&&" and state.get("prev_sep") not in ("||", "|", "|&") and not state.get("cd_fn")
+        return d if ok and d and os.path.isdir(d) else None
+    if words[:1] in (["builtin"], ["command"], ["eval"], ["exec"], ["source"], ["."]) or \
+            {"cd", "pushd", "popd", "chdir"} & set(words):  # `{ cd X && …`, `builtin cd X`: nem követjük
+        return None
+    return state.get("sure")
+
+
 def bash(cmd, cwd, lel, state=None):
     state = {} if state is None else state
     if re.search(r"\bCDPATH\s*=", cmd):
         state["lost"] = True  # a parancsban állított CDPATH: a cd célja nem követhető
+    if CD_FN.search(cmd):  # `cd() { :; }`: a cd nem biztos, hogy mappát vált (Codex 12-17)
+        state["cd_fn"] = True
+    why = leak(cmd)  # kulcs-változó kiírása (12-17), a behelyettesítés előtt
+    if why:
+        return why
     cmd = subst(cmd)  # `F=~/.config/x/x.env; cat "$F"`
     if PROC.search(cmd):
         return "környezet kiírása (/proc/*/environ)"
@@ -319,7 +289,7 @@ def bash(cmd, cwd, lel, state=None):
             while j < len(lines) and lines[j].strip() != m.group(2):
                 j += 1
             body = "\n".join(lines[i + 1:j])
-            why = code(body, cwd, lel) if first in INTERP or first.startswith("python") else \
+            why = code(body, cwd, lel, state.get("cands")) if first in INTERP or first.startswith("python") else \
                 bash(body, cwd, lel, state) if first in SHELLS else None
             if why:
                 return why
@@ -341,6 +311,7 @@ def bash(cmd, cwd, lel, state=None):
             why = _command(words, cwd, lel, state) if words else None
             if why:
                 return why
+            state["sure"], state["prev_sep"] = _sure(words, tok, state), tok
             words, k = [], k + 1
         else:
             words.append(tok)

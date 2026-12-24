@@ -70,4 +70,4 @@ Markdown-táblázat az egész fáról: azonosító, mit tud, honnan jön, állap
 
 ## A katalógus bővítése (a suite fejlesztőinek)
 
-`reference/manifest/capabilities/<kategória>.json`. Mezők: `id`, `category`, `provenance`, `lifecycle` (`active`/`planned`/`deprecated`), `scope`, `summary` és `intents` (hu+en), `requires`, `probe` (egyetlen fajta: `bin`, `component`, `plugin`, `engine_cfg`, `local`, `module`, `env_key`, `manifest`, `which`, `doc`, `planned`), `entry`, `enable_steps`, `limits`, `extends`, `docs`, és `planned` esetén `interim`. A `test_caps_catalog.py` ellenőrzi, hogy minden hivatkozott parancs és fájl létezik.
+`reference/manifest/capabilities/<kategória>.json`. Mezők: `id`, `category`, `provenance`, `lifecycle` (`active`/`planned`/`deprecated`), `scope`, `summary` és `intents` (hu+en), `requires`, `probe` (egyetlen fajta: `bin`, `component`, `plugin`, `engine_cfg`, `local`, `module`, `env_key`, `manifest`, `which`, `user_file`, `agents_md`, `doc`, `planned`), `entry`, `enable_steps`, `limits`, `extends`, `docs`, és `planned` esetén `interim`. A `test_caps_catalog.py` ellenőrzi, hogy minden hivatkozott parancs és fájl létezik.

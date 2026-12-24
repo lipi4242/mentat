@@ -65,7 +65,7 @@ def record(ctx) -> None:
 def retry(home: Path, agents: list[dict], *, now: float, log, make_ctx, may_restart, restarted, notify) -> None:
     """agents: a box registry-bejegyzései; make_ctx(tag) → box_ctx.Ctx; may_restart(e) → bool
     (keret, karantén); restarted(e): a keret könyvelése; notify(kulcs, szöveg): riasztás."""
-    from fleet import box_agents, maintenance
+    from fleet import box_agents, maintenance, uzenet
     from fleet.box_agent_plan import busy
     from fleet.registry import is_dormant
     p = load(home)
@@ -97,8 +97,7 @@ def retry(home: Path, agents: list[dict], *, now: float, log, make_ctx, may_rest
         if res["result"] == "failed":
             log(f"{name}: a kihagyott frissítés ({p['tag']}) bukott — {res.get('error')}")
             notify(f"upgrade-retry:{p['tag']}:{name}",
-                   f"⚠️ {name}: a box-upgrade ({p['tag']}) kihagyott lépése tétlen ablakban sem sikerült "
-                   f"({res.get('error')}). Teendő: fleet box-upgrade --to {p['tag']} --only {name}")
+                   uzenet.upgrade_failed(name, p['tag']))
         else:
             if res.get("unit_changed") or res.get("bridge_drift"):
                 restarted(e)

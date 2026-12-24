@@ -21,7 +21,7 @@ Az agy egy privát git repó, ezért ugyanaz az ágens több helyen is élhet. E
 |---|---|---|
 | A saját gépeden | Claude Code (asztali alkalmazás vagy terminál); Windowson a Git for Windows is | Kezdésnek. Nem technikai felhasználónak is működik, a telepítés néhány perc. |
 | Több gépen | Ugyanaz a privát repó (például GitHubon) mindegyiken klónozva; az ágens gitbe ment, a másik gépen kezdés előtt lehúzod a változásokat | Egy embernek laptoppal és asztali géppel, vagy egy ágensnek, aki több családi gépen segít. |
-| Szerveren, folyamatosan | Egy Linux szerver a [flotta](https://github.com/lipi4242/mentat/tree/v0.8.3/fleet) futtatójával; Telegram a beszélgetéshez | Ütemezve dolgozik, és a telefonodon is válaszol, akkor is, ha a géped ki van kapcsolva. |
+| Szerveren, folyamatosan | Egy Linux szerver a [flotta](https://github.com/lipi4242/mentat/tree/v0.9.0/fleet) futtatójával; Telegram a beszélgetéshez | Ütemezve dolgozik, és a telefonodon is válaszol, akkor is, ha a géped ki van kapcsolva. |
 | Több session egy gépen | Több Claude Code session ugyanabban a mappában; ha kell, sessionönként egy szerep (`MENTAT_ROLE=<szerep> claude`) | Két dolgon egyszerre dolgozni. A sessionök egy közös hosszú távú memóriát használnak. |
 | Telefonról vagy webről | `/rc` (remote control) a sessionben | A gépen elindított session folytatása máshonnan. |
 
@@ -45,4 +45,4 @@ A Claude Code alján egy sor mutatja, ki dolgozik veled: az ágens nevét és sz
 
 ## Új verzióra lépés
 
-Minden kiadásnak van [CHANGELOG](../CHANGELOG.md)-bejegyzése, benne a „You need to” résszel, ha tőled is kell valami, és van [képesség-naplója](../CAPABILITY-LOG.hu.md), amely megmondja, melyik képesség hogyan változott. Add oda az ágensnek az új kiadás CHANGELOG-ját, és kérd meg, hogy végezze el a „You need to” lépéseit. Amíg ezt nem teszed meg, a telepített ágensen semmi nem változik, mert a telepítés egy kiadási taghez van kötve.
+Minden kiadásnak van [CHANGELOG](../CHANGELOG.md)-bejegyzése, benne a „You need to” résszel, ha tőled is kell valami, és van [képesség-naplója](../CAPABILITY-LOG.hu.md), amely megmondja, melyik képesség hogyan változott. Másold be az [UPGRADE.hu.md](../UPGRADE.hu.md) promptját az ágens mappájában: előbb tervet mutat, a végén pedig elmondja, mi az újdonság a verziód óta, és [mit kapcsolhatsz be](optional-parts.hu.md). Amíg ezt nem teszed meg, a telepített ágensen semmi nem változik, mert a telepítés egy kiadási taghez van kötve.

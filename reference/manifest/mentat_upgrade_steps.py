@@ -4,8 +4,8 @@ Every write is additive or product-owned: a backup branch first, then the produc
 AGENTS.md (the USER's text around them is kept), the missing skeleton (mentat_scaffold: it never
 overwrites a file), mentat.json for a pre-0.5 brain (its notes stay where they are), the engine
 re-vendored from the one clone at the release tag (the release's own sync-to.sh, which restores
-the old copy on any failure), the role self-image rules (mentat_upgrade_onkep), the installed
-version, and one commit of exactly these changes.
+the old copy on any failure), the missing role files (mentat_role_files), the role self-image rules
+(mentat_upgrade_onkep), the installed version, and one commit of exactly these changes.
 """
 import os
 import pathlib
@@ -48,10 +48,24 @@ def plan(inv, version, base, lang):
         out.append(("engine", "%s %s -> %s from %s at v%s (the product copy is replaced; your commit and the "
                     "backup branch keep the old one)" % (inv["engine"]["path"], inv["engine"]["version"] or "?",
                                                         version, CLONE, version)))
+    import mentat_role_files
+    out += [("role-file", "%s: missing, written from the shipped template (without it the role guard denies "
+             "every tool)" % rel) for _, rel in mentat_role_files.missing(root)]
     for role, action, why, _ in onkep.plan(root, inv["brain_root"], lang):
         out.append(("onkep", "%s: %s — %s" % (role, action, why)))
     out.append(("commit", "one commit: \"chore: Mentat %s -> %s\"" % (old, version)))
     return out
+
+
+def role_files(root, done):
+    """#315: a felvett szerep szerepfájl nélkül minden eszközt tiltana; a problem, vagy None."""
+    import mentat_manifest as mm
+    import mentat_role_files
+    try:
+        done += ["role file created: %s" % rel for rel in mentat_role_files.ensure(root)]
+    except mm.ManifestError as e:
+        return str(e)
+    return None
 
 
 def branch_name(old, new):

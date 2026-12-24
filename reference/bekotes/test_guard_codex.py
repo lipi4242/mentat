@@ -67,8 +67,8 @@ class HookFailureBlocks(unittest.TestCase):
         s = json.loads((self.root / ".claude/settings.json").read_text(encoding="utf-8"))
         self.pre = s["hooks"]["PreToolUse"][-1]["hooks"][0]
 
-    def run_hook(self, **env_over):
-        payload = {"session_id": "s1", "cwd": str(self.root), "tool_name": "Read",
+    def run_hook(self, tool="Read", **env_over):
+        payload = {"session_id": "s1", "cwd": str(self.root), "tool_name": tool,
                    "tool_input": {"file_path": "README.md"}}
         e = dict(env(self.root), CLAUDE_PROJECT_DIR=str(self.root), **env_over)
         return subprocess.run(["/bin/sh", "-c", self.pre["command"]], input=json.dumps(payload),
@@ -106,8 +106,9 @@ class FailureModes(HookFailureBlocks):
         for body in ("raise SystemExit(1)\n", "print('{nem json')\n"):
             guard.write_text(body, encoding="utf-8")
             self.assertFalse(self.silent_allow(self.run_hook()), body)
-        guard.unlink()
-        self.assertFalse(self.silent_allow(self.run_hook()))
+        guard.unlink()  # #315: csak-olvasó — a repón belüli Read átmegy, egy írás nem
+        self.assertFalse(self.silent_allow(self.run_hook("Write")))
+        self.assertTrue(self.silent_allow(self.run_hook()))
         self.assertEqual(self.pre["onFailure"], "block")  # a timeout is a failure too
         self.assertLessEqual(self.pre["timeout"], 10)
 

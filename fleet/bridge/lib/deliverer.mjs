@@ -10,6 +10,7 @@ import { capPending } from "./pending.mjs";
 import { injectLine } from "./inject.mjs";
 import { writeHealth } from "./health.mjs";
 import { paneSafe } from "./sanitize.mjs";
+import * as msg from "./messages.mjs";
 
 export function oldestPendingAgeMs(items, now = Date.now()) {
   if (!items.length) return 0;
@@ -18,7 +19,7 @@ export function oldestPendingAgeMs(items, now = Date.now()) {
 
 export function createDeliverer({
   session, pendingFile, maxPending, pendingAlertMs, healthFile, label,
-  alert = async () => {}, log = () => {}, onCorrupt = () => {}, inject = injectLine,
+  alert = async () => {}, edit = null, log = () => {}, onCorrupt = () => {}, inject = injectLine,
   beforeInject = () => {}, onInjected = () => {},
 }) {
   let pending = loadJsonQuarantine(pendingFile, [], onCorrupt);
@@ -26,8 +27,9 @@ export function createDeliverer({
   let pendingAlerted = false;
   // Melyseg-sapka jelzese: EGYSZER a folyamat elete alatt (ne zudits riasztas-aradatot).
   let dropAlerted = false;
-  // Az utolso sikertelen inject oka: a riasztas megnevezi (pl. engedelykero ablak).
-  let lastError = "";
+  let alertId = null; // a „nem erem el” uzenet: gyogyulaskor ezt irjuk at
+  // Az utolso inject engedelykero ablakon akadt el: arrol a kerdes mar kiment (dialog-wire.mjs).
+  let atDialog = false;
 
   // Horgok (3.2 nyugta): beforeInject az inject ELOTT, onInjected csak SIKER utan —
   // kozvetlen es pending-uton egyarant. Hibajuk naplo, a kezbesitest nem allitja meg.
@@ -41,7 +43,7 @@ export function createDeliverer({
     const line = paneSafe(raw);
     hook(beforeInject, line);
     const res = inject(session, line);
-    if (!res.ok) { log(res.error); lastError = res.dialog ? res.error : ""; }
+    if (!res.ok) { log(res.error); atDialog = !!res.dialog; }
     else hook(onInjected, line);
     return res.ok;
   };
@@ -54,7 +56,7 @@ export function createDeliverer({
     saveJsonStrict(pendingFile, pending);
     if (dropped && !dropAlerted) {
       dropAlerted = true;
-      alert(`pending-sor tele (${maxPending}) — a legrégebbi üzenetek kiesnek`).catch(() => {});
+      alert(msg.pendingFull()).catch(() => {});
     }
   }
 
@@ -82,16 +84,14 @@ export function createDeliverer({
     if (!pending.length) {
       if (pendingAlerted) {
         pendingAlerted = false;
-        await alert(`a felgyűlt üzeneteket átadtam ${label}nak, a sor üres.`);
+        if (!alertId || !edit || !(await edit(alertId, msg.pendingDone()))) await alert(msg.pendingDone());
       }
       return;
     }
-    if (!pendingAlerted && oldestPendingAgeMs(pending) > pendingAlertMs) {
+    if (!pendingAlerted && !atDialog && oldestPendingAgeMs(pending) > pendingAlertMs) {
       pendingAlerted = true;
-      await alert(
-        `${pending.length} üzenetet nem tudok átadni ${label}nak (${lastError || "a tmux session nem fogad"}). ` +
-        `Az üzenetek megvannak, sorban állnak — nézzetek rá a ${label} szolgáltatásra.`,
-      );
+      log(`${pending.length} üzenet nem adható át: ${label}, a tmux session nem fogad`);
+      alertId = await alert(msg.pendingStuck(pending.length));
     }
   }
 

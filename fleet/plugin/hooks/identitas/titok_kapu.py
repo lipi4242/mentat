@@ -3,7 +3,7 @@
 
     titok_kapu.py --hook     JSON a stdin-en; tiltás esetén deny a stdout-on, különben semmi
 
-Csak TILTHAT. Allow-t és ask-ot soha nem ad: a box headless, és egy engedélyező hook a
+Csak TILTHAT (és figyelmeztethet: `additionalContext`, titok_figy.py). Allow-t és ask-ot soha nem ad: a box headless, és egy engedélyező hook a
 Claude Code saját engedélykérését is átugraná. Tilt, ha a hívás
 - Read/Edit/Write/NotebookEdit-tel titokfájlt nyit (leltár: ~/.mentat/titkok/leltar.json,
   realpath vagy dev+inode; fájlnév-heurisztika; ~/.claude*/projects/ egésze, csak a saját projekt
@@ -23,14 +23,12 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import titok_minta as M  # noqa: E402
+import titok_figy  # noqa: E402
 import titok_olvas  # noqa: E402
+import titok_uzenet as U  # noqa: E402
 
 FILE_TOOLS = {"Read": "file_path", "Edit": "file_path", "MultiEdit": "file_path", "Write": "file_path",
               "NotebookEdit": "notebook_path"}
-HELP = ("Nevet és helyet a `fleet secrets scan --agent <ágens>` ad (értéket soha); kulcsot átvinni csak "
-        "tételes tulajdonosi jóváhagyással lehet: `fleet secrets approve` + `fleet secrets move`. Amit egy "
-        "másik ágens kulcsával kell tenni, azt tőle kérd: `fleet ask <fogadó>`. Ne keress kerülőutat "
-        "(maszkolás, másolás, symlink, értelmező): a maszkolt kiírás is kiírás.")
 
 
 def _titkok_dir():
@@ -97,42 +95,24 @@ def decide(tool, inp, cwd, lel=None):
     return None
 
 
-#: Heurisztikus (név- vagy mappa-alapú) tiltás: lehet téves. A téves tiltás kerülőútra tanít
-#: (11-07: egy ágens string-összefűzéssel vágta ketté a mezőnevet) — ezért itt bejelentést kérünk.
-SUSPECT = ("gyanús", "a mappában", "túl nagy mappa", "a kódban", "a mintában", "a szűrőben", "(glob)",
-           "nem elemezhető", "leltárban (mappa")
-REPORT = (" Ha ez TÉVES (a fájl/mappa nem titok): NE kerüld meg (összefűzés, másolás, más eszköz) — jelentsd "
-          "a tulajdonosnak a pontos parancssal, hogy a kapu javuljon. Rekurzív keresésnél a mappát "
-          "kizárhatod: `grep -r --exclude-dir=<mappa> …`.")
-
-#: Az átirat-tiltás SZÁNDÉKOS (11-09): a ~/.claude*/projects/*.jsonl a session teljes szövege,
-#: benne minden kiolvasott kulcs és más ágensek beszélgetése — a saját is. Az ok mellé a kiút kell.
-TRANSCRIPT = (" Az átirat (~/.claude*/projects/**/*.jsonl, a saját sessioné is) szándékosan zárt: a teljes "
-              "beszélgetést tartalmazza, benne minden valaha kiolvasott kulcsot. Amit a korábbi munkából "
-              "keresel, azt itt találod: a session memóriája (~/.claude*/projects/<projekt>/memory/*.md), a "
-              "motor naplója (<repó>/data/logs/anytime-tick.log), a repó docs/ és git log-ja.")
-
-
-def deny(reason):
-    hint = REPORT if any(s in reason for s in SUSPECT) else ""
-    hint += TRANSCRIPT if "átirat" in reason else ""
-    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                   "permissionDecisionReason": "Titok-kapu: %s. %s%s" % (reason, HELP, hint)}}
+deny = U.deny
 
 
 def hook(data):
     cwd = data.get("cwd") or os.getcwd()
+    titok_figy.take()
     try:
         why = decide(data.get("tool_name", ""), data.get("tool_input") or {}, cwd)
     except Exception as e:  # noqa: BLE001 - amit nem értünk, azt nem engedjük át
         return deny("a hívás nem elemezhető (%s), ezért nem dönthető el, nyit-e titkot" % type(e).__name__)
+    warns = titok_figy.take()
     if why:
-        return deny("ez a hívás titkot nyitna meg (%s)" % why)
+        return deny(why)
     why = _hatar(data.get("tool_name", ""), data.get("tool_input") or {}, cwd)
     if why:
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": "Ágens-határ: %s. %s" % why}}
-    return None
+    return U.warn(warns)  # figyelmeztetés: additionalContext, engedély nélkül
 
 
 def _hatar(tool, inp, cwd):

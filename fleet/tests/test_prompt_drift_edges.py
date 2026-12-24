@@ -1,4 +1,4 @@
-"""Prompt-drift szélei: két ágens egy körben EGY riasztás; settings.local.json
+"""Prompt-drift szélei: két ágens restartja napló, nem riasztás; settings.local.json
 kívül; első körös mtime-tartalék; debounce; bukott systemctl után nincs hamis
 „újraindultál"; az @include-feloldás nem tekint fájlnak említést, e-mailt, kódblokkot."""
 from __future__ import annotations
@@ -18,15 +18,16 @@ from fleet.registry import normalize  # noqa: E402
 
 
 class TestEdges(Box):
-    def test_two_agents_one_summary_alert(self):
+    def test_two_agents_restart_is_logged_not_sent(self):
         e2 = normalize({"agent": "probe-two", "workdir": str(self.wd), "host": "box"})
         self.agents.append(e2); self.gen["probe-two"] = 200
         self.round(T0)
         self.change("CLAUDE.md", "b\n")
         self.settle(T0 + 300)
         self.assertEqual(len(self.restarts()), 2)
-        self.assertEqual(len(self.alerts), 1)
-        self.assertIn("probe-agent", self.alerts[0]); self.assertIn("probe-two", self.alerts[0])
+        self.assertEqual(self.alerts, [])
+        log = (self.d / "st" / "prompt-drift.log").read_text()
+        self.assertIn("probe-agent", log); self.assertIn("probe-two", log)
 
     def test_settings_local_change_no_restart(self):
         self.round(T0)
@@ -85,6 +86,13 @@ class TestIncludes(unittest.TestCase):
         txt = "\n".join(["@AGENTS.md és @~/x/y.md, a@b.example, @valaki", "```", "@kod.md", "```", ""])
         got = prompt_files.includes(txt, Path("/w"), home)
         self.assertEqual(got, [Path("/w/AGENTS.md"), Path("/h/x/y.md")])
+
+
+    def test_shown_lists_each_path_once(self):
+        """12-16: ugyanaz a kijelzett út nyolcszor állt egy riasztásban (szűrés után egybeeső utak)."""
+        from fleet.prompt_drift_text import reason
+        m = {"prompt_drift": ["/w/CLAUDE.md", "/w/CLAUDÉ.md", "/w/CLAUD\x1b.md", "/w/AGENTS.md"]}
+        self.assertEqual(reason({"workdir": "/w"}, m), "változott prompt: CLAUDE.md, CLAUD.md, AGENTS.md")
 
 
 if __name__ == "__main__":

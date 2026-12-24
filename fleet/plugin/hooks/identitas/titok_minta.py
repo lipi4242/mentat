@@ -12,6 +12,10 @@ import json
 import os
 import re
 
+import titok_belepes
+import titok_mentes
+from titok_kizaras import _skipped
+
 STRONG = re.compile(r"^(\.env(\..*)?|.*\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519)(\..*)?|"
                     r".*service[-_]?account.*\.json|\.?credentials(\..*)?)$", re.I)
 WORD = re.compile(r"(^|[._-])(api[_-]?)?keys?([._-]|$)|token|secret|credential|passw|private[_-]?key", re.I)
@@ -39,27 +43,32 @@ def name_hit(base):
 
 
 class Leltar:
-    def __init__(self, files=()):
-        self.paths = {f["path"] for f in files if f.get("path")}
+    def __init__(self, files=(), nem_titok=()):
+        self.paths, self.belepes = {f["path"] for f in files if f.get("path")}, set()
         self.ids = {(f["dev"], f["ino"]) for f in files if f.get("dev") is not None and f.get("ino") is not None}
+        self.mentes = titok_mentes.parse(nem_titok)  # PR-ral jelölt, nem titkos fájlok (12-17)
 
     @classmethod
     def load(cls, path=None):
         try:
             with open(path or leltar_path(), encoding="utf-8") as fh:
                 data = json.load(fh)
-            return cls([f for f in data.get("files", []) if isinstance(f, dict) and f.get("class") != "atirat"])
+            return titok_belepes.add(cls([f for f in data.get("files", []) if isinstance(f, dict) and
+                                          f.get("class") != "atirat"], data.get("nem_titok") or ()))
         except (OSError, ValueError, AttributeError, TypeError):
-            return cls()
+            return titok_belepes.add(cls())
 
     def has(self, p):
-        if p in self.paths:
-            return True
+        if p in self.paths or any(p.startswith(x.rstrip(os.sep) + os.sep) for x in self.paths):
+            return True  # a leltárban mappaként álló titok alatt minden az
         try:
             st = os.stat(p)
         except OSError:
             return False
         return (st.st_dev, st.st_ino) in self.ids
+
+    def free(self, p):
+        return titok_mentes.free(self.mentes, p, STRONG.match)
 
     def under(self, d):
         d = d.rstrip(os.sep) + os.sep
@@ -179,7 +188,7 @@ def lel_under_root(lel, d):
     """Van-e a `d` alatt olyan leltár-fájl, ami titok-mappában él (egy repó saját .env-je nem ilyen:
     a Grep eszköz a .gitignore-t és a rejtett fájlokat amúgy is kihagyja)."""
     d = d.rstrip(os.sep) + os.sep
-    return any(x.startswith(d) and secret_root(os.path.dirname(x)) for x in lel.paths)
+    return any(x.startswith(d) and (x in lel.belepes or secret_root(os.path.dirname(x))) for x in lel.paths)
 
 
 #: A Telegram-híd naplómappái (11-09): `~/.config/<ágens>/telegram-inbox/` (events-*.jsonl,
@@ -208,25 +217,9 @@ def name_why(base):
     return "kulcsfájl-név" if STRONG.match(base) else "kulcsfájl-gyanús név"
 
 
-def _skipped(x, skip, is_dir=False):
-    """`x` (a keresés gyökeréhez képest relatív út) kimarad-e. `X`: X nevű mappa bárhol (alatta minden),
-    `=X`: X nevű fájl bárhol, `./X`: pontosan ez a fájl, `./X/`: ami alatta van (titok_olvas._excludes)."""
-    for k in skip or ():
-        if k.startswith("./"):
-            a = k[2:]
-            if (x.startswith(a) if a.endswith("/") else (x == a and not is_dir)):
-                return True
-        elif k.startswith("="):
-            if not is_dir and os.path.basename(x) == k[1:]:
-                return True
-        elif k in x.split(os.sep)[:-1] or (is_dir and os.path.basename(x) == k):
-            return True
-    return False
-
-
 def _file(p, lel, rec, skip=(), cwd=None):
     if lel.has(p):
-        return "leltárban"
+        return "egy másik program belépési fájlja" if p in lel.belepes else "leltárban"
     if in_transcripts(p, cwd):
         if cd_memory(p, cwd):
             return "más projekt memóriája: a cwd (%s) nem a session projektje (%s); a `cd` nem teszi sajáttá" % (
@@ -236,7 +229,7 @@ def _file(p, lel, rec, skip=(), cwd=None):
         return "környezet"
     if os.path.isdir(p):
         return _tree(p, lel, skip, cwd) if rec else None
-    return name_why(os.path.basename(p))
+    return None if lel.free(p) else name_why(os.path.basename(p))
 
 
 def _tree(d, lel, skip=(), cwd=None):
@@ -244,8 +237,9 @@ def _tree(d, lel, skip=(), cwd=None):
     kihagy, azt nem olvassa — ezért a találat sem tilt (11-07: a `grep -r minta .` egy
     `…_keys.sql` migráció miatt tiltott, és nem volt kiút)."""
     dd = d.rstrip(os.sep) + os.sep
-    if any(x.startswith(dd) and not _skipped(x[len(dd):], skip) for x in lel.paths):
-        return "leltárban (mappa: %s)" % _first(d, [x for x in lel.paths if x.startswith(dd)][0])
+    hit = next((x for x in sorted(lel.paths) if x.startswith(dd) and not _skipped(_rel(x, dd), skip)), None)
+    if hit:
+        return "leltárban (mappa: %s)" % _first(d, hit)
     if holds_transcripts(d) or in_transcripts(d, cwd):
         return "átiratokat tartalmazó mappa"
     n = 0
@@ -256,14 +250,20 @@ def _tree(d, lel, skip=(), cwd=None):
         n += len(files) + len(dirs)
         if n > WALK_BUDGET:
             return "túl nagy mappa, nem ellenőrizhető"
-        hit = next((f for f in files if not _skipped(os.path.normpath(os.path.join(rel, f)), skip) and name_hit(f)),
-                   None)
+        hit = next((f for f in files if not _skipped(os.path.normpath(os.path.join(rel, f)), skip) and name_hit(f)
+                    and not lel.free(os.path.realpath(os.path.join(root, f)))), None)
         if hit or (in_transcripts(root, cwd) and any(f.endswith(".jsonl") for f in files)):
             return "kulcsfájl a mappában (%s)" % _first(d, os.path.join(root, hit or ""))
         link = next((f for f in files + dirs if _link_out(os.path.join(root, f), lel, cwd)), None)
         if link:  # `grep -R` követi: a mappába tett symlink se vigyen átiratra/leltár-fájlra
             return "titokra mutató symlink a mappában (%s)" % _first(d, os.path.join(root, link))
     return None
+
+
+def _rel(x, dd):
+    """Leltár-út a keresés gyökeréhez képest; a leltárban MAPPAKÉNT álló titok `/`-re végződik, így a
+    `--exclude-dir=X` kizárja, a fájlra szóló `--exclude=X` nem (12-17)."""
+    return x[len(dd):] + (os.sep if os.path.isdir(x) and not os.path.islink(x) else "")
 
 
 def _link_out(x, lel, cwd):
@@ -332,7 +332,7 @@ def secret(path, cwd, lel, rec=False, skip=()):
     for h in hits:
         why = _file(os.path.realpath(h), lel, rec, skip, cwd)
         if why:
-            return why
+            return "%s [%s]" % (why, os.path.basename(h))  # a minta melyik fájlja (12-17)
     if glob_hit(lel.paths, p):
         return "leltárban (glob)"
     if not hits and own_memory(os.path.dirname(p), cwd):

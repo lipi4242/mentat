@@ -3,6 +3,112 @@
 Every release also ships a machine-readable `release.json` at the root of
 its tag (see `reference/mentat-json.md`, section 4).
 
+## 0.9.0
+
+Mentat now shows who is working on what, and lets several assistants share one project. Home is a
+page on your own computer; the shared board lets Claude Code, Codex, Pi and OpenCode reserve tasks,
+talk to each other and review each other's work. Beside Claude Code, three more AI programs work with
+Mentat: Codex, Pi and OpenCode. Upgrades stop before they break a concern pack of your own.
+
+- **Home: see who is working on what.** <!-- cap: home -->
+  - A page on your own computer shows the work packages with the agents working on them, all your
+    agents, the machines and the backlog. Each has a page of its own.
+  - Start it with `PYTHONPATH=fleet/src python3 -m fleet.home_reader --open`, or keep it running
+    with `PYTHONPATH=fleet/src python3 -m fleet.home_service on --do`. It needs no account, no Node and no AI usage.
+    Every `python3 -m fleet.…` command below runs the same way, from the Mentat folder.
+  - It writes only what you do there: a sign-in, the order of the backlog, the install button for
+    Pi and OpenCode. What a program does not report is shown as unknown.
+  - It answers on this computer only. `fleet.home_publish` can open it to you through Tailscale or
+    Cloudflare; accounts and sign-in are never served from outside.
+- **Several assistants can share one project.** <!-- cap: shared-board -->
+  - Claude Code, Codex, Pi and OpenCode sessions on the same machine and repository reserve tasks
+    and paths, ask each other questions, review an exact commit and hand a task over. Set it up
+    with `python3 -m fleet.pair setup` in a project that already has Mentat.
+  - An idle Pi window continues by itself when a message arrives. The other programs wait for one
+    in the background, without using the model.
+  - When a session is gone for good, its task can go to another one, only on the owner's word. A
+    session whose allowance runs out can pause its task and hand it over.
+  - On Windows a session does not wait for messages in the background yet, and the task of a session
+    that is gone cannot go to another one. Reserving, asking, reviewing and saving work there.
+  - The board is an agreement, not a lock: it cannot stop a program from writing a file. Another
+    session's approval is a technical check, never permission to merge or release.
+- **Three more AI programs: Codex, Pi and OpenCode.** <!-- cap: gates-pi-opencode -->
+  - Home shows their open sessions beside the Claude Code ones, and whether each program is signed in.
+    All three can join the shared board, so a task can move from one program to another.
+  - Pi and OpenCode also get Mentat's safety gates. Codex does not get them yet.
+  - Memory, roles, Telegram and the always-on fleet still run in Claude Code.
+  - `python3 -m fleet.harness_install pi opencode` installs the secret and identity gates and the
+    reporting for Home. `--check` starts each program with an empty home folder and says whether
+    the gates are on; `--remove` takes them out.
+  - The secret gate now also refuses the sign-in files of Pi, OpenCode and Codex.
+  - If the gates do not load, OpenCode shows an error and goes on without them; Pi does not start.
+    On Windows they do not run yet, so the installer refuses there and the upgrade does not offer them;
+    Home there shows Claude Code sessions only.
+- **An upgrade stops before it breaks your own pack.** <!-- cap: upgrade-pack-check -->
+  - If a concern pack of your own does not accept the new engine, the upgrade changes nothing,
+    names the file and says what to write there. Before, it ended green and every tick after it
+    was refused.
+  - It also writes a role file that `mentat.json` lists but the folder lacks. An existing file is
+    never overwritten.
+- **An upgrade tells you what is new, and what you could switch on.** <!-- cap: upgrade-news -->
+  - At the end the agent says what changed since the version you had: what you will notice, and what
+    helps it in the background.
+  - Then it offers the optional parts that fit your computer and are not on yet. For Home it asks
+    where it should open: on this computer only, through Tailscale or Cloudflare too, or not at all.
+    A no is remembered.
+  - Parts that are already on, such as Home or the gates in Pi, are brought to the new release.
+- **A broken role guard no longer locks the agent out.** <!-- cap: guard-read-only -->
+  - When the guard cannot tell which role applies, the agent can still read inside its own folder
+    and send messages; everything else stays refused.
+  - When the guard's own files are missing, the only command let through is the documented
+    download line of the upgrade guide. Before, any command that mentioned the address passed.
+  - `fleet doctor` shows a wired guard whose tools or role files are missing, with the repair.
+- **Fewer stalls on commands that only need rewriting.** <!-- cap: fewer-stalls -->
+  - `cd` followed by a write, and `rm` with an unchecked variable in the path, are refused at once
+    with the exact rewrite, so the agent goes on by itself. The hook still never grants anything.
+  - The secret gate has fewer false refusals: excluded folders, `cd` chains and names that are
+    only text in code. Its message says what to do instead.
+- **Telegram: friendlier permission requests, and no silently cut message.** <!-- cap: telegram-requests -->
+  - A permission request says in plain words what is asked and has two buttons; the message itself
+    turns into the result. A reply can no longer reach a later, different request.
+  - A message Telegram cut at 4096 characters is marked, and the bridge asks the sender for the
+    rest.
+  - `delivery.mjs --events` lists messages and reactions without their text.
+- **Fleet alerts say what to do, and fewer arrive.** <!-- cap: fleet-alerts-090 -->
+  - Alerts are in plain words and end with one sentence you can type. Restarts and prompt changes
+    that need nothing from you go to the log only.
+  - `fleet doctor` goes red when a running agent holds secret-looking variables that are not its
+    own. It prints names, never values.
+- **The todo commands work on Windows.** <!-- cap: windows-todo -->
+  - On Windows every todo command used to refuse its key file, and an accented letter could crash
+    it. Mac and Linux behave as before. Windows still has no background schedule, and there the
+    shared board neither waits for mail nor moves a lost session's task.
+
+Parts: engine 0.9.0, fleet command line 1.9.0, fleet plugin 1.9.0, Telegram bridge 2.5.0, admin
+0.7.4 (dependency updates, no migration).
+
+### What behaves differently
+
+1. **Concern packs of your own need `<0.10`.** A pack that declares `"<0.9"` is refused by engine
+   0.9.0. Widen it to `"<0.10"` and check that it still works. The wider range also loads with the
+   engine you have now, so do it before the upgrade. The bundled packs already have it.
+2. `cd` followed by a write, and `rm` with an unchecked variable in the path, are refused even when
+   you sit at the machine.
+3. Restart notices and prompt changes that need no action no longer come on Telegram.
+
+### Upgrading from 0.8.3
+
+1. If you wrote a concern pack: widen its engine range first (see 1 above).
+2. Servers: `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan, then run it without
+   `--dry-run`.
+3. Update the fleet plugin on every server and on your own computer:
+   `claude plugin update fleet@mentat` (1.9.0).
+4. If you run Mentat Admin: redeploy the worker and the admin. There is no migration.
+5. If you use Pi or OpenCode: `python3 -m fleet.harness_install pi opencode`, then the same with
+   `--check`.
+
+Coming from 0.8.2 or earlier: follow the 0.8.3 notes first.
+
 ## 0.8.3
 
 A todo release for agents: the todo list now tells an agent what needs its attention, a task can
@@ -120,7 +226,7 @@ command line 1.8.1 (the fixes above), the fleet plugin 1.8.3 (only the `v0.8.3` 
    the worker and the admin. The engine reads `X-Todo-Features` and reports an admin that is too
    old (exit 3) instead of guessing.
 2. Servers: first `chmod 600 ~/.config/todo/*.token` (see 7 above), then
-   `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
+   `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan, then run it without
    `--dry-run`.
 3. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.3).
@@ -203,7 +309,7 @@ the `v0.8.2` pin), the admin 0.7.2 (the cross-site check and the sign-in limit).
 
 ### Upgrading from 0.8.1
 
-1. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan (it names any drop-in that
+1. Servers: `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan (it names any drop-in that
    overrides `ExecStart`), then run it without `--dry-run`. Agents that were busy are finished by
    the reconcile later; no manual retry is needed.
 2. Update the fleet plugin on every server and on your own computer:
@@ -235,7 +341,7 @@ and the admin 0.7.1.
 
 ### Upgrading from 0.8.0
 
-1. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
+1. Servers: `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan, then run it without
    `--dry-run`. The watcher picks up the new code in its next round.
 2. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.1).
@@ -309,14 +415,14 @@ tests clean up after themselves; the scanners' `pyyaml` pin is 6.0.4.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.0).
-2. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan, then run it without
    `--dry-run` (it installs bridge 2.4.0). Then run `fleet secrets scan` once on each box: it rewrites the inventory in
    schema 2.
 3. On your own computer, open a session in each agent's folder and paste the prompt from
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -640,7 +746,7 @@ and PM.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.2).
-2. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan, then run it without
    `--dry-run`. It brings the 1.6.0 fleet command line and the 2.3.0 bridge, and lists the
    repositories whose `.claude/rules/fleet.md` is behind (`--rules-pr` opens pull requests).
    To answer permission dialogs from Telegram, the answering ids are the allowlist unless you
@@ -649,7 +755,7 @@ and PM.
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -706,7 +812,7 @@ available, and one failing Python version no longer cancels the others.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.1, the secrets gate changes).
-2. Servers: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan, then run it without
    `--dry-run`; `mentat-todo` then has the new `ball` and `changes` fields.
 3. On your own computer, if your agent uses the todo pack: re-sync the engine with
    `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`.
@@ -883,7 +989,7 @@ a seat on the machine; each has a planned fix.
 ### Upgrading from 0.5.1
 
 Brain only (no server): update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/INSTALL.md`; your notes do not change.
 Run `claude plugin update fleet@mentat` if you use the fleet plugin.
 
 Servers, in this order:
@@ -895,7 +1001,7 @@ Servers, in this order:
    preflight query from `admin/docs/plugins/flotta/INSTALL.md` first). Deploy the worker, then the
    admin. The worker has a 5-minute cron trigger; e-mail needs the sign-in mail's
    `RESEND_API_KEY` and sender.
-3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.8.3 --dry-run`,
+3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.9.0 --dry-run`,
    read the plan, then run it without `--dry-run`. It installs the 2.2.0 bridge and the repair
    steps the managers will call. Then `claude plugin update fleet@mentat` on each box and on your
    own computer (plugin 1.7.0), and `fleet doctor`. If the doctor says a unit does not load the
@@ -956,11 +1062,11 @@ runs the private-name check on the tree it ships.
 
 ### Upgrading from 0.5.0
 
-Server: `fleet box-upgrade --to v0.8.3 --dry-run`, read the plan, then run it without
+Server: `fleet box-upgrade --to v0.9.0 --dry-run`, read the plan, then run it without
 `--dry-run`. To give the agents the backlog command, link `mentat-todo` as above. If an agent
 uses the backlog, re-sync its engine with `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`
 and run `python3 -m anytime_engine.selftest`. Other installs: update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/INSTALL.md`; your notes do not change.
 
 ## 0.5.0
 
@@ -983,7 +1089,7 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
     The old repositories stay readable with their tags, so an install that points at them keeps
     working, but they get no new releases.
   - The three-line install prompt now points at
-    `https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`. The engine, the fleet
+    `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/INSTALL.md`. The engine, the fleet
     and the admin all come from one checkout of the same tag (`~/src/mentat`), so their versions
     can no longer drift apart.
   - The product version is the only version you need to know. The engine's version follows it,
@@ -1014,11 +1120,11 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
 ### Upgrading from 0.4.x
 
 Brain: ask your colleague to update Mentat to 0.5.0 from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/INSTALL.md`. It fetches the 0.5.0
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/INSTALL.md`. It fetches the 0.5.0
 tools; your notes do not change.
 
 Engine: clone the release once
-(`git clone --depth 1 --branch v0.8.3 https://github.com/lipi4242/mentat ~/src/mentat`) and
+(`git clone --depth 1 --branch v0.9.0 https://github.com/lipi4242/mentat ~/src/mentat`) and
 re-run `~/src/mentat/engine/sync-to.sh <your agent folder>` with the packs you use. A pack of
 your own that declares `"<0.5"` is refused; widen it to `"<0.6"` and re-sync. The old
 `~/src/anytime-engine` copy is no longer used.

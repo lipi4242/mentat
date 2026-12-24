@@ -15,9 +15,10 @@ jelentés egy mezőjében látszott. Itt:
 from __future__ import annotations
 import json
 import os
+import re
 from pathlib import Path
 
-from fleet import alerts, release_lag, upgrade_retry
+from fleet import alerts, release_lag, upgrade_retry, uzenet
 
 ALERT_AFTER_S = float(os.environ.get("FLEET_RELEASE_LAG_ALERT_H", "24")) * 3600
 REPEAT_S = 3 * 86400
@@ -45,15 +46,9 @@ def _save(home: Path, st: dict | None) -> None:
 
 
 def _text(host: str, since: float, now: float, warn: str | None, pend: dict) -> str:
-    parts = [f"📦 {host} box: {max(1, int((now - since) // 86400))} napja lemaradásban."]
-    if warn:
-        parts.append(warn[0].upper() + warn[1:] + ".")
-    if pend.get("agents"):
-        names = ", ".join(sorted(pend["agents"]))
-        parts.append(f"A frissítéskor dolgozott, még a régi uniton fut: {names} — a reconcile tétlen "
-                     f"ablakban befejezi; ha nem megy: fleet box-upgrade --to {pend['tag']} "
-                     + " ".join(f"--only {n}" for n in sorted(pend["agents"])) + ".")
-    return " ".join(parts)
+    newest = re.search(r"--to (v[\w.-]+)", warn or "")
+    tag = pend.get("tag") if pend.get("agents") else newest and newest.group(1)
+    return uzenet.behind(host, max(1, int((now - since) // 86400)), tag, sorted(pend.get("agents") or {}))
 
 
 def run(host: str, *, home: Path, now: float, log, env, check=release_lag.check) -> None:
@@ -67,7 +62,7 @@ def run(host: str, *, home: Path, now: float, log, env, check=release_lag.check)
         if st.get("alerted"):
             alerts.clear(f"release-lag:{host}:")
             res = alerts.alert(f"release-lag:{host}:{int(st['since'])}:healed",
-                               f"✅ {host} box: a kiadás naprakész, minden ágens az új kódon fut.", agent_env_file=env, now=now)
+                               uzenet.current(host), agent_env_file=env, now=now)
             log(f"kiadás-lemaradás: megszűnt, gyógyulás-üzenet [{res}]")
         _save(home, None)
         return
@@ -85,4 +80,4 @@ def run(host: str, *, home: Path, now: float, log, env, check=release_lag.check)
                        agent_env_file=env, repeat_s=REPEAT_S, now=now)
     st["alerted"] = True
     _save(home, st)
-    log(f"kiadás-lemaradás: riasztás [{res}]")
+    log(f"kiadás-lemaradás: riasztás [{res}]" + (f" — {warn}" if warn else ""))

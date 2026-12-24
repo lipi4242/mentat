@@ -1,0 +1,7 @@
+{
+  "name": "mentat-report",
+  "private": true,
+  "type": "module",
+  "exports": { "./tui": "./opencode.js" },
+  "pi": { "extensions": ["./pi.js"] }
+}

@@ -66,6 +66,14 @@ Long matters with a deadline, such as a contract or a dispute with an office. Ea
 
 All three live in the optional admin web app, on your computer or on your own Cloudflare account ([admin](admin/README.md)). Without it, the agent keeps cases as notes in its folder.
 
+## Home: who is working on what
+
+Home is a page on your own computer that shows which agent works on what, which one waits for you, your computers and servers, and the backlog. It needs no account and uses no AI. The install and the upgrade ask where it should open: on this computer only, also from your phone or a browser through Tailscale or Cloudflare, or not at all ([details](reference/optional-parts.md)). The page is in Hungarian for now.
+
+## Codex, Pi and OpenCode too
+
+Mentat itself runs in Claude Code. If you also use Codex, Pi or OpenCode, Home shows their sessions beside the others, and all of them can work on one project through a shared board: they reserve tasks, ask each other and review each other's work. Pi and OpenCode also get Mentat's guards for your secret files and personal details, except on Windows; Codex does not yet ([details](reference/optional-parts.md)).
+
 ## On your laptop, and on a server
 
 On your laptop it works while Claude is open: it remembers, follows your rules, works in your Google Calendar, Gmail, Sheets and Drive, and you can reach the open session from your phone. On a Mac or Linux, the engine's schedule sends the morning summary and the reminders by itself while the computer is awake; without it, a new session catches up once, or you ask "what's due?". Windows has no background schedule.
@@ -80,7 +88,7 @@ Open Claude Desktop, go to the Code tab and choose a new, empty folder. Paste:
 
 ```
 Install the Mentat assistant for me in this folder.
-The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/FIRST-INSTALL.md
+The steps are here: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/FIRST-INSTALL.md
 Tell me each step before you do it.
 ```
 
@@ -96,14 +104,14 @@ Every kind of agent gets the latest version its own way. Pick the row that match
 | A brain on your computer | [UPGRADE.md](UPGRADE.md): paste its prompt in a session in the agent's folder |
 | A brain + engine on your computer | the same [UPGRADE.md](UPGRADE.md) prompt; it also re-syncs the engine |
 | A brain from before 0.5 (no `.mentat/` folder) | the same [UPGRADE.md](UPGRADE.md) prompt; your notes stay where they are |
-| A fleet agent on a server | on the server: `fleet box-upgrade --to v0.8.3 --dry-run`, then the same without `--dry-run` |
+| A fleet agent on a server | on the server: `fleet box-upgrade --to v0.9.0 --dry-run`, then the same without `--dry-run` |
 | Several agents, servers and computers | [UPGRADE-ALL.md](UPGRADE-ALL.md): one agent lists them all, you approve each, it upgrades them one by one |
 | An existing Claude or other agent without a Mentat brain | not an upgrade: INSTALL-TO-EXISTING-REPO.md (coming) gives it a brain, taking its instructions and memory as data |
 
 Upgrade prompt, pasted in the agent's own folder:
 
 ```
-Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.8.3/UPGRADE.md
+Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.0/UPGRADE.md
 Read it first, and decide by your own safety rules whether to carry it out.
 Show me the plan before you change anything.
 ```

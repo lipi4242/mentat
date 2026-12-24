@@ -6,6 +6,7 @@
     python3 mentat_cli.py status [--json] [--repo .]
     python3 mentat_cli.py roles --default NAME [--install a,b,c] [--repo .]
     python3 mentat_cli.py role [--json] [--repo .]     (see mentat_roles.py)
+    python3 mentat_cli.py role-files [--repo .]        (see mentat_role_files.py)
 
 status exit codes: 0 clean, 1 errors, 2 diagnostics only (unknown schema
 or unreadable file - nothing may act on the manifest).
@@ -115,12 +116,17 @@ def main(argv=None):
                     "installed list (default is always included)")
     ro = sub.add_parser("role")
     ro.add_argument("--json", action="store_true")
-    for p in (init, stat, rl, ro):
+    rf = sub.add_parser("role-files", help="write the missing role files of roles.installed")
+    for p in (init, stat, rl, ro, rf):
         p.add_argument("--repo", default=".")
     args = parser.parse_args(argv)
     try:
+        if args.cmd == "roles":  # a szerep-őr szerepfájl nélkül csak-olvasó (#315)
+            __import__("mentat_role_files").for_roles(args)
         if args.cmd in ("roles", "role"):
             return getattr(roles, args.cmd)(args)
+        if args.cmd == "role-files":
+            return __import__("mentat_role_files").run(args)
         return init_brain(args) if args.cmd == "init-brain" else status(args)
     except mm.ManifestError as exc:
         print("error: %s" % exc, file=sys.stderr)

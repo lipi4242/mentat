@@ -33,6 +33,9 @@ import { createReceiptWire } from "./lib/receipt-wire.mjs";
 import { createTodoWire } from "./lib/todo-wire.mjs";
 import { createHelp, paneRepo } from "./lib/help.mjs";
 import { createDialogs } from "./lib/dialog-wire.mjs";
+import { createCutNotice } from "./lib/tg-cut.mjs";
+import { createSay } from "./lib/say.mjs";
+import * as msg from "./lib/messages.mjs";
 
 const log = (...a) => console.log(new Date().toISOString(), "[bridge]", ...a);
 
@@ -41,25 +44,17 @@ const log = (...a) => console.log(new Date().toISOString(), "[bridge]", ...a);
 // deps.webhookPost / deps.webhookCa / deps.todoFetch: csak tesztnek (a halozat helyettesitese, sajat CA).
 export function createBridge(CFG, deps = {}) {
   const { tg, fileApi } = createTelegram(CFG.token, CFG.telegramApi);
-  // A felirat CFG.agentLabel: tobb hid eseten mindegyik a sajat neveben szol.
-  const alert = async (text) => {
-    try {
-      await tg("sendMessage", { chat_id: CFG.groupId, text: `⚠️ [${CFG.agentLabel} híd] ${text}` });
-    } catch (e) {
-      log("selfAlert failed:", e.message);
-    }
-  };
+  const { say: alert, edit } = createSay({ tg, chatId: CFG.groupId, log }); // a szovegek: lib/messages.mjs
   // Serult allapotfajl: a karanten a lib dolga, a HANGOSSA TETEL a mienk.
   const onCorrupt = (p) => {
     log("ÁLLAPOTFÁJL SÉRÜLT, karanténba téve:", p);
-    alert(`állapotfájl sérült, karanténba téve: ${p} — kézi visszajátszás az events-naplóból lehetséges`)
-      .catch(() => {});
+    alert(msg.stateReset()).catch(() => {});
   };
   const receipts = createReceiptWire(CFG, { tg, alert, log, onCorrupt }); // 3.2, BRIDGE_RECEIPT=1
   const delivery = createDeliverer({
     session: CFG.session, pendingFile: CFG.pendingFile, maxPending: CFG.maxPending,
     pendingAlertMs: CFG.pendingAlertMs, healthFile: CFG.healthFile, label: CFG.agentLabel,
-    alert, log, onCorrupt, ...receipts.hooks,
+    alert, edit, log, onCorrupt, ...receipts.hooks,
   });
   receipts.bind(delivery);
   const albums = createAlbums({
@@ -74,28 +69,27 @@ export function createBridge(CFG, deps = {}) {
   const webhook = createWebhookWire(CFG, { post: deps.webhookPost, ca: deps.webhookCa, tg, log, onCorrupt });
   const logInbound = createInboundLogger({ inboxDir: CFG.inboxDir, healthFile: CFG.healthFile, log });
   // Todo-ebresztes: a todo-esemenyek ugyanazon a kezbesitesi uton mennek, mint a Telegram.
-  const todo = createTodoWire(CFG, { deliver: delivery.deliver, logInbound, log, alert, onCorrupt, fetchFn: deps.todoFetch });
+  const todo = createTodoWire(CFG, { deliver: delivery.deliver, logInbound, log, onCorrupt, fetchFn: deps.todoFetch,
+    alert: (detail) => { log(detail); return alert(msg.agentsLooping()); } });
   const botIdentity = { username: "", id: 0 };
-  // Engedelykero ablak: riasztas okkal, valasz /igen /nem-mel (lib/dialog-wire.mjs). deps.spawn: tesztnek.
-  const { watch: dialogs, answer: answerDialog } = createDialogs(CFG, { spawn: deps.spawn, alert, log, tg });
+  // Engedelykero ablak: kerdes gombokkal (lib/dialog-wire.mjs). deps.spawn: tesztnek.
+  const dialogs = createDialogs(CFG, { spawn: deps.spawn, alert, log, tg, deliver: delivery.deliver });
   const help = createHelp({ resolveRepo: () => paneRepo(CFG.session, { BRIDGE_HELP_REPO: CFG.helpRepo }),
     tg, bot: () => botIdentity, log });
   const handlers = createHandlers({
     groupId: CFG.groupId, allowIds: CFG.allowIds, guestGroups: CFG.guestGroups, requireMention: CFG.requireMention,
     maxFileBytes: CFG.maxFileBytes, bot: () => botIdentity, deliver: delivery.deliver,
-    enqueueMedia: (item) => {
-      mediaQueue.enqueue(item);
-      mediaQueue.drain().catch(() => {});
-    },
-    logInbound,
-    log, onApprovalCandidate: webhook.onApprovalCandidate,
-    onHelp: (a) => answerDialog(a) || help(a),
+    enqueueMedia: (item) => { mediaQueue.enqueue(item); mediaQueue.drain().catch(() => {}); },
+    logInbound, log, onApprovalCandidate: webhook.onApprovalCandidate,
+    onHelp: (a) => dialogs.answer(a) || help(a),
+    onCut: createCutNotice({ tg, log }), // a Telegram levágta: azonnal kérjük a folytatást
   });
   const processUpdate = (upd) => {
     appendEvent(CFG.inboxDir, CFG.healthFile, upd); // tartos naplo ELOBB; dob, ha nem sikerult
     handlers.handleMessage(upd.message, { updateId: upd.update_id });
     handlers.handleMessage(upd.edited_message, { edited: true, updateId: upd.update_id });
     handlers.handleReaction(upd.message_reaction);
+    if (upd.callback_query) dialogs.press(upd.callback_query);
   };
   return { tg, alert, onCorrupt, dialogs, delivery, albums, mediaQueue, botIdentity, handlers, processUpdate, webhook, receipts, todo };
 }

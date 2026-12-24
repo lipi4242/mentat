@@ -58,13 +58,19 @@ class Settings:
         raise TodoConfigError("todo token missing: set TODO_TOKEN_FILE (a 0600 file)")
 
 
+def _open_to_others(mode: int, system: str = os.name) -> bool:
+    """Windows has no group or other bits: Python reports 0666 for every file there, and access
+    follows the folder (the user's profile is the user's own). The bits mean something elsewhere."""
+    return system != "nt" and bool(mode & (stat.S_IRWXG | stat.S_IRWXO))
+
+
 def _read_token_file(p: Path) -> str:
     try:
         mode = p.stat().st_mode
         text = p.read_text(encoding="utf-8").strip()
     except OSError as e:
         raise TodoConfigError(f"todo token file unreadable: {p} ({e.strerror})") from None
-    if mode & (stat.S_IRWXG | stat.S_IRWXO):
+    if _open_to_others(mode):
         raise TodoConfigError(f"todo token file {p} is readable by others: chmod 600 it")
     if not text or "\n" in text:
         raise TodoConfigError(f"todo token file {p} must hold exactly one token")

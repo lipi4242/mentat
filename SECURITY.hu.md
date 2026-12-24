@@ -6,7 +6,7 @@
 
 | Verzió | Támogatott |
 |---|---|
-| 0.8.x | igen |
+| 0.9.x | igen |
 | régebbi | nem |
 
 ## Sérülékenység bejelentése

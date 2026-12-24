@@ -53,6 +53,20 @@ class Read(unittest.TestCase):
         self.assertEqual(d["why"], "")
         self.assertNotIn("titok", pane_engedely.line(BOXED))
 
+    def test_current_window_with_blank_line_above_the_question(self):
+        """12-22: a mostani ablakban üres sor áll a kérdés fölött, az ok és a cím elveszett."""
+        edge = "╌" * 80
+        w = "\n".join(["─" * 80, " Bash command", " Törli a régi mentéseket", edge, " rm -rf titok", edge,
+                       " │ Dangerous rm operation on statically-unresolvable target", "", " Do you want to proceed?",
+                       " ❯ 1. Yes", "   2. No", "", " tab to amend · esc to cancel"])
+        d = pane_engedely.read(w)
+        self.assertEqual(d["source"], "Bash command")
+        self.assertTrue(d["why"].startswith("Dangerous rm operation"), d)
+        self.assertNotIn("titok", pane_engedely.line(w))
+        cut = pane_engedely.read(w.split("\n", 4)[4])
+        self.assertEqual(cut["source"], "a cím nem látszik")
+        self.assertTrue(cut["why"])
+
     def test_not_a_dialog(self):
         for t in (None, "", "⏺ Do you want to proceed? Megnézem.\n> ", "1. Yes\n2. No"):
             self.assertIsNone(pane_engedely.read(t))
@@ -91,7 +105,8 @@ class Doctor(unittest.TestCase):
         with mock.patch("fleet.essentials.probe", return_value={}), \
              mock.patch("fleet.essentials_env.send_failures", return_value=None), \
              mock.patch("fleet.kepesseg.check", return_value={"red": [], "unknown": [], "ok": []}), \
-             mock.patch("fleet.pane_engedely.red_line", return_value="engedélykérő ablak áll a pane-ben — x"):
+             mock.patch("fleet.pane_engedely.red_line", return_value="engedélykérő ablak áll a pane-ben — x"), \
+             mock.patch("fleet.signals._proc_records", return_value=[]):  # a /proc-olvasás gépfüggő
             r = doctor.essentials_for({"agent": "a", "session": "a"})
         self.assertIn("engedélykérő ablak áll a pane-ben — x", r["red"])
 

@@ -23,9 +23,7 @@ from fleet import prompt_safe_read, prompt_trust  # noqa: E402
 
 class TestReleased(Box):
     def assert_alert_only(self):
-        self.assertEqual(self.restarts(), [])
-        self.assertEqual(len(self.alerts), 1)
-        self.assertIn("csak-jelzes", self.alerts[0])
+        self.assert_logged_only("csak-jelzes")
 
     def test_pushed_change_restarts(self):
         self.round(T0)

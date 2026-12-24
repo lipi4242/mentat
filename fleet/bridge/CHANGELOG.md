@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.5.0 — 2026-12-23 — a híd saját üzenetei újragondolva
+
+- **Engedélykérés gombokkal.** Az üzenet emberi mondatokban mondja el, mit csinálna az ágens, melyik
+  feladathoz, miért kell engedély és meddig lehet dönteni; alatta „Engedem” és „Most ne”. A döntés után
+  maga az üzenet lesz az eredmény, az elavult kérdés „lezárult”-ra vált. A `/igen` és `/nem` marad,
+  és a kérdésre VÁLASZKÉNT írt „igen” / „nem” is dönt; a különálló „igen” nem.
+- **Az üres ok javítva.** A mostani Claude Code-ablakban üres sor áll a kérdés fölött, ezért az ok és a
+  cím elveszett. A `lib/pane-dialog.mjs` az ablak saját vonalait követi (valódi felvételekkel tesztelve);
+  ha az ablak teteje nem fér a pane-be, a leírás a transzkriptből jön (`lib/pending-call.mjs`), csak
+  egyértelmű egyezésnél. A parancs törzse továbbra sem megy ki.
+- **Biztonság: az ujjlenyomat a teljes ablakot fedi.** Eddig minden kétopciós ablaké azonos volt, így
+  egy válasz egy KÉSŐBBI ablakra is hathatott. Dupla nyomás nem küld második számot.
+- **„Most ne” után nem áll meg a munka.** A fő beszélgetés a „No” után várakozna; az ágens kap egy sort,
+  hogy a lépést hagyja ki, a többit folytassa (`docs/protocol.md`).
+- **Időkorlátos ablaknál azonnal kérdez** (a Claude Code két perc után maga elutasítja).
+- **Minden saját szöveg egy helyen** (`lib/messages.mjs`), öt fajta szerint: kérdés, teendő, zavar, nyugta,
+  üzemi. Az üzemi hiba csak a naplóba megy. A „nem érem el” üzenet gyógyuláskor átíródik, új nem jön.
+- A híd a `callback_query` frissítést is kéri.
+
 ## 2.4.0 — 2026-12-08 — vendég-csoportok
 
 - **`TELEGRAM_GUEST_GROUPS`: egy nem allowlistes ember egy megnevezett csoportban beszélhet az
