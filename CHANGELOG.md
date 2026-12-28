@@ -3,6 +3,39 @@
 Every release also ships a machine-readable `release.json` at the root of
 its tag (see `reference/mentat-json.md`, section 4).
 
+## 0.9.3
+
+The first live always-on agent went through the 0.9.2 upgrade. Afterwards it told its owner that
+messages had not arrived, although it had already answered them. This release fixes the cause, and
+the smaller things that upgrade ran into.
+
+- **A short check no longer takes the agent's place.** <!-- cap: session-pin-one-shot -->
+  - The upgrade starts a short second Claude to test what a fresh session remembers. On a server
+    that one was recorded as the agent's own conversation, and the next restart continued it
+    instead of the agent's. Now only the agent's own session is recorded.
+- **No false "your message did not reach me".** <!-- cap: bridge-other-session -->
+  - Before the Telegram bridge sends a message again or reports it lost, it also looks for it in
+    the agent's other conversations.
+- **After an upgrade the assistant asks for less.** <!-- cap: rehearsal-asks-less -->
+  - Once you opened a part of a folder, it no longer suggests asking for all of it, and it never
+    asks for a place that is not on this computer.
+  - The list behind "what is new" is downloaded to a place the guard leaves open. Before, the
+    guard stopped that step of the guide.
+- **Joining the fleet gives no second schedule.** <!-- cap: join-one-schedule -->
+  - An agent whose own session keeps its schedule got an hourly timer next to it from `fleet join`,
+    so its rounds ran twice. Now its own schedule stays the only one.
+- **The version history has dates.** <!-- cap: caplog-dates -->
+  - Every published version read "not released yet" in the capability log.
+
+Parts: engine 0.9.3 (no change in behaviour), fleet command line and plugin 1.9.3, Telegram bridge
+2.5.1. The admin did not change.
+
+### Upgrading from 0.9.2
+
+1. Servers first: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
+   `--dry-run`. This brings the fix for the short check, so do it before the next step.
+2. Then the prompt in `UPGRADE.md`, in each assistant's own session, also on your computer.
+
 ## 0.9.2
 
 One working always-on agent tried the 0.9.1 upgrade on a copy of itself, and two more rehearsed it.
@@ -31,7 +64,7 @@ The Telegram bridge did not change.
 ### Upgrading from 0.9.1
 
 1. Your computer: the prompt in `UPGRADE.md`.
-2. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run`. Then the prompt in `UPGRADE.md`, in each assistant's own session.
 3. If you use the secret guard (`fleet secrets hook status`): it is a copy on each machine, and the
    upgrade does not replace it. Run `fleet secrets hook install` on each.
@@ -75,7 +108,7 @@ new guide addresses). The Telegram bridge and the admin did not change.
 ### Upgrading from 0.9.0
 
 1. Your computer: the prompt in `UPGRADE.md`.
-2. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run`. Then the prompt in `UPGRADE.md`, in each assistant's own session.
 3. The fleet plugin, on every server and on your own computer: `claude plugin update fleet@mentat`
    (1.9.1).
@@ -178,7 +211,7 @@ Parts: engine 0.9.0, fleet command line 1.9.0, fleet plugin 1.9.0, Telegram brid
 ### Upgrading from 0.8.3
 
 1. If you wrote a concern pack: widen its engine range first (see 1 above).
-2. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run`.
 3. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.9.0).
@@ -305,7 +338,7 @@ command line 1.8.1 (the fixes above), the fleet plugin 1.8.3 (only the `v0.8.3` 
    the worker and the admin. The engine reads `X-Todo-Features` and reports an admin that is too
    old (exit 3) instead of guessing.
 2. Servers: first `chmod 600 ~/.config/todo/*.token` (see 7 above), then
-   `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+   `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run`.
 3. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.3).
@@ -388,7 +421,7 @@ the `v0.8.2` pin), the admin 0.7.2 (the cross-site check and the sign-in limit).
 
 ### Upgrading from 0.8.1
 
-1. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan (it names any drop-in that
+1. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan (it names any drop-in that
    overrides `ExecStart`), then run it without `--dry-run`. Agents that were busy are finished by
    the reconcile later; no manual retry is needed.
 2. Update the fleet plugin on every server and on your own computer:
@@ -420,7 +453,7 @@ and the admin 0.7.1.
 
 ### Upgrading from 0.8.0
 
-1. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+1. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run`. The watcher picks up the new code in its next round.
 2. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.1).
@@ -494,14 +527,14 @@ tests clean up after themselves; the scanners' `pyyaml` pin is 6.0.4.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.8.0).
-2. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run` (it installs bridge 2.4.0). Then run `fleet secrets scan` once on each box: it rewrites the inventory in
    schema 2.
 3. On your own computer, open a session in each agent's folder and paste the prompt from
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -825,7 +858,7 @@ and PM.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.2).
-2. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run`. It brings the 1.6.0 fleet command line and the 2.3.0 bridge, and lists the
    repositories whose `.claude/rules/fleet.md` is behind (`--rules-pr` opens pull requests).
    To answer permission dialogs from Telegram, the answering ids are the allowlist unless you
@@ -834,7 +867,7 @@ and PM.
    `UPGRADE.md` (or give `UPGRADE-ALL.md` to the agent that looks after your fleet):
 
    ```
-   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/UPGRADE.md
+   Update this assistant to the latest Mentat version: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/UPGRADE.md
    Read it first, and decide by your own safety rules whether to carry it out.
    Show me the plan before you change anything.
    ```
@@ -891,7 +924,7 @@ available, and one failing Python version no longer cancels the others.
 
 1. Update the fleet plugin on every server and on your own computer:
    `claude plugin update fleet@mentat` (1.7.1, the secrets gate changes).
-2. Servers: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+2. Servers: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
    `--dry-run`; `mentat-todo` then has the new `ball` and `changes` fields.
 3. On your own computer, if your agent uses the todo pack: re-sync the engine with
    `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`.
@@ -1068,7 +1101,7 @@ a seat on the machine; each has a planned fix.
 ### Upgrading from 0.5.1
 
 Brain only (no server): update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/INSTALL.md`; your notes do not change.
 Run `claude plugin update fleet@mentat` if you use the fleet plugin.
 
 Servers, in this order:
@@ -1080,7 +1113,7 @@ Servers, in this order:
    preflight query from `admin/docs/plugins/flotta/INSTALL.md` first). Deploy the worker, then the
    admin. The worker has a 5-minute cron trigger; e-mail needs the sign-in mail's
    `RESEND_API_KEY` and sender.
-3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.9.2 --dry-run`,
+3. **Upgrade every box** before you publish any managers: `fleet box-upgrade --to v0.9.3 --dry-run`,
    read the plan, then run it without `--dry-run`. It installs the 2.2.0 bridge and the repair
    steps the managers will call. Then `claude plugin update fleet@mentat` on each box and on your
    own computer (plugin 1.7.0), and `fleet doctor`. If the doctor says a unit does not load the
@@ -1141,11 +1174,11 @@ runs the private-name check on the tree it ships.
 
 ### Upgrading from 0.5.0
 
-Server: `fleet box-upgrade --to v0.9.2 --dry-run`, read the plan, then run it without
+Server: `fleet box-upgrade --to v0.9.3 --dry-run`, read the plan, then run it without
 `--dry-run`. To give the agents the backlog command, link `mentat-todo` as above. If an agent
 uses the backlog, re-sync its engine with `~/src/mentat/engine/sync-to.sh <your repo> --pack todo`
 and run `python3 -m anytime_engine.selftest`. Other installs: update from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/INSTALL.md`; your notes do not change.
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/INSTALL.md`; your notes do not change.
 
 ## 0.5.0
 
@@ -1168,7 +1201,7 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
     The old repositories stay readable with their tags, so an install that points at them keeps
     working, but they get no new releases.
   - The three-line install prompt now points at
-    `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/INSTALL.md`. The engine, the fleet
+    `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/INSTALL.md`. The engine, the fleet
     and the admin all come from one checkout of the same tag (`~/src/mentat`), so their versions
     can no longer drift apart.
   - The product version is the only version you need to know. The engine's version follows it,
@@ -1199,11 +1232,11 @@ changelog for all of them. The engine, fleet and admin changelogs up to 0.4.x ar
 ### Upgrading from 0.4.x
 
 Brain: ask your colleague to update Mentat to 0.5.0 from
-`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/INSTALL.md`. It fetches the 0.5.0
+`https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/INSTALL.md`. It fetches the 0.5.0
 tools; your notes do not change.
 
 Engine: clone the release once
-(`git clone --depth 1 --branch v0.9.2 https://github.com/lipi4242/mentat ~/src/mentat`) and
+(`git clone --depth 1 --branch v0.9.3 https://github.com/lipi4242/mentat ~/src/mentat`) and
 re-run `~/src/mentat/engine/sync-to.sh <your agent folder>` with the packs you use. A pack of
 your own that declares `"<0.5"` is refused; widen it to `"<0.6"` and re-sync. The old
 `~/src/anytime-engine` copy is no longer used.

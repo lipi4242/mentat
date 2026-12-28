@@ -6,7 +6,6 @@ never touched. refreshed(text, lang, base) -> (new text, [changed ids]) replaces
 block with this release's template; a block with a missing or doubled marker is left alone and
 reported, the missing blocks are appended by mentat_scaffold (append_blocks).
 """
-import os
 import pathlib
 import re
 import shutil
@@ -71,9 +70,8 @@ def check(root, lang, a):
     tz = mentat_init_os.ensure_tzdata(lang)  # Windows only: an older install never got it
     out += [tz] if tz else []
     if a.prove_question and shutil.which("claude"):
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-        p = subprocess.run(["claude", "-p", a.prove_question], cwd=root, env=env, capture_output=True, text=True,
-                           timeout=180, encoding="utf-8", errors="replace")
+        p = subprocess.run(["claude", "-p", a.prove_question], cwd=root, env=mentat_init_os.probe_env(),
+                           capture_output=True, text=True, timeout=180, encoding="utf-8", errors="replace")
         miss = [w for w in a.prove_expect if w.lower() not in p.stdout.lower()]
         out.append("CHECK fresh session: %s" % ("remembers %s" % ", ".join(a.prove_expect) if not miss and
                                                  p.returncode == 0 else "did NOT answer with %s" % ", ".join(miss)))

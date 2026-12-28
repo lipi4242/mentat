@@ -17,7 +17,7 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from mentat_model_cfg import (OWNED, KEY_FILE, read_key, settings_path, load_settings,  # noqa: E402
-                              save_settings, ensure_ignored, write_key, schedule_restart)
+                              save_settings, ensure_ignored, write_key, probe_env, schedule_restart)
 
 ENDPOINT = "https://openrouter.ai/api"
 ALIASES = ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
@@ -37,7 +37,7 @@ def probe(root, model):
     """One tiny real call in this repo: the answer must come from `model` and nothing else."""
     claude = os.environ.get("MENTAT_CLAUDE", "claude")
     try:
-        r = subprocess.run([claude, "-p", "Reply with just: ok", "--output-format", "json"], cwd=root,
+        r = subprocess.run([claude, "-p", "Reply with just: ok", "--output-format", "json"], cwd=root, env=probe_env(),
                            capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
         d = json.loads(r.stdout.strip().splitlines()[-1])
     except (OSError, ValueError, IndexError, subprocess.TimeoutExpired) as e:

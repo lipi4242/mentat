@@ -2,13 +2,122 @@
 
 Generated from `capability-log.json` - do not edit by hand.
 
-## 0.8.1 (not released yet)
+## 0.9.3 (2026-12-28)
+
+### Safety and control
+
+- After an upgrade the assistant asks for less. Once a part of a folder is open, it no longer suggests asking for all of it, never asks for a place that is not on this computer, and the guard lets it fetch the list of what is new. (Improved: `guard`)
+
+### Operation and flexibility
+
+- A short check no longer takes the agent's place. The upgrade's memory check on a server was recorded as the agent's own conversation, and the next restart continued it. Now only the agent's own session is recorded. (Improved: `fleet`)
+- No false "your message did not reach me". Before the Telegram bridge sends a message again or reports it lost, it also looks for it in the agent's other conversations. (Improved: `fleet`)
+- Joining the fleet gives no second schedule. An agent whose own session keeps its schedule got an hourly timer next to it, so its rounds ran twice. Now its own schedule stays the only one. (Improved: `fleet`)
+- The version history has dates. Every published version read "not released yet" in the capability log. (Improved: `mentat.status`)
+
+## 0.9.2 (2026-12-28)
+
+### Memory and knowledge
+
+- An assistant that already has a job is not renamed. The upgrade no longer calls every assistant from before 0.5 a personal assistant. It keeps the job its own text describes until you give it a role. (Improved: `takeover`)
+
+### Safety and control
+
+- The plan shows what the guard would stop, before your yes. It also names the notes Claude Code keeps outside the assistant's folder, so they can be copied first, and stops when the assistant would lose its Telegram bridge. (Extended: `guard`)
+- Both guards raise fewer false alarms. Replaying four agents' recent steps, the secret guard stopped 245 instead of 304, and nothing it used to let through. The role guard no longer takes a note followed by a Mentat tool for an attempt to rewrite itself. (Improved: `guard`)
+
+### Operation and flexibility
+
+- The secret guard closes the login files of other tools. The saved logins of gh, npm, docker, wrangler, rclone, PyPI and netrc can no longer be read, copied or searched. A project's own .npmrc stays open. (Improved: `fleet`)
+- Mentat Admin: four known vulnerabilities closed. They were in react-router, now 7.18. The pages and their addresses did not change. (Improved: `admin`)
+
+## 0.9.1 (2026-12-24)
+
+### Safety and control
+
+- The guard raises fewer false alarms. The session's own scratch folder is open. Text inside a heredoc (a letter, a note, a commit message) is not read as commands, while a script still is. A comment no longer hides the lines after it, plain shell variables are followed, and curl -G or -X GET counts as a lookup. (Improved: `guard`)
+- One question opens a folder for good. An assistant that needs a place outside its own folder asks you once, with a four-digit code. Only your own reply with the code opens it, for reading unless the question said writing, and it can be closed again. (Extended: `guard`)
+- The upgrade shows what the guard would stop. After an upgrade the assistant replays its own recent steps against the guard, without running or writing anything, and asks for the places its work needs in one message. (Extended: `guard`)
+
+### Operation and flexibility
+
+- One notes folder, and server assistants get the whole upgrade. An assistant from before 0.5 keeps the notes folder it has, instead of a second, empty one. An assistant on a server gets its brain and the news too, after fleet box-upgrade. (Improved: `mentat.status`)
+- Home through Cloudflare: the key needs one more permission. The guide and the error message now also list Zone (Read). (Improved: `home`)
+
+## 0.9.0 (2026-12-24)
+
+### Proactivity and scheduling
+
+- The todo commands work on Windows. On Windows every todo command used to refuse its key file, and an accented letter could crash it. Mac and Linux behave as before. Windows still has no background schedule. (Improved: `engine.todo`)
+
+### Work and projects
+
+- Several assistants can share one project. Claude Code, Codex, Pi and OpenCode sessions on one machine and repository reserve tasks and paths, ask each other questions, review an exact commit and hand tasks over. A lost session's task moves only on the owner's word. The board is an agreement, not a lock, and another session's approval is never permission to merge or release. (New: `board`)
+
+### Safety and control
+
+- Three more AI programs: Codex, Pi and OpenCode. Home shows the open sessions of Codex, Pi and OpenCode and whether they are signed in, and all three can join the shared board. One command puts the secret and identity gates into Pi and OpenCode, and --check says whether they are on; Codex does not get the gates yet, and they do not run on Windows yet. If the gates do not load, OpenCode shows an error and goes on without them; Pi does not start. Memory, roles, Telegram and the fleet still run in Claude Code. (New: `guard.harness`)
+- A broken role guard no longer locks the agent out. When the guard cannot tell the role, the agent can still read inside its own folder and send messages. When the guard's own files are missing, only the documented download line passes. fleet doctor shows the fault with its repair. (Improved: `guard`)
+- Fewer stalls on commands that only need rewriting. cd followed by a write, and rm with an unchecked variable in the path, are refused at once with the exact rewrite, so the agent goes on by itself. The secret gate has fewer false refusals and says what to do instead. (Improved: `guard`)
+
+### Operation and flexibility
+
+- Home: see who is working on what. A page on your own computer shows the work packages with their agents, every agent, the machines and the backlog, each with a page of its own. It answers on this computer only; Tailscale or Cloudflare can open it to its owner, without the accounts page. It writes only what the owner does there, and what a program does not report is shown as unknown. (New: `home`)
+- An upgrade tells you what is new, and what you could switch on. After an upgrade the agent says what changed since the version you had: what you will notice, and what helps it in the background. Then it offers the optional parts that fit your computer, such as Home, and asks where Home should open: on this computer only, also through Tailscale or Cloudflare, or not at all. A no is remembered. (Extended: `mentat.status`)
+- An upgrade stops before it breaks your own pack. If a concern pack of your own does not accept the new engine, the upgrade changes nothing, names the file and says what to write there. It also writes a role file that mentat.json lists but the folder lacks, and never overwrites one. (Improved: `mentat.status`)
+- Telegram: friendlier permission requests, and no silently cut message. A permission request says in plain words what is asked and has two buttons, and a reply can no longer reach a later request. A message Telegram cut is marked and the rest is asked for. delivery.mjs --events lists messages and reactions without their text. (Improved: `fleet`)
+- Fleet alerts say what to do, and fewer arrive. Alerts are in plain words and end with one sentence to type; restarts and prompt changes that need nothing go to the log only. fleet doctor goes red when a running agent holds secret-looking variables that are not its own, and prints names, never values. (Improved: `fleet`)
+
+## 0.8.3 (2026-12-16)
+
+### Memory and knowledge
+
+- The Linear import is optional and legacy. The fleet keeps its own work in the todo list; the docs and examples no longer suggest Linear or TickTick, and the takeover treats a Linear export as an optional source. The import still works for someone moving off Linear. (Improved: `takeover`)
+
+### Proactivity and scheduling
+
+- The tick tells the agent what on its list needs it. Changes by others, reviews and woken snoozes come on the next tick; overdue, stale and finished-container rows once a day (from 07:00 by default), at most five decisions and three containers, the most overdue first; drafts left lying once a week, and in quiet hours only reviews. todo ball --brief shows the same view; a row from someone not on the trusted list arrives without title or list, and a crashed run shows the rows again. (Extended: `engine.todo`)
+- Closing, snoozing and acknowledging are real verbs. task close ends a task, a repeating one too, with a reason and evidence; task snooze moves it to a day with a reason; ack --batch acknowledges a run of alike events; item list and item receipt follow backlog items and their pull requests. A repeated close, snooze or batch ack writes nothing twice. Every verb and the mentat-todo wrapper exit 0, 1, 2 or 3 by one rule, 3 meaning try again later (unreachable, not configured, too old, 401, 408, 425, 429 or 5xx); every verb's --help shows the codes and every verb takes --json. tick --mark with an unknown name records it but exits 1 with close matches instead of saying marked done. (Extended: `engine.todo`)
+- A task can point at the outside world and be closed from it. task ref links a task to a case, mail, calendar event, pull request, URL, brain note or source record; find-ref finds the tasks behind a link; close-ref closes every open, non-repeating todo with that link on the server in one call, and leaves a task with a deadline open unless asked. (Extended: `engine.todo`)
+- Engine fixes. Runtime plan, summary and receipt files are readable only by their owner, a case's brain link cannot make the command line read outside the repository, find-chat --save keeps only an allowlisted chat, a future timestamp no longer stretches the 24-hour hold, and status warns when the todo is configured but its pack is not loaded. (Improved: `engine.core`, `engine.cases`)
+
+### Work and projects
+
+- The backlog skill sets the rules for commitments. Every commitment becomes a todo when it is made, finished work is closed in the same turn with evidence, a comment addressed to the agent is answered or acknowledged, and a task's comments are the channel between agents. The verb reference and the acceptance-criteria form are installed beside the skill. (Improved: `backlog`)
+
+### Operation and flexibility
+
+- The task list answers more on its own. GET /tasks filters by archived, age, changes since a point in the feed, due date and link, and each row carries its next due date, its list, its last event and how many children are still open; progress counts only the children the caller can see, and a task's detail lists only the children, parent and dependencies the caller can read. Importer-owned items inherit their project's PM, the feed names who acted, and an item can be found by its pull request. (Extended: `admin`)
+- A task you cannot read stays invisible, everywhere. A write naming a task the caller cannot read answers 404, exactly like a missing task, before any revision check; an unreadable parent is blanked in every answer and the change feed, and naming it as a parent answers like a missing one. Each task and item names who last wrote its text, and with a trusted list a row someone off the list created or rewrote is withheld in every todo command's output, not only in the tick; the agent leaves it to its owner. close-ref works in pages of 50, brain links must be .md paths inside the repository, and close evidence is one kind:value token. (Improved: `admin`)
+- An existing todo list can be tidied, by plan. scripts/todo-tidy.mjs in the admin worker plans the clean-up: list-header prefixes, duplicate lists and leaves, brain: lines in descriptions as brain links, and a project's PM only when asked; long-overdue repeats and open tasks under closed parents are only reported. A person applies the plan after an automatic backup. (Extended: `admin`)
+- Fleet hardening. A unit name or environment value cannot inject a line or path into a systemd unit, a slow pattern in the essentials check is linear again, the capability and agent probes no longer run git status, and box-upgrade leaves another tool's maintenance lock alone and its summary names every skipped agent, why, and how it gets finished. fleet commands and options have help text (login, secrets, plugin and incident follow). In the admin's fleet view the todo mirror writes an event only on a real change, and the stale-result audit counts each operation once, checks its id and is capped per hour. (Improved: `fleet`, `admin`)
+
+## 0.8.2 (2026-12-14)
+
+### Proactivity and scheduling
+
+- A server-wide trusted list for the todo plugin. ~/.config/todo/trusted sets who may give each agent work; fleet todo-trust check shows the lists and tests screening, set writes them with a dry run and a receipt. (Extended: `engine.todo`)
+
+### Safety and control
+
+- The release ships its provenance and a signed SBOM. Each release carries its SLSA provenance as .intoto.jsonl next to the Sigstore bundle, and an SPDX SBOM of every dependency. (Improved: `contract`)
+
+### Operation and flexibility
+
+- An expiring Claude login is reported ahead, once per server. Each reconcile round gives every account one verdict from the login's own lifetime; one message per account 3 days ahead, and the launcher drops an inherited token so fleet login takes effect. (Improved: `fleet`)
+- A skipped upgrade finishes on its own, and a server left behind is reported. The reconcile finishes agents the box-upgrade skipped, one per round; a server behind for 24 hours sends one message every 3 days; a failed later health check restores the previous unit once. (Improved: `fleet`)
+- The admin refuses cross-site writes and limits sign-ins per client. Cookie-authenticated writes must come from an allowed origin and carry JSON; the sign-in limit counts the real client behind the Pages proxy. (Improved: `admin`)
+- The prompt-change watcher ignores Claude Code's hidden skill folders. Files under skills/.trash/ and other dot-folders after a plugin update are not a prompt change; doctor's false pane-guard alarm on Claude Code 2.1.340 is gone. (Improved: `fleet`)
+- Several agents can live in one fleet repository. fleet new-agent --in-repo creates an agent in a subfolder checked out sparsely on the server; map check catches hand edits of the root block and audit reports worktrees inside agent folders. (Extended: `fleet`)
+- Safer writes and smaller fixes. Locked re-reading writes to ~/.claude.json, a 300-second command timeout, a kept local fleet.md, a reversible fleet drill, a real /mentat help, a stronger bug-report redactor and a clear Linear 401 message. (Improved: `fleet`)
+
+## 0.8.1 (2026-12-09)
 
 ### Operation and flexibility
 
 - The prompt-change watcher no longer floods Telegram. Claude Code's skill-sync bookkeeping files no longer count as a prompt change, and a report-only change is one message per server, not one per agent and per flip; it repeats after 7 days. (Improved: `fleet`)
 
-## 0.8.0 (not released yet)
+## 0.8.0 (2026-12-08)
 
 ### Work and projects
 
@@ -21,7 +130,7 @@ Generated from `capability-log.json` - do not edit by hand.
 - A new release agent is asked how often to check its queue. new-agent asks for one of three tick-gate presets (regular, moderate, morning and evening); an empty check runs no model. (Improved: `fleet`)
 - A guest can talk to the agent in one named Telegram group. TELEGRAM_GUEST_GROUPS (bridge 2.4.0): a person not on the allowlist talks to the agent only in the group assigned to them, never by DM; their lines carry (guest); in that group every message reaches the agent without an @-mention. (Improved: `fleet`)
 
-## 0.7.0 (not released yet)
+## 0.7.0 (2026-11-26)
 
 ### Memory and knowledge
 
@@ -63,7 +172,7 @@ Generated from `capability-log.json` - do not edit by hand.
 - An agent's unit can load extra environment files. The optional extra_env_files registry field lists files the agent's session sources after its own, guarded and validated; the bridge does not get them. (Improved: `fleet`)
 - A secret value is handed over without entering a chat. fleet secrets put reads the value only from stdin, with an itemised single-use approval, writes it 0600 and atomically, and keeps it out of output and receipts. (Extended: `fleet`)
 
-## 0.6.1 (not released yet)
+## 0.6.1 (2026-11-09)
 
 ### Proactivity and scheduling
 
@@ -74,7 +183,7 @@ Generated from `capability-log.json` - do not edit by hand.
 - The secrets gate stops fewer ordinary commands. ps -eo and the bridge's log files pass; ps -E and an environ column are blocked; a refused transcript read names where to look instead. (Improved: `fleet`)
 - Admin app without known critical or high vulnerabilities. better-auth 1.7.18, Vite 8, Vitest 4 and wrangler 4.158: npm audit reports no critical and no high issue in either admin package. (Improved: `admin`)
 
-## 0.6.0 (not released yet)
+## 0.6.0 (2026-11-09)
 
 ### Proactivity and scheduling
 
@@ -95,7 +204,7 @@ Generated from `capability-log.json` - do not edit by hand.
 - fleet doctor measures what agents actually do. doctor and every postcheck run the essentials (send dry run, todo, state files, git); user-level settings change through one canary; the box row shows the release lag. (Improved: `fleet`)
 - Installs on the Python your Mac already has. Python 3.9 or newer is the one minimum in the install check, the engine and the guides; the install guide links the engine and the fleet at the release tag. (Improved: `mentat.init`)
 
-## 0.5.1 (not released yet)
+## 0.5.1 (2026-11-07)
 
 ### Proactivity and scheduling
 
@@ -106,7 +215,7 @@ Generated from `capability-log.json` - do not edit by hand.
 - One command to upgrade a server. fleet box-upgrade --to vX.Y.Z plans, snapshots, upgrades a canary agent first, skips busy agents, checks the result and rolls back on its own. (Extended: `fleet`)
 - Fewer false alarms on a server. Install no longer fails falsely on restart, a bridge that is behind is a to-do instead of an error, and the out-of-memory helper ships in the repository. (Improved: `fleet`)
 
-## 0.5.0 (not released yet)
+## 0.5.0 (2026-11-07)
 
 ### Proactivity and scheduling
 
@@ -120,7 +229,7 @@ Generated from `capability-log.json` - do not edit by hand.
 
 - One repository, one install. The brain, the engine, the fleet and the admin now live in one repository. One clone at the release tag gives the engine and the fleet, and the fleet plugin installs from the same place. (Improved: `mentat.init`, `fleet`)
 
-## 0.4.0 (not released yet)
+## 0.4.0 (2026-10-30)
 
 ### Proactivity and scheduling
 
@@ -133,7 +242,7 @@ Generated from `capability-log.json` - do not edit by hand.
 - The identity gate asks only when your address could really leak. Only the part of a command that goes out on the network counts; your own GitHub account counts as yours once GitHub confirms the sign-in. (Improved: `guard`)
 - Only you decide what counts as yours. A file the agent can edit, an ssh target or a private-network address no longer makes a place yours; only the list you approved and localhost do. (Improved: `guard`)
 
-## 0.3.1 (not released yet)
+## 0.3.1 (2026-10-25)
 
 ### Memory and knowledge
 
@@ -199,100 +308,4 @@ Generated from `capability-log.json` - do not edit by hand.
 - New agents come up cleanly. Runbooks next to the registry are found, and the session id is recorded for new and older agents alike. (Improved: `fleet`)
 - Safer defaults on the server. Fewer elevated rights, and no menu questions for an unattended agent. (Improved: `fleet`)
 - The capability tree across the fleet. fleet capabilities collects what each agent on a box can do, so an agent can find what a neighbour already has. (Extended: `brain.where`, `fleet`)
-
-## 0.8.2 (not released yet)
-
-### Proactivity and scheduling
-
-- A server-wide trusted list for the todo plugin. ~/.config/todo/trusted sets who may give each agent work; fleet todo-trust check shows the lists and tests screening, set writes them with a dry run and a receipt. (Extended: `engine.todo`)
-
-### Safety and control
-
-- The release ships its provenance and a signed SBOM. Each release carries its SLSA provenance as .intoto.jsonl next to the Sigstore bundle, and an SPDX SBOM of every dependency. (Improved: `contract`)
-
-### Operation and flexibility
-
-- An expiring Claude login is reported ahead, once per server. Each reconcile round gives every account one verdict from the login's own lifetime; one message per account 3 days ahead, and the launcher drops an inherited token so fleet login takes effect. (Improved: `fleet`)
-- A skipped upgrade finishes on its own, and a server left behind is reported. The reconcile finishes agents the box-upgrade skipped, one per round; a server behind for 24 hours sends one message every 3 days; a failed later health check restores the previous unit once. (Improved: `fleet`)
-- The admin refuses cross-site writes and limits sign-ins per client. Cookie-authenticated writes must come from an allowed origin and carry JSON; the sign-in limit counts the real client behind the Pages proxy. (Improved: `admin`)
-- The prompt-change watcher ignores Claude Code's hidden skill folders. Files under skills/.trash/ and other dot-folders after a plugin update are not a prompt change; doctor's false pane-guard alarm on Claude Code 2.1.340 is gone. (Improved: `fleet`)
-- Several agents can live in one fleet repository. fleet new-agent --in-repo creates an agent in a subfolder checked out sparsely on the server; map check catches hand edits of the root block and audit reports worktrees inside agent folders. (Extended: `fleet`)
-- Safer writes and smaller fixes. Locked re-reading writes to ~/.claude.json, a 300-second command timeout, a kept local fleet.md, a reversible fleet drill, a real /mentat help, a stronger bug-report redactor and a clear Linear 401 message. (Improved: `fleet`)
-
-## 0.8.3 (not released yet)
-
-### Memory and knowledge
-
-- The Linear import is optional and legacy. The fleet keeps its own work in the todo list; the docs and examples no longer suggest Linear or TickTick, and the takeover treats a Linear export as an optional source. The import still works for someone moving off Linear. (Improved: `takeover`)
-
-### Proactivity and scheduling
-
-- The tick tells the agent what on its list needs it. Changes by others, reviews and woken snoozes come on the next tick; overdue, stale and finished-container rows once a day (from 07:00 by default), at most five decisions and three containers, the most overdue first; drafts left lying once a week, and in quiet hours only reviews. todo ball --brief shows the same view; a row from someone not on the trusted list arrives without title or list, and a crashed run shows the rows again. (Extended: `engine.todo`)
-- Closing, snoozing and acknowledging are real verbs. task close ends a task, a repeating one too, with a reason and evidence; task snooze moves it to a day with a reason; ack --batch acknowledges a run of alike events; item list and item receipt follow backlog items and their pull requests. A repeated close, snooze or batch ack writes nothing twice. Every verb and the mentat-todo wrapper exit 0, 1, 2 or 3 by one rule, 3 meaning try again later (unreachable, not configured, too old, 401, 408, 425, 429 or 5xx); every verb's --help shows the codes and every verb takes --json. tick --mark with an unknown name records it but exits 1 with close matches instead of saying marked done. (Extended: `engine.todo`)
-- A task can point at the outside world and be closed from it. task ref links a task to a case, mail, calendar event, pull request, URL, brain note or source record; find-ref finds the tasks behind a link; close-ref closes every open, non-repeating todo with that link on the server in one call, and leaves a task with a deadline open unless asked. (Extended: `engine.todo`)
-- Engine fixes. Runtime plan, summary and receipt files are readable only by their owner, a case's brain link cannot make the command line read outside the repository, find-chat --save keeps only an allowlisted chat, a future timestamp no longer stretches the 24-hour hold, and status warns when the todo is configured but its pack is not loaded. (Improved: `engine.core`, `engine.cases`)
-
-### Work and projects
-
-- The backlog skill sets the rules for commitments. Every commitment becomes a todo when it is made, finished work is closed in the same turn with evidence, a comment addressed to the agent is answered or acknowledged, and a task's comments are the channel between agents. The verb reference and the acceptance-criteria form are installed beside the skill. (Improved: `backlog`)
-
-### Operation and flexibility
-
-- The task list answers more on its own. GET /tasks filters by archived, age, changes since a point in the feed, due date and link, and each row carries its next due date, its list, its last event and how many children are still open; progress counts only the children the caller can see, and a task's detail lists only the children, parent and dependencies the caller can read. Importer-owned items inherit their project's PM, the feed names who acted, and an item can be found by its pull request. (Extended: `admin`)
-- A task you cannot read stays invisible, everywhere. A write naming a task the caller cannot read answers 404, exactly like a missing task, before any revision check; an unreadable parent is blanked in every answer and the change feed, and naming it as a parent answers like a missing one. Each task and item names who last wrote its text, and with a trusted list a row someone off the list created or rewrote is withheld in every todo command's output, not only in the tick; the agent leaves it to its owner. close-ref works in pages of 50, brain links must be .md paths inside the repository, and close evidence is one kind:value token. (Improved: `admin`)
-- An existing todo list can be tidied, by plan. scripts/todo-tidy.mjs in the admin worker plans the clean-up: list-header prefixes, duplicate lists and leaves, brain: lines in descriptions as brain links, and a project's PM only when asked; long-overdue repeats and open tasks under closed parents are only reported. A person applies the plan after an automatic backup. (Extended: `admin`)
-- Fleet hardening. A unit name or environment value cannot inject a line or path into a systemd unit, a slow pattern in the essentials check is linear again, the capability and agent probes no longer run git status, and box-upgrade leaves another tool's maintenance lock alone and its summary names every skipped agent, why, and how it gets finished. fleet commands and options have help text (login, secrets, plugin and incident follow). In the admin's fleet view the todo mirror writes an event only on a real change, and the stale-result audit counts each operation once, checks its id and is capped per hour. (Improved: `fleet`, `admin`)
-
-## 0.9.0 (not released yet)
-
-### Proactivity and scheduling
-
-- The todo commands work on Windows. On Windows every todo command used to refuse its key file, and an accented letter could crash it. Mac and Linux behave as before. Windows still has no background schedule. (Improved: `engine.todo`)
-
-### Work and projects
-
-- Several assistants can share one project. Claude Code, Codex, Pi and OpenCode sessions on one machine and repository reserve tasks and paths, ask each other questions, review an exact commit and hand tasks over. A lost session's task moves only on the owner's word. The board is an agreement, not a lock, and another session's approval is never permission to merge or release. (New: `board`)
-
-### Safety and control
-
-- Three more AI programs: Codex, Pi and OpenCode. Home shows the open sessions of Codex, Pi and OpenCode and whether they are signed in, and all three can join the shared board. One command puts the secret and identity gates into Pi and OpenCode, and --check says whether they are on; Codex does not get the gates yet, and they do not run on Windows yet. If the gates do not load, OpenCode shows an error and goes on without them; Pi does not start. Memory, roles, Telegram and the fleet still run in Claude Code. (New: `guard.harness`)
-- A broken role guard no longer locks the agent out. When the guard cannot tell the role, the agent can still read inside its own folder and send messages. When the guard's own files are missing, only the documented download line passes. fleet doctor shows the fault with its repair. (Improved: `guard`)
-- Fewer stalls on commands that only need rewriting. cd followed by a write, and rm with an unchecked variable in the path, are refused at once with the exact rewrite, so the agent goes on by itself. The secret gate has fewer false refusals and says what to do instead. (Improved: `guard`)
-
-### Operation and flexibility
-
-- Home: see who is working on what. A page on your own computer shows the work packages with their agents, every agent, the machines and the backlog, each with a page of its own. It answers on this computer only; Tailscale or Cloudflare can open it to its owner, without the accounts page. It writes only what the owner does there, and what a program does not report is shown as unknown. (New: `home`)
-- An upgrade tells you what is new, and what you could switch on. After an upgrade the agent says what changed since the version you had: what you will notice, and what helps it in the background. Then it offers the optional parts that fit your computer, such as Home, and asks where Home should open: on this computer only, also through Tailscale or Cloudflare, or not at all. A no is remembered. (Extended: `mentat.status`)
-- An upgrade stops before it breaks your own pack. If a concern pack of your own does not accept the new engine, the upgrade changes nothing, names the file and says what to write there. It also writes a role file that mentat.json lists but the folder lacks, and never overwrites one. (Improved: `mentat.status`)
-- Telegram: friendlier permission requests, and no silently cut message. A permission request says in plain words what is asked and has two buttons, and a reply can no longer reach a later request. A message Telegram cut is marked and the rest is asked for. delivery.mjs --events lists messages and reactions without their text. (Improved: `fleet`)
-- Fleet alerts say what to do, and fewer arrive. Alerts are in plain words and end with one sentence to type; restarts and prompt changes that need nothing go to the log only. fleet doctor goes red when a running agent holds secret-looking variables that are not its own, and prints names, never values. (Improved: `fleet`)
-
-## 0.9.1 (not released yet)
-
-### Safety and control
-
-- The guard raises fewer false alarms. The session's own scratch folder is open. Text inside a heredoc (a letter, a note, a commit message) is not read as commands, while a script still is. A comment no longer hides the lines after it, plain shell variables are followed, and curl -G or -X GET counts as a lookup. (Improved: `guard`)
-- One question opens a folder for good. An assistant that needs a place outside its own folder asks you once, with a four-digit code. Only your own reply with the code opens it, for reading unless the question said writing, and it can be closed again. (Extended: `guard`)
-- The upgrade shows what the guard would stop. After an upgrade the assistant replays its own recent steps against the guard, without running or writing anything, and asks for the places its work needs in one message. (Extended: `guard`)
-
-### Operation and flexibility
-
-- One notes folder, and server assistants get the whole upgrade. An assistant from before 0.5 keeps the notes folder it has, instead of a second, empty one. An assistant on a server gets its brain and the news too, after fleet box-upgrade. (Improved: `mentat.status`)
-- Home through Cloudflare: the key needs one more permission. The guide and the error message now also list Zone (Read). (Improved: `home`)
-
-## 0.9.2 (not released yet)
-
-### Memory and knowledge
-
-- An assistant that already has a job is not renamed. The upgrade no longer calls every assistant from before 0.5 a personal assistant. It keeps the job its own text describes until you give it a role. (Improved: `takeover`)
-
-### Safety and control
-
-- The plan shows what the guard would stop, before your yes. It also names the notes Claude Code keeps outside the assistant's folder, so they can be copied first, and stops when the assistant would lose its Telegram bridge. (Extended: `guard`)
-- Both guards raise fewer false alarms. Replaying four agents' recent steps, the secret guard stopped 245 instead of 304, and nothing it used to let through. The role guard no longer takes a note followed by a Mentat tool for an attempt to rewrite itself. (Improved: `guard`)
-
-### Operation and flexibility
-
-- The secret guard closes the login files of other tools. The saved logins of gh, npm, docker, wrangler, rclone, PyPI and netrc can no longer be read, copied or searched. A project's own .npmrc stays open. (Improved: `fleet`)
-- Mentat Admin: four known vulnerabilities closed. They were in react-router, now 7.18. The pages and their addresses did not change. (Improved: `admin`)
 

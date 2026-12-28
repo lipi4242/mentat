@@ -21,13 +21,24 @@ AGENT="${FLEET_AGENT:-${THUFIR_AGENT:-}}"
 # is no documented SessionStart signal for a fork, so walk the process ancestry:
 # a forked/background session's claude runs with --fork-session, or under a
 # `bg-pty-host` / `daemon run` supervisor — the top-level agent session never does.
+# A one-shot `claude -p` the agent runs itself (a self-check, a probe) inherits it too:
+# it is print mode, or a claude under another claude. On 2026-12-28 such a probe took the
+# pin: the bridge then watched the wrong transcript and told the user three times that a
+# message had not arrived, and the restart resumed the probe instead of the agent.
 _pid=$PPID
 _depth=0
+_claudes=0
 while [ "${_pid:-0}" -gt 1 ] && [ "$_depth" -lt 12 ]; do
-    _cl=$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null)
+    _cl=$(ps -ww -o args= -p "$_pid" 2>/dev/null)
     case "$_cl" in
         *--fork-session*|*bg-pty-host*|*"daemon run"*) exit 0 ;;
     esac
+    _comm=$(ps -o comm= -p "$_pid" 2>/dev/null)
+    if [ "${_comm##*/}" = claude ]; then
+        _claudes=$((_claudes + 1))
+        [ "$_claudes" -gt 1 ] && exit 0
+        case "$_cl " in *" -p "*|*" --print "*) exit 0 ;; esac
+    fi
     _pid=$(ps -o ppid= -p "$_pid" 2>/dev/null | tr -d ' ')
     [ -n "$_pid" ] || break
     _depth=$((_depth + 1))

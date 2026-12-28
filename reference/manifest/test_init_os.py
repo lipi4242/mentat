@@ -6,6 +6,7 @@ Claude Code runs a hook command with `sh -c` on macOS/Linux and with Git Bash on
 the brain needs Git Bash, and `python3` must answer inside the hook shell, not only here.
 """
 import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed at exit)
+import os
 import pathlib
 import sys
 import tempfile
@@ -115,6 +116,34 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("MENTAT-INIT HIBA", r.stdout)
         self.assertIn("python3", r.stdout.splitlines()[-1])
         self.assertFalse((base.root / "AGENTS.md").exists(), "nothing done before the preflight passes")
+
+
+
+class ProbeEnv(unittest.TestCase):
+    """A probe is not the always-on agent: FLEET_AGENT in its environment made it take over the agent's place."""
+    AROUND = {"CLAUDECODE": "1", "FLEET_AGENT": "terem-agent", "THUFIR_AGENT": "terem-agent", "KEPT": "yes"}
+
+    def test_every_probe_starts_without_the_marks_of_the_session_around_it(self):
+        import mentat_model
+        import mentat_upgrade_blocks as blocks
+        from types import SimpleNamespace
+        seen = []
+
+        def run(cmd, **kw):
+            if "-p" in cmd:
+                seen.append(kw.get("env") or dict(os.environ))
+            return SimpleNamespace(returncode=0, stdout='{"n": 172}', stderr="")
+        a = SimpleNamespace(prove_question="q", prove_expect=["172"])
+        root = pathlib.Path(tempfile.mkdtemp())
+        with mock.patch.dict(os.environ, self.AROUND), mock.patch.object(osx.shutil, "which", return_value="claude"), \
+                mock.patch.object(osx.subprocess, "run", side_effect=run), \
+                mock.patch.object(checks, "_guard_probe", return_value=None):
+            blocks.check(root, "hu", a)
+            checks.selftest(root, "hu", False, True, "Terem", "Anna")
+            mentat_model.probe(root, "m")
+        self.assertEqual(len(seen), 3)
+        for env in seen:
+            self.assertEqual([k for k in self.AROUND if k in env], ["KEPT"])
 
 
 if __name__ == "__main__":

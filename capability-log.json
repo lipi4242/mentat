@@ -4,7 +4,7 @@
   "releases": [
     {
       "version": "0.8.1",
-      "date": null,
+      "date": "2026-12-09",
       "components": {
         "brain": "0.8.1",
         "engine": "0.8.1",
@@ -34,7 +34,7 @@
     },
     {
       "version": "0.8.0",
-      "date": null,
+      "date": "2026-12-08",
       "components": {
         "brain": "0.8.0",
         "engine": "0.8.0",
@@ -136,7 +136,7 @@
     },
     {
       "version": "0.7.0",
-      "date": null,
+      "date": "2026-11-26",
       "components": {
         "brain": "0.7.0",
         "engine": "0.7.0",
@@ -554,7 +554,7 @@
     },
     {
       "version": "0.6.1",
-      "date": null,
+      "date": "2026-11-09",
       "components": {
         "brain": "0.6.1",
         "engine": "0.6.1",
@@ -620,7 +620,7 @@
     },
     {
       "version": "0.6.0",
-      "date": null,
+      "date": "2026-11-09",
       "components": {
         "brain": "0.6.0",
         "engine": "0.6.0",
@@ -801,7 +801,7 @@
     },
     {
       "version": "0.5.1",
-      "date": null,
+      "date": "2026-11-07",
       "components": {
         "brain": "0.5.1",
         "engine": "0.5.1",
@@ -866,7 +866,7 @@
     },
     {
       "version": "0.5.0",
-      "date": null,
+      "date": "2026-11-07",
       "components": {
         "brain": "0.5.0",
         "engine": "0.5.0",
@@ -921,7 +921,7 @@
     },
     {
       "version": "0.4.0",
-      "date": null,
+      "date": "2026-10-30",
       "components": {
         "brain": "0.4.0",
         "engine": "0.4.0",
@@ -1022,7 +1022,7 @@
     },
     {
       "version": "0.3.1",
-      "date": null,
+      "date": "2026-10-25",
       "components": {
         "brain": "0.3.1",
         "engine": "0.3.1",
@@ -1853,7 +1853,7 @@
     },
     {
       "version": "0.8.2",
-      "date": null,
+      "date": "2026-12-14",
       "components": {
         "brain": "0.8.2",
         "engine": "0.8.2",
@@ -2009,7 +2009,7 @@
     },
     {
       "version": "0.8.3",
-      "date": null,
+      "date": "2026-12-16",
       "components": {
         "brain": "0.8.3",
         "engine": "0.8.3",
@@ -2209,7 +2209,7 @@
     },
     {
       "version": "0.9.0",
-      "date": null,
+      "date": "2026-12-24",
       "components": {
         "brain": "0.9.0",
         "engine": "0.9.0",
@@ -2401,7 +2401,7 @@
     },
     {
       "version": "0.9.1",
-      "date": null,
+      "date": "2026-12-24",
       "components": {
         "brain": "0.9.1",
         "engine": "0.9.1",
@@ -2503,7 +2503,7 @@
     },
     {
       "version": "0.9.2",
-      "date": null,
+      "date": "2026-12-28",
       "components": {
         "brain": "0.9.2",
         "engine": "0.9.2",
@@ -2597,6 +2597,108 @@
           "capabilities": [
             {
               "id": "admin",
+              "change": "improved"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.9.3",
+      "date": "2026-12-28",
+      "components": {
+        "brain": "0.9.3",
+        "engine": "0.9.3",
+        "fleet": "0.9.3",
+        "admin": "0.7.5"
+      },
+      "changes": [
+        {
+          "id": "session-pin-one-shot",
+          "component": "brain",
+          "title": {
+            "en": "A short check no longer takes the agent's place",
+            "hu": "Egy rövid ellenőrzés nem foglalja el az ágens helyét"
+          },
+          "summary": {
+            "en": "The upgrade's memory check on a server was recorded as the agent's own conversation, and the next restart continued it. Now only the agent's own session is recorded.",
+            "hu": "A frissítés memória-próbáját a szerver az ágens saját beszélgetéseként jegyezte fel, és a következő újraindítás azt folytatta. Most csak az ágens saját beszélgetését jegyzi fel."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "bridge-other-session",
+          "component": "brain",
+          "title": {
+            "en": "No false \"your message did not reach me\"",
+            "hu": "Nincs többé téves „nem jutott el hozzám”"
+          },
+          "summary": {
+            "en": "Before the Telegram bridge sends a message again or reports it lost, it also looks for it in the agent's other conversations.",
+            "hu": "Mielőtt a Telegram-híd újraküld egy üzenetet vagy elveszettnek jelenti, az ágens többi beszélgetésében is megkeresi."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "rehearsal-asks-less",
+          "component": "brain",
+          "title": {
+            "en": "After an upgrade the assistant asks for less",
+            "hu": "Frissítés után kevesebbet kér az asszisztens"
+          },
+          "summary": {
+            "en": "Once a part of a folder is open, it no longer suggests asking for all of it, never asks for a place that is not on this computer, and the guard lets it fetch the list of what is new.",
+            "hu": "Ha egy mappa egy része már nyitva van, nem javasolja az egész elkérését, nem kér olyan helyet, ami nincs ezen a gépen, és az őr engedi letölteni az újdonságok listáját."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "join-one-schedule",
+          "component": "brain",
+          "title": {
+            "en": "Joining the fleet gives no second schedule",
+            "hu": "A csatlakozás nem ad második ütemezést"
+          },
+          "summary": {
+            "en": "An agent whose own session keeps its schedule got an hourly timer next to it, so its rounds ran twice. Now its own schedule stays the only one.",
+            "hu": "Akinek a saját beszélgetése tartja az ütemezését, az egy óránkénti időzítőt is kapott mellé, így kétszer futottak a körei. Most a saját ütemezése marad az egyetlen."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "caplog-dates",
+          "component": "brain",
+          "title": {
+            "en": "The version history has dates",
+            "hu": "A verziótörténetben ott vannak a dátumok"
+          },
+          "summary": {
+            "en": "Every published version read \"not released yet\" in the capability log.",
+            "hu": "A képességnaplóban minden kiadott verziónál az állt, hogy még nem jelent meg."
+          },
+          "capabilities": [
+            {
+              "id": "mentat.status",
               "change": "improved"
             }
           ]

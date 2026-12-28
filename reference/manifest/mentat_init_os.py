@@ -4,6 +4,7 @@ system() -> "windows" | "mac" | "linux"
 hook_shell(env) -> argv prefix that runs a hook command the way Claude Code does, or None
 script(path) -> argv that runs a bash script (through Git Bash on Windows)
 hint(tool) -> the official one-line install of git or python3 for this system
+probe_env() -> the environment for a one-shot `claude -p` a tool runs from inside a session
 ensure_tzdata(lang) -> Windows: puts the tzdata package next to this Python; one line, or None
 
 Claude Code runs a hook `command` with `sh -c` on macOS and Linux and with Git Bash on
@@ -38,6 +39,12 @@ def system():
     if os.name == "nt":
         return "windows"
     return "mac" if sys.platform == "darwin" else "linux"
+
+
+def probe_env():
+    """Without the marks of the session around it. FLEET_AGENT above all: with it the box takes the
+    probe for the always-on agent itself, so its messages and its restart go to the probe."""
+    return {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "FLEET_AGENT", "THUFIR_AGENT")}
 
 
 def hook_shell(env=None):

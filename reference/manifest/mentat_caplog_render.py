@@ -1,6 +1,7 @@
 """Rendering of the capability log: markdown per release under the six groups, and the website feed."""
 
 import json
+import re
 
 import mentat_caps_index as idx
 
@@ -17,6 +18,11 @@ LABEL = {"en": {"new": "New", "extended": "Extended", "improved": "Improved", "r
                 "unreleased": "még nincs kiadva", "other": "Egyéb"}}
 
 
+def ver_key(rel):
+    """Sort key of a log entry: its version as numbers."""
+    return tuple(int(x) for x in re.findall(r"\d+", str(rel.get("version", ""))))
+
+
 def _groups(lang):
     """(key, label) in display order; a capability without a known group goes last."""
     col = 1 if lang == "hu" else 2
@@ -24,7 +30,7 @@ def _groups(lang):
 
 
 def render_md(log, catalog, lang):
-    """Per release, the capability changes under the six MECE groups of the catalog."""
+    """Per release, newest first, the capability changes under the six MECE groups of the catalog."""
     caps = {e["id"]: e for e in catalog}
     known = {g[0] for g in GROUPS}
 
@@ -34,7 +40,7 @@ def render_md(log, catalog, lang):
 
     t = LABEL[lang]
     out = ["# " + t["title"], "", t["note"], ""]
-    for rel in log["releases"]:
+    for rel in sorted(log["releases"], key=ver_key, reverse=True):
         out += ["## %s%s" % (rel["version"], " (%s)" % (rel.get("date") or t["unreleased"])), ""]
         for key, label in _groups(lang):
             lines = []

@@ -102,9 +102,9 @@ class TestAdminDown(AdminCase):
 
     def test_unreachable_is_an_error(self):
         with socket.socket() as s:
-            s.bind(("localhost", 0))
+            s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]          # closed again: nobody listens
-        self.local({"url": f"http://localhost:{port}", "token_env": "CASES_TEST_TOKEN"})
+        self.local({"url": f"http://127.0.0.1:{port}", "token_env": "CASES_TEST_TOKEN"})
         os.environ["CASES_TEST_TOKEN"] = TOKEN
         self.assert_unavailable("unreachable")
 
@@ -112,9 +112,9 @@ class TestAdminDown(AdminCase):
 class TestAdminUp(AdminCase):
     def setUp(self):
         super().setUp()
-        self.srv = HTTPServer(("localhost", 0), _Api)
+        self.srv = HTTPServer(("127.0.0.1", 0), _Api)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
-        self.local({"url": f"http://localhost:{self.srv.server_port}",
+        self.local({"url": f"http://127.0.0.1:{self.srv.server_port}",
                     "token_env": "CASES_TEST_TOKEN"})
 
     def tearDown(self):

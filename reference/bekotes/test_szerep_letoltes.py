@@ -7,7 +7,7 @@ import unittest
 from szerep_letoltes import FETCH
 
 TREE = pathlib.Path(__file__).resolve().parents[2]
-URL = "https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/"
+URL = "https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/"
 BASE = "curl -fsSL -o .mentat/bin/release.json " + URL + "release.json"
 
 

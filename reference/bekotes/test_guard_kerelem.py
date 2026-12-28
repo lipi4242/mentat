@@ -16,7 +16,7 @@ from test_guard_kint import KintBase
 HERE = pathlib.Path(__file__).resolve().parent
 
 
-class Kerelem(KintBase):
+class KerelemBase(KintBase):
     roles = False
 
     def setUp(self):
@@ -46,6 +46,8 @@ class Kerelem(KintBase):
         out = self.tool("szerep_kerelem.py", "ker", *args).stdout
         return re.search(r"(\d{4})\n", out).group(1), re.search(r"py ad (\w+)", out).group(1)
 
+
+class Kerelem(KerelemBase):
     def test_the_users_coded_reply_opens_the_folder_for_good_and_only_that(self):
         run = "~/szomszed/scripts/token.sh x"
         self.assertEqual(self.bash(run), "deny")

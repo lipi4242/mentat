@@ -65,8 +65,9 @@ repository — each work on their own. Two files in the agent's repo tie them to
    or unreachable, case operations stop with an error — there is no fallback
    to markdown. Switching backend only through `cases migrate`.
 5. **One schedule owner.** `engine.schedule_owner` is `engine` (the engine's
-   own timer) or `fleet`. The fleet's join takes it over idempotently; the
-   engine refuses to install its timer while the owner is `fleet`.
+   own timer) or `fleet`. The fleet's join takes it over idempotently, except
+   for an agent whose own session does the ticking; the engine refuses to
+   install its timer while the owner is `fleet`.
 6. **Unknown `schema` (greater than known) → diagnostics only**: start no
    task, write neither the files nor the admin. A new field is non-breaking
    only if ignoring it still gives correct behaviour; otherwise `schema` grows.

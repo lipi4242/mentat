@@ -220,6 +220,10 @@ híd viselkedése változatlan, és `receipts.json` sem jön létre.
 Az állapot a `${BRIDGE_STATE_DIR}/telegram-state/receipts.json`-ban van, és
 újraindítás után folytatódik.
 
+Ha a határidőig nincs meg a sor, a híd a mellette lévő, azóta írt transzkriptekben is
+megkeresi a TELJES sort (a `session.id` mutathat másik sessionre). Ha ott van, a nyugta
+`inbound_confirmed`, `detail: "other session"`: nincs újraküldés és nincs riasztás.
+
 **Mit csinál:** minden `msg=`-es beinjektált sorhoz (szöveg, média; reakció
 nem) az injektálás ELŐTT megméri a transzkript hosszát, és 2 percen belül
 keres utána egy `user` bejegyzést — vagy, ha az ágens épp dolgozott, egy

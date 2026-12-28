@@ -63,9 +63,9 @@ class RewrittenCase(CasesCase):
 
     def setUp(self):
         super().setUp()
-        self.srv = HTTPServer(("localhost", 0), _Admin)
+        self.srv = HTTPServer(("127.0.0.1", 0), _Admin)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
-        self.local({"url": f"http://localhost:{self.srv.server_port}", "token_env": "CASES_TEST_TOKEN"})
+        self.local({"url": f"http://127.0.0.1:{self.srv.server_port}", "token_env": "CASES_TEST_TOKEN"})
         for k, v in (("CASES_TEST_TOKEN", TOKEN), ("ANYTIME_TODO_TRUSTED", "krisz,rocky")):
             os.environ[k] = v
             self.addCleanup(os.environ.pop, k, None)

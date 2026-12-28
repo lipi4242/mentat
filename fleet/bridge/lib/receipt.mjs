@@ -7,7 +7,7 @@
 // rogzul (measure), hogy a gyorsan beirt sor se csusszon a meres moge; a
 // kesve megerkezo ELSO injektalas is nyugta (a mar atnezett bajtokon tul).
 import { saveJson, loadJsonQuarantine } from "./jsonfile.mjs";
-import { readSessionId, findTranscript, sizeOf, identOf, headerRe, HEADER_HEAD, TODO_HEAD, scanUserEntries, tailOffset } from "./transcript.mjs";
+import { readSessionId, findTranscript, sizeOf, identOf, headerRe, HEADER_HEAD, TODO_HEAD, scanUserEntries, siblingsSince, tailOffset } from "./transcript.mjs";
 
 const DONE_MAX = 500;
 
@@ -85,6 +85,11 @@ export function createReceipts({
     return scans;
   }
 
+  // Mielott "nem erkezett meg"-et mondanank: a TELJES sor ott van-e egy masik, azota irt
+  // sessionben (a session.id tevedhet). Teljes sor kell: a msg= szam botonkent ismetlodhet.
+  const elsewhere = (it, path) => siblingsSince(path, it.deadline - windowMs)
+    .some((p) => scanUserEntries(p, tailOffset(p)).entries.some((e) => e.text.split("\n").includes(it.line)));
+
   function check() {
     if (!items.length) return;
     const cur = readSessionId(sessionIdFile);
@@ -110,6 +115,7 @@ export function createReceipts({
       if (!it.paths.length) { finish(it, "unconfirmed", "no transcript"); continue; }
       // Rég lejart (pl. a hid sokaig allt): az ujrainjektalas mar nem segit, csak zavar.
       if (t - it.deadline > 2 * windowMs) { finish(it, "unconfirmed", "stale"); continue; }
+      if (curPath && elsewhere(it, curPath)) { finish(it, "confirmed", "other session"); continue; }
       if (it.attempt === 0) {
         it.attempt = 1;
         it.deadline = t + windowMs;

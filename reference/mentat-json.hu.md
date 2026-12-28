@@ -45,8 +45,9 @@ agy gyökere jellemzően `agy`, a nyelv `hu`.
    elérhetetlen, az ügy-művelet hibával áll meg — nincs visszaesés
    markdownra. Backend-váltás csak `cases migrate`-tel.
 5. **Ütemezés: egy gazda.** `engine.schedule_owner`: `engine` (a motor saját
-   timere) vagy `fleet`. A flotta join-ja idempotensen átveszi; a motor nem
-   telepít timert, amíg a gazda `fleet`.
+   timere) vagy `fleet`. A flotta join-ja idempotensen átveszi, kivéve, ha az
+   ágens a saját sessionjéből tickel; a motor nem telepít timert, amíg a
+   gazda `fleet`.
 6. **Ismeretlen `schema` (nagyobb az ismertnél) → csak diagnosztika**: nem
    indít feladatot, nem ír se a fájlokba, se az adminba. Új mező csak akkor
    nem törő, ha figyelmen kívül hagyva is helyes a működés; különben a

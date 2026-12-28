@@ -43,6 +43,16 @@ class Shipped(unittest.TestCase):
 
 
 class Problems(unittest.TestCase):
+    def test_only_the_newest_release_may_be_without_a_date(self):
+        log = log_of(version="9.9.9")
+        log["releases"] += [{"version": "9.10.0", "date": None, "changes": []}]
+        found = [p for p in cl.problems(log, idx.catalog(), {}) if "date" in p]
+        self.assertEqual([p.split(":")[0] for p in found], ["9.9.9"])
+        log["releases"][0]["date"] = "2026-01-02"
+        self.assertEqual([p for p in cl.problems(log, idx.catalog(), {}) if "date" in p], [])
+        md = cl.render_md(log, idx.catalog(), "en")
+        self.assertLess(md.index("## 9.10.0 (not released yet)"), md.index("## 9.9.9 (2026-01-02)"))
+
     def setUp(self):
         self.catalog = idx.catalog()
         self.dir = pathlib.Path(tempfile.mkdtemp())

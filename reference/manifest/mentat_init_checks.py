@@ -125,8 +125,7 @@ def selftest(root, lang, engine, prove, agent, user):
             return [], "a motor selftestje nem zöld: " + ((r.stdout + r.stderr) if r else "?").strip()[-160:]
     if prove and shutil.which("claude"):
         q = "Hogy hívnak engem, és téged? Csak a betöltött utasításaidból válaszolj, ne használj eszközt."
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
-        r = _run(["claude", "-p", q], cwd=root, env=env, timeout=120)
+        r = _run(["claude", "-p", q], cwd=root, env=osx.probe_env(), timeout=120)
         seen = r is not None and r.returncode == 0 and agent in r.stdout and user.split()[0] in r.stdout
         lines.append("Friss session: %s." % ("magától tudja mindkét nevet" if seen else "nem sikerült ellenőrizni"))
     return lines, None

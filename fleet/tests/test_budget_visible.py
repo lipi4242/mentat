@@ -55,6 +55,8 @@ class TestStatusAndSessionStartShowBudget(unittest.TestCase):
         self.home = Path(tempfile.mkdtemp(prefix="fleet-budget-home-"))
         st = self.home / ".config" / "fleet" / "state"
         st.mkdir(parents=True)
+        (self.home / "bin").mkdir()                      # a futtató saját folyamat-fája ne számítson
+        (self.home / "bin" / "ps").write_text("#!/bin/sh\n"); (self.home / "bin" / "ps").chmod(0o755)
         t = time.time()
         (st / "probe-agent.json").write_text(json.dumps({"restarts": [t - 600, t - 300, t - 60]}))
         self.st = st
@@ -68,7 +70,7 @@ class TestStatusAndSessionStartShowBudget(unittest.TestCase):
         self.assertEqual(len(lines), 1)
 
     def test_session_start_hook_prints_the_line(self):
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.home), "FLEET_AGENT": "probe-agent",
+        env = {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "HOME": str(self.home), "FLEET_AGENT": "probe-agent",
                "CLAUDE_CODE_SESSION_ID": "s-1"}
         r = subprocess.run(["sh", str(ROOT / "bin" / "capture-session-id.sh")], env=env,
                            capture_output=True, text=True, timeout=30)
@@ -78,7 +80,7 @@ class TestStatusAndSessionStartShowBudget(unittest.TestCase):
 
     def test_session_start_hook_also_reads_thufir_agent(self):
         """L23: a régebbi unitok THUFIR_AGENT-et exportálnak; a hook nekik is rögzíti a session.id-t."""
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.home), "THUFIR_AGENT": "old-agent",
+        env = {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "HOME": str(self.home), "THUFIR_AGENT": "old-agent",
                "CLAUDE_CODE_SESSION_ID": "s-9"}
         r = subprocess.run(["sh", str(ROOT / "bin" / "capture-session-id.sh")], env=env,
                            capture_output=True, text=True, timeout=30)
@@ -87,7 +89,7 @@ class TestStatusAndSessionStartShowBudget(unittest.TestCase):
 
     def test_session_start_hook_silent_when_budget_ok(self):
         (self.st / "probe-agent.json").write_text(json.dumps({"restarts": []}))
-        env = {"PATH": os.environ["PATH"], "HOME": str(self.home), "FLEET_AGENT": "probe-agent",
+        env = {"PATH": f"{self.home}/bin:{os.environ['PATH']}", "HOME": str(self.home), "FLEET_AGENT": "probe-agent",
                "CLAUDE_CODE_SESSION_ID": "s-2"}
         r = subprocess.run(["sh", str(ROOT / "bin" / "capture-session-id.sh")], env=env,
                            capture_output=True, text=True, timeout=30)

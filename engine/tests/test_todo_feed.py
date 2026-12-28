@@ -164,14 +164,14 @@ class TestInstance(FeedCase):
         self.changes()
         self.cli("changes", "--ack", "9")
         self.assertEqual(self.changes()["events"], [])
-        os.environ["TODO_API"] = os.environ["TODO_API"].replace("localhost", "127.0.0.1")
+        os.environ["TODO_API"] = os.environ["TODO_API"].replace("127.0.0.1", "127.1")
         self.assertEqual([e["seq"] for e in self.changes()["events"]], [3, 5, 9])
         q = [p for m, p in self.srv.calls if "/changes" in p][-1]
         self.assertIn("since=0", q)
 
     def test_an_ack_is_for_this_api_only(self):
         self.changes()
-        os.environ["TODO_API"] = os.environ["TODO_API"].replace("localhost", "127.0.0.1")
+        os.environ["TODO_API"] = os.environ["TODO_API"].replace("127.0.0.1", "127.1")
         rc, out = self.cli("changes", "--ack", "9")          # nothing shown on this instance yet
         self.assertEqual(rc, 1)
         self.assertIn("past the last event shown", out)

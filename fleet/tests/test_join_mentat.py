@@ -3,11 +3,13 @@ upgrade: hamis systemctl a PATH elején, ideiglenes repó."""
 from __future__ import annotations
 import _hermetic  # noqa: F401  (első import: HOME → tmp, lásd tests/_hermetic.py)
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import pytest  # noqa: F401  (repo konvenció: unittest és pytest alatt is fut)
 
@@ -119,6 +121,33 @@ class TestScheduleTakeover(Base):
         svc = (self.ud / "fleet-tick-probe.service").read_text()
         self.assertIn("ExecStart=/usr/bin/python3 -m anytime_engine.tick hourly", svc)
         self.assertIn("ANYTIME_PLUGINS=agent.concerns", svc)
+
+    def own_loop(self, **kw):
+        reg = Path(self.tmp.name) / "registry"
+        reg.mkdir(exist_ok=True)
+        (reg / "agents.json").write_text(json.dumps([{"agent": "probe", "proactive": True, "loop_cmd": "/startup", **kw}]))
+        p = mock.patch.dict(os.environ, {"FLEET_REGISTRY": str(reg)})
+        p.start(); self.addCleanup(p.stop)
+
+    def test_a_session_that_ticks_itself_gets_no_second_timer(self):
+        self.own_loop()
+        r = self.join()
+        self.assertEqual(list(self.ud.iterdir()), [])
+        self.assertFalse([c for c in self.fb.calls() if "enable" in c])
+        self.assertEqual(self.doc()["components"]["engine"], self.mentat["components"]["engine"])
+        self.assertTrue([n for n in r["notes"] if "saját sessionje tickel" in n])
+        self.assertTrue((self.repo / ".claude" / "fleet.json").exists())      # a csatlakozás maga megvan
+
+    def test_an_existing_timer_is_taken_over_even_with_an_own_loop(self):
+        self.own_loop(); self.engine_timer()
+        self.join(); self.join()
+        self.assertFalse((self.ud / "anytime-probe-hourly.timer").exists())
+        self.assertEqual(self.doc()["components"]["engine"]["schedule_owner"], "fleet")
+
+    def test_without_a_loop_command_the_fleet_schedules(self):
+        self.own_loop(loop_cmd=None)
+        self.join()
+        self.assertTrue((self.ud / "fleet-tick-probe.timer").exists())
 
     def test_failed_takeover_rolls_everything_back(self):
         self.engine_timer()

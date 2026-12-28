@@ -19,7 +19,7 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 import mentat_caps_index as idx
-from mentat_caplog_render import GROUPS, render_json, render_md  # noqa: F401  (re-exported)
+from mentat_caplog_render import GROUPS, render_json, render_md, ver_key  # noqa: F401  (re-exported)
 
 HERE = pathlib.Path(__file__).resolve().parent
 REL = HERE.parent.parent
@@ -58,8 +58,11 @@ def problems(log, catalog, changelogs):
     found = []
     caps = {e["id"]: e for e in catalog}
     seen = set()
+    newest = max((ver_key(r) for r in log.get("releases", [])), default=())
     for rel in log.get("releases", []):
         ver = rel.get("version", "?")
+        if not rel.get("date") and ver_key(rel) != newest:  # it would read "not released yet" for good
+            found.append("%s: write its release date; only the newest version may be without one" % ver)
         for ch in rel.get("changes", []):
             cid = ch.get("id", "")
             where = "%s/%s" % (ver, cid)

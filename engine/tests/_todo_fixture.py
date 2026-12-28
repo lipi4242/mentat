@@ -132,7 +132,8 @@ class TodoCase(IsolatedTestCase):
         clear_providers()
         shutil.copytree(PACK_SRC, self.root / "anytime_todo",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        self.srv = HTTPServer(("localhost", 0), self.handler)
+        # 127.0.0.1, not "localhost": that name tries ::1 first, where another program may hold the same port
+        self.srv = HTTPServer(("127.0.0.1", 0), self.handler)
         self.srv.tasks, self.srv.calls, self.srv.comments = {}, [], []
         self.srv.down, self.srv.lose_next = False, False
         threading.Thread(target=self.srv.serve_forever, args=(0.05,), daemon=True).start()
@@ -145,7 +146,7 @@ class TodoCase(IsolatedTestCase):
         tok = self.root / "todo.token"
         tok.write_text(TOKEN + "\n")
         tok.chmod(mode)
-        os.environ.update(TODO_API=api or f"http://localhost:{self.srv.server_port}{BASE}",
+        os.environ.update(TODO_API=api or f"http://127.0.0.1:{self.srv.server_port}{BASE}",
                           TODO_HANDLE=self.handle, TODO_TOKEN_FILE=str(tok))
 
     def tearDown(self):

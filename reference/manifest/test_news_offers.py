@@ -56,6 +56,12 @@ class News(Case):
         self.put(self.home, ".config/systemd/user/mentat-home.service")
         self.assertEqual(where()["home"], "user")
 
+    def test_the_list_fetched_after_the_upgrade_is_the_one_read(self):
+        self.put(self.root, ".mentat/bin/capability-log.json", '{"releases": ["old"]}')
+        self.put(self.root, ".mentat/state/capability-log.json", '{"releases": ["new"]}')
+        with mock.patch.object(news, "HERE", self.root / ".mentat" / "bin"):
+            self.assertEqual(news.log(), ["new"])
+
     def test_a_list_from_an_earlier_upgrade_is_refused(self):
         with mock.patch.object(news, "log", lambda: [{"version": "0.0.1", "changes": []}]):
             with self.assertRaisesRegex(SystemExit, "older than"):

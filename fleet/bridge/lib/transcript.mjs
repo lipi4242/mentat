@@ -1,7 +1,7 @@
 // lib/transcript.mjs — a Claude-transzkript (JSONL) olvasasa az erkezes-nyugtahoz (3.2).
 // Csak olvas; minden hiba "nincs" / "nem talalt" — sosem dob.
 import { readdirSync, statSync, openSync, readSync, closeSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export function readSessionId(file) {
   try { return readFileSync(file, "utf8").trim() || null; } catch { return null; }
@@ -17,6 +17,16 @@ export function findTranscript(root, sid) {
     try { if (statSync(p).isFile()) return p; } catch { /* nincs itt */ }
   }
   return null;
+}
+
+// A `path` melletti tobbi transzkript, amelybe `since` ota irtak: ha a session.id egy
+// masik sessionre mutat (pl. egy egyszeri `claude -p` irta at), az agens ezek egyikeben el.
+export function siblingsSince(path, since) {
+  const dir = dirname(path);
+  try {
+    return readdirSync(dir).filter((n) => n.endsWith(".jsonl")).map((n) => join(dir, n))
+      .filter((p) => { try { return p !== path && statSync(p).mtimeMs >= since; } catch { return false; } });
+  } catch { return []; }
 }
 
 export const sizeOf = (p) => { try { return statSync(p).size; } catch { return 0; } };

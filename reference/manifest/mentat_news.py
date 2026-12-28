@@ -28,10 +28,11 @@ HEAD = {"hu": {"user": "NEKED SZÓL", "agent": "A HÁTTÉRBEN SEGÍT", "off": "I
 
 
 def log():
-    for p in (HERE / "capability-log.json", HERE.parent.parent / "capability-log.json"):  # installed, release tree
+    # downloaded after the upgrade (the guard keeps .mentat/bin closed by then), beside the tool, release tree
+    for p in (HERE.parent / "state" / "capability-log.json", HERE / "capability-log.json", HERE.parent.parent / "capability-log.json"):
         if p.is_file():
             return json.loads(p.read_text(encoding="utf-8"))["releases"]
-    raise SystemExit("MENTAT-NEWS HIBA: no capability-log.json next to this tool: download it (optional-parts.md, part 1)")
+    raise SystemExit("MENTAT-NEWS HIBA: no capability-log.json in .mentat/state: download it (optional-parts.md, part 1)")
 
 
 def key(version):

@@ -100,7 +100,8 @@ A `join` (a setup része) a repóba teszi a `.claude/rules/fleet.md`-t, a
 `components.fleet`-et és a `.mentat/local.json` saját részét, szól, ha a
 `CLAUDE.md` nem tölti be az `AGENTS.md`-t (`--fix-claude-md`), és ha a motor
 jelen van, átveszi a tick ütemezését (`fleet-tick-<agent>.timer`,
-`schedule_owner: fleet`). `fleet status <agent>` kiírja, mit lát.
+`schedule_owner: fleet`). Akinek a saját sessionje tickel (`proactive` és
+`loop_cmd` a registryben, időzítő nélkül), ott nem tesz mellé másodikat. `fleet status <agent>` kiírja, mit lát.
 
 ## 3. Preflight
 
