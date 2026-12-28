@@ -1,7 +1,7 @@
 import { Refine } from '@refinedev/core';
 import { ThemedLayoutV2 } from '@refinedev/antd';
-import routerBindings from '@refinedev/react-router-v6';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import routerBindings from '@refinedev/react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { KeyOutlined } from '@ant-design/icons';
 
 import { authProvider } from '../authProvider';

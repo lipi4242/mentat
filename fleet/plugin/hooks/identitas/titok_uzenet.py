@@ -42,12 +42,17 @@ VARIABLE = (" A kulcsot változóba tenni és a parancsnak átadni szabad (`T=$(
             "`curl -H \"Authorization: Bearer $T\"`); kiírni, fájlba vagy here-stringbe tenni nem.")
 
 
+ENV_NAMES = (" A változók NEVE szabad: `awk 'BEGIN{for (k in ENVIRON) print k}'`; hogy egy be van-e állítva: "
+             "`env | grep -q '^NÉV='`.")
+
+
 def deny(reason):
     """`reason`: a szabály és a találat. A kiút a találat fajtája szerint."""
     hint = REPORT if any(s in reason for s in SUSPECT) else ""
     hint += TRANSCRIPT if "átirat" in reason else ""
     hint += EVENTS_HELP if EVENTS.search(reason) else ""
     hint += VARIABLE if "változó" in reason else ""
+    hint += ENV_NAMES if reason.startswith("környezet kiírása") else ""
     text = "Titok-kapu: ez a hívás titkot nyitna meg. Szabály és találat: %s. %s%s%s%s" % (
         reason, HELP, NO_BYPASS, NARROW, hint)
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",

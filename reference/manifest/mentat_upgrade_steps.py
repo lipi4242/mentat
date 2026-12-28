@@ -44,7 +44,8 @@ def plan(inv, version, base, lang):
                 "are added; no existing file is overwritten (other hooks in .claude/settings.json are kept)"))
     out.append(("skills", "the brain's skills as local Claude Code skills in .claude/skills/ (a skill you edited "
                 "is kept), the /whoami and /mentat commands, the status line unless you have one"))
-    out.append(("self-image", "the self-image block first in AGENTS.md, from mentat.json roles"))
+    out.append(("self-image", "the self-image block first in AGENTS.md, " + ("from mentat.json roles" if inv["brain_entry"]
+                else "with its name only: who it is stays what its own text says")))
     if inv["engine"]:
         out.append(("engine", "%s %s -> %s from %s at v%s (the product copy is replaced; your commit and the "
                     "backup branch keep the old one)" % (inv["engine"]["path"], inv["engine"]["version"] or "?",
@@ -85,10 +86,13 @@ def run(cmd, root, **kw):
 
 
 def manifest(root, inv, version, lang, agent):
-    cmd = [sys.executable, str(HERE / "mentat_cli.py"), "init-brain", "--name", agent, "--language", lang,
-           "--brain-root", inv["brain_root"], "--version", version, "--repo", str(root)]
-    r = run(cmd, root)
-    return None if r.returncode == 0 else "mentat.json was not written: " + (r.stdout + r.stderr).strip()[-160:]
+    r = run([sys.executable, str(HERE / "mentat_cli.py"), "init-brain", "--name", agent, "--language", lang,
+             "--brain-root", inv["brain_root"], "--version", version, "--repo", str(root)], root)
+    if r.returncode:
+        return "mentat.json was not written: " + (r.stdout + r.stderr).strip()[-160:]
+    import mentat_manifest as mm
+    mm.update("brain", "agent", {"self_image": "own"}, root, seed=True)  # it has a job already: not renamed
+    return None
 
 
 def sync_args(root):

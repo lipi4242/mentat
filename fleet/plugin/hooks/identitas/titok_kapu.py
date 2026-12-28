@@ -67,6 +67,8 @@ def _grep(inp, cwd, lel):
     if any(r == x or x.startswith(r.rstrip(os.sep) + os.sep) for x in
            (os.path.join(home, d) for d in (".config", ".ssh", ".mentat"))):
         return "titok-mappa: %s" % r
+    if os.path.dirname(r) == os.path.join(home, ".config"):  # egy program saját mappája: ugyanaz a
+        return M._tree(r, lel, (), cwd)                      # vizsgálat, mint a `grep -r`-nél
     if M.secret_root(r) or M.lel_under_root(lel, r):
         return "titok-mappa: %s" % r
     return None

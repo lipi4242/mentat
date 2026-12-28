@@ -83,6 +83,9 @@ repository — each work on their own. Two files in the agent's repo tie them to
    or anything but `true` is off. Set once at install or upgrade (`upstream-contribution.md`),
    only through `mentat_contribute.py setting on|off`; on, the agent may OFFER a fix back
    (`skills/contribute-fix`), never send one without the USER's yes.
+10. **Own identity.** `agent.self_image: "own"` (brain-owned): the agent had a job before Mentat, so
+   with no role recorded its self-image and status line give its name only, never "personal
+   assistant". The upgrade writes it for a brain from before 0.5; a recorded role wins over it.
 
 **Present** means: declared in `mentat.json` `components`, installed here
 (`installed.<x>` in local; for the admin: `admin.url`), and without errors in

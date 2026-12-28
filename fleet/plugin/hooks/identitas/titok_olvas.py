@@ -15,7 +15,8 @@ from bash_szavak import subst, tokens
 from titok_kod import PROC, code, envdump, search_args
 from titok_kiut import grep_form
 from titok_kizaras import _excludes, _find_roots
-from titok_minta import resolve, secret
+from titok_minta import _static as static, resolve, secret
+from titok_nemut import BARE, bare_runtime, env_cmd, env_test, gh_file, in_store, program_args
 from titok_valtozo import leak
 from vedett import HEREDOC, INTERP, PREFIX, SEP, SHELLS
 
@@ -153,8 +154,14 @@ def _chdir(name, args, cwd, state):
 def _rel_secret(p, cwd, lel, state, rec=False, skip=()):
     """Relatív út: MINDEN lehetséges mappához mérve (a hook cwd-je és minden cd-cél), bármelyik
     találat tilt — a cd nem biztos, hogy lefutott, sikerült, vagy a szülő shellt váltotta (CISO B-01)."""
+    if state.get("cands"):  # a `cd` utáni $PWD az aktuális mappa, nem a hook cwd-je
+        p = re.sub(r"^(\$PWD|\$\{PWD\}|\$\(\s*pwd\s*\))/", "./", p)
+        p = p if p.startswith("./") else static(p, cwd)
     if p.startswith(("/", "~")) or not state.get("cands"):
         return secret(_at(p, state), cwd, lel, rec, skip)
+    if bare_runtime(p, cwd):  # `cd repó && cat "$F"`: mint cd nélkül; csak a titoktárba lépett cd számít
+        return next(filter(None, (secret(os.path.join(d, p), cwd, None, rec, skip) for d in state["cands"]
+                                 if "/" in p or in_store(d))), None)  # a puszta `$F` csak a tárban állva név
     if state.get("sure"):  # `cd /abs && …`: ha a cd nem sikerül, a lánc nem fut tovább (12-17)
         return secret(os.path.join(state["sure"], p), cwd, lel, rec, skip)
     for d in state["cands"]:
@@ -181,7 +188,7 @@ def _paths(args, base=None, name=""):
             continue
         a = a.lstrip("@")
         bases = base if isinstance(base, (list, tuple)) else [base or ""]
-        if a and ("/" in a or a.startswith((".", "~")) or "*" in a or
+        if a and ("/" in a or a.startswith((".", "~")) or BARE.fullmatch(a) or "*" in a or
                   any(os.path.lexists(os.path.join(b or "", a)) for b in bases)):
             yield a
 
@@ -197,14 +204,14 @@ def _command(words, cwd, lel, state):
         return None
     if name == "dd":
         args = [a[3:] for a in args if a.startswith("if=")]
-    args = search_args(name, args)  # grep MINTA nem út
+    args = program_args(name, search_args(name, args))  # grep MINTA, sed- és awk-program nem út
     why = envdump(name, args)
     if why:
         return why
     if name == "xargs":
         state["var_reader"] = True
     if name in PREFIX and args:
-        return _command(args, cwd, lel, state)
+        return _command(env_cmd(args) if name == "env" else args, cwd, lel, state)
     if name in ("ssh", "mosh"):
         return None
     if name in SHELLS | {"eval"}:
@@ -225,7 +232,7 @@ def _command(words, cwd, lel, state):
     rec = _rec(name, args)
     skip = _excludes(name, args)
     lister = name in LISTERS and "-exec" not in args and "-execdir" not in args
-    lost = next((a for a in args if a[:1] not in ("-", "/", "~")), None) if state.get("lost") and not lister else None
+    lost = next((a for a in (gh_file(args) if name == "gh" else args) if a[:1] not in ("-", "/", "~")), None) if state.get("lost") and not lister else None
     if lost:
         return "relatív út egy nem követhető `cd`/`popd` után: %s" % lost
     targs = _find_roots(args) if name == "find" else args[2:] if name == "for" else args
@@ -308,7 +315,8 @@ def bash(cmd, cwd, lel, state=None):
                 return "%s: %s" % (why, os.path.basename(target))
             k += 2
         elif tok in SEP or re.fullmatch(r"[;&|()]+", tok):  # a shlex összevonja: `);`, `)|`
-            why = _command(words, cwd, lel, state) if words else None
+            quiet = not re.search(r"\bgrep\s*\(|\bfunction\s+grep\b|\balias\b", cmd) and env_test(toks, k)
+            why = _command(words, cwd, lel, state) if words and not quiet else None
             if why:
                 return why
             state["sure"], state["prev_sep"] = _sure(words, tok, state), tok

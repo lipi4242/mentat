@@ -45,6 +45,20 @@ def refreshed(text, lang, base, root=None):
     return text, changed, broken
 
 
+def ahead(root):
+    """What the safety guard would stop of the agent's own recent steps: known before the USER's yes."""
+    tool = next((d / "szerep_proba.py" for d in (HERE / "bekotes", HERE.parent / "bekotes")
+                 if (d / "szerep_proba.py").is_file()), None)
+    try:
+        r = tool and subprocess.run([sys.executable, "-I", str(tool), "--repo", str(root)], capture_output=True,
+                                    text=True, timeout=120, encoding="utf-8", errors="replace")
+    except subprocess.TimeoutExpired:
+        r = None
+    if not r or r.returncode:
+        return ["GUARD the rehearsal did not run: ask it after the upgrade (szerep_proba.py)"]
+    return ["GUARD " + x for x in r.stdout.splitlines() if not x.startswith("ASK ")]  # asked for once it is in
+
+
 GONE = re.compile(r"MISSING (?!managed block)")  # a half block is in the plan already ("fix it by hand")
 
 

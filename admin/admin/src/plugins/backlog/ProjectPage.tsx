@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { Alert, Button, Modal, Select, Skeleton, Tag, Typography } from 'antd';
 import { useApi } from '../../lib/useApi';
 import { apiSend, ApiError } from '../../lib/api';

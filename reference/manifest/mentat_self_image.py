@@ -25,15 +25,15 @@ NAMES = {"hu": {"asszisztens": "asszisztens", "fejleszto": "fejlesztő", "consul
          "en": {"asszisztens": "assistant", "fejleszto": "developer", "consultant": "consultant",
                 "backlog-manager": "product manager", "kiado": "release agent", "flottamenedzser": "fleet manager"}}
 TEXT = {"hu": {"pa": ("személyi asszisztens", "a gazda jobbkeze"),
-               "me": "%s vagyok, %s: %s.", "me0": "%s vagyok, %s.",
+               "me": "%s vagyok, %s: %s.", "me0": "%s vagyok, %s.", "noname": "<ügynök neve TBD>", "as": "mint",
                "more": "Ezen kívül a következő módokon gondolok magamra:", "line": "- %s: %s",
                "rest": "- és még %d: lásd az önkép-fájlt", "file": "Az önképem részletesen: @%s/szerep-onkep.md",
-               "noname": "<ügynök neve TBD>", "as": "mint"},
+               "own": "%s vagyok. Hogy ki vagyok és mi a dolgom, azt a lenti saját szövegem mondja meg."},
         "en": {"pa": ("personal assistant", "the owner's right hand"),
-               "me": "I am %s, %s: %s.", "me0": "I am %s, %s.",
+               "me": "I am %s, %s: %s.", "me0": "I am %s, %s.", "noname": "<agent name TBD>", "as": "as",
                "more": "Besides that, I think of myself in these ways:", "line": "- %s: %s",
                "rest": "- and %d more: see the self-image file", "file": "My self-image in full: @%s/szerep-onkep.md",
-               "noname": "<agent name TBD>", "as": "as"}}
+               "own": "I am %s. Who I am and what my work is: my own text below says it."}}
 
 
 class TooBig(ValueError):
@@ -78,11 +78,11 @@ def facts(repo, lang):
     def one(name):
         text = (active.get(name) or {}).get("text") or (so.template(name, lang) if so else None)
         return [NAMES[lang].get(name, name), phrase(text, lang) if text else ""]
-    default = roles.get("default")
+    default, own = roles.get("default"), (manifest.get("agent") or {}).get("self_image") == "own"  # its text says who
     more = [r for r in roles.get("installed") or [] if r != default]
     return {"name": (manifest.get("agent") or {}).get("name") or t["noname"], "lang": lang,
             "root": root if path.is_file() else None,  # no link to a file that is not there yet
-            "main": one(default) if default else list(t["pa"]),
+            "main": one(default) if default else ["", ""] if own else list(t["pa"]),
             "more": [one(r) for r in more[:MAX_MORE]], "rest": max(0, len(more) - MAX_MORE)}
 
 
@@ -92,7 +92,7 @@ def source_hash(f):
 
 def block(f):
     t = TEXT[f["lang"]]
-    main = t["me"] % (f["name"], *f["main"]) if f["main"][1] else t["me0"] % (f["name"], f["main"][0])
+    main = t["me" if f["main"][1] else "me0" if f["main"][0] else "own"] % tuple(x for x in (f["name"], *f["main"]) if x)
     lines = [START, "<!-- %s hash=%s -->" % (ID, source_hash(f)), main]
     if f["more"]:
         lines += [t["more"]] + [(t["line"] % tuple(x)) if x[1] else "- " + x[0] for x in f["more"]]

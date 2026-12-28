@@ -32,6 +32,7 @@ class Pre05(Base):
         agents = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         import mentat_self_image as si
         self.assertTrue(agents.startswith(si.START), "the self-image block is first")
+        self.assertNotIn("személyi asszisztens", agents.split(si.END)[0], "it has a job already: not renamed")
         self.assertIn("\n" + fx.AGENTS, agents, "the USER's AGENTS.md text is kept whole, blocks come after")
         self.assertIn("mentat:managed:start reference-manual -->", agents)
         self.assertIn("/v%s/" % VERSION, agents)

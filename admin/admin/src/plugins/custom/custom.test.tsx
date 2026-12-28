@@ -2,9 +2,9 @@
 // and form, drawn from GET /api/meta alone.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Refine } from '@refinedev/core';
-import routerBindings from '@refinedev/react-router-v6';
+import routerBindings from '@refinedev/react-router';
 import { App as AntApp, ConfigProvider } from 'antd';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { render, tick } from '../../test-render';
 import { dataProvider } from '../../dataProvider';
 import { stubApi, button, click, type } from '../cases/testkit';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Segmented, Space, Table, Tag, Typography } from 'antd';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { useApi } from '../../lib/useApi';
 import { ownFields, useModels } from '../../lib/useModels';
 import { showValue } from '../../components/crud/fromModel';

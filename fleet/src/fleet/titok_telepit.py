@@ -30,7 +30,7 @@ from fleet import PLUGIN_DIR, REPO_ROOT, titok_hely as H, titok_iras as W
 
 RUNTIME = tuple(f"{n}.py" for n in ("titok_kapu titok_belepes titok_minta titok_olvas titok_kod vedett vedett_ut agens_hatar "
     "agens_hatar_mod bash_szavak hatar_jel titok_figy titok_kiut titok_kizaras titok_kodlit titok_mentes "
-    "titok_uzenet titok_valtozo").split())  # egy hiányzó modul = ImportError = a telepített kapu mindent tilt
+    "titok_nemut titok_uzenet titok_valtozo").split())  # egy hiányzó modul = ImportError = a telepített kapu mindent tilt
 MARK = "titok-kapu"
 MATCHER = "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob"
 PLUGIN_SOURCE = PLUGIN_DIR / "hooks" / "identitas"

@@ -1,4 +1,5 @@
-"""Más programok belépési fájljai a titok-kapu szemével (12-23): a Pi, az OpenCode és a Codex kulcsai.
+"""Más programok belépési fájljai a titok-kapu szemével (12-23): a Pi, az OpenCode és a Codex kulcsai, 12-27
+óta a gh, a wrangler, az rclone, a docker, az npm, a PyPI és a netrc tokenje is.
 
     files()     a gépen létező belépési fájlok valódi útja
     add(lel)    ugyanezek a leltárba téve (titok_minta.Leltar): innen a leltár szabályai védik őket
@@ -6,7 +7,7 @@
 
 A név (`auth.json`) nem árulkodó, egy projekt saját auth.json-ja szabad: csak ezek a HELYEK számítanak.
 Az alapértelmezett hely akkor is titok, ha a program változója (PI_CODING_AGENT_DIR, XDG_DATA_HOME,
-CODEX_HOME, OPENCODE_DB) máshová mutat: a régi kulcs ott maradhatott. A változót a kapu a saját
+CODEX_HOME, OPENCODE_DB, GH_CONFIG_DIR, …) máshová mutat: a régi kulcs ott maradhatott. A változót a kapu a saját
 környezetéből olvassa; amit csak a parancs állít be (`CODEX_HOME=/x codex …`), azt nem látja.
 Az OpenCode adatbázisa is kulcstár: az auth.json-t a `credential` táblába másolja (2.5.1-en mérve).
 """
@@ -19,8 +20,25 @@ def _dirs(var, *default):
     return out + ([os.path.expanduser(os.environ[var])] if os.environ.get(var) else [])
 
 
+#: (a program változója, ha magát a fájlt adja meg; az alaphelyek a HOME alatt). Egy projekt .npmrc-je szabad.
+TOOLS = (("NETRC", ".netrc"), ("NPM_CONFIG_USERCONFIG", ".npmrc"), (None, ".pypirc"),
+         ("RCLONE_CONFIG", ".config/rclone/rclone.conf"),
+         (None, ".config/.wrangler/config/default.toml", ".wrangler/config/default.toml",
+          "Library/Preferences/.wrangler/config/default.toml"))
+
+
+def _tools():
+    out = [os.path.join(d, "hosts.yml") for d in _dirs("GH_CONFIG_DIR", ".config", "gh")]
+    out += [os.path.join(d, "config.json") for d in _dirs("DOCKER_CONFIG", ".docker")]
+    for var, *rels in TOOLS:
+        out += [os.path.join(os.path.expanduser("~"), r) for r in rels]
+        if var and os.environ.get(var):
+            out.append(os.path.expanduser(os.environ[var]))
+    return out
+
+
 def files():
-    out = [os.path.join(d, "auth.json") for d in
+    out = _tools() + [os.path.join(d, "auth.json") for d in
            _dirs("PI_CODING_AGENT_DIR", ".pi", "agent") + _dirs("CODEX_HOME", ".codex")]
     dbs = []
     for d in _dirs("XDG_DATA_HOME", ".local", "share"):

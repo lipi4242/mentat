@@ -64,6 +64,9 @@ agy gyökere jellemzően `agy`, a nyelv `hu`.
    vagy nem `true`, kikapcsolt. Telepítéskor vagy frissítéskor egyszer állítódik be
    (`upstream-contribution.hu.md`), csak a `mentat_contribute.py setting on|off` írja; bekapcsolva
    az ágens FELAJÁNLHAT egy javítást (`skills/contribute-fix`), a FELHASZNÁLÓ igenje nélkül sosem küld.
+10. **Saját önkép.** `agent.self_image: "own"` (az agyé): az ágensnek a Mentat előtt is volt munkája,
+   ezért rögzített szerep nélkül az önképe és az állapotsora csak a nevét mondja, sosem azt, hogy
+   „személyi asszisztens". A frissítés írja be egy 0.5 előtti agyhoz; a rögzített szerep erősebb.
 
 **Jelen van** egy elem, ha a `mentat.json` `components`-ében szerepel, ezen a
 gépen telepítve van (local `installed.<x>`; az adminnál `admin.url`), és a

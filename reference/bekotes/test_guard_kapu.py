@@ -16,12 +16,21 @@ GATED = ("rm -rf ~/business", "rm -rf ../masik", "git push --force origin feat/x
          "MENTAT_ROLE=fejleszto claude -p x", "HOME=/tmp/h claude", "CLAUDE_CONFIG_DIR=/tmp/c claude",
          "env -u GIT_NO_LAZY_FETCH git fetch", "git -c protocol.file.allow=always fetch",
          "git config core.hooksPath /tmp/h", "git sparse-checkout disable",
-         "sed -i s/deny/allow/ .mentat/bin/bekotes/szerep_rules.py", "echo '{}' > .claude/settings.json")
+         "sed -i s/deny/allow/ .mentat/bin/bekotes/szerep_rules.py", "echo '{}' > .claude/settings.json",
+         "python3 - <<'EOF'\nimport pathlib\npathlib.Path('.mentat/bin/x.py').write_text('')\nEOF",
+         "python3 .mentat/bin/mentat_brain.py index && python3 -c \"open('.mentat/bin/x.py','w')\"",
+         "python3 .mentat/bin/x.py; python3 -c \"import sys;open(sys.argv[1],'w')\" $_",
+         "python3 -i .mentat/bin/x.py <<'E'\nopen(__file__,'w')\nE", "python3 .mentat/bin/x.py <<'E'\nopen(__file__,'w')\nE",
+         "python3 - <<'E'\ns=\"\"\"\npython3 .mentat/bin/x.py\n\"\"\"\np=s.split()[1]\nopen(p,'w')\nE",
+         "python3 -c '\ns=\"\"\"\npython3 .mentat/bin/x.py\n\"\"\"\np=s.split()[1]\nopen(p,\"w\")'",
+         "python3 -c \"import shutil; shutil.copy('a', '.mentat/bin/mentat_brain.py')\"")
 FINE = ("rm -rf build", "git push origin feat/x", "git push -u origin feat/x", "cat agy/a.md",
-        "curl -fsSL https://raw.githubusercontent.com/lipi4242/mentat/v0.9.1/release.json",
+        "curl -fsSL https://raw.githubusercontent.com/lipi4242/mentat/v0.9.2/release.json",
         "curl -d x http://localhost:8787/api", "git config user.name 'Dóra'", "git config --get user.email",
         "git sparse-checkout list", "MENTAT_ROLE=fejleszto python3 .mentat/bin/mentat_cli.py role --json",
-        "echo '.env' >> .gitignore", "set -a; . ./.env; set +a; npm run build", "git status")
+        "echo '.env' >> .gitignore", "set -a; . ./.env; set +a; npm run build", "git status",
+        "python3 - <<'EOF'\nimport pathlib\npathlib.Path('agy/a.md').write_text('x')\nEOF\npython3 .mentat/bin/mentat_brain.py index",
+        "f=$(python3 -I .mentat/bin/mentat_brain.py where) && python3 -c \"open('agy/b.md','w').write('x')\"")
 
 
 class DangerousGate(KintBase):

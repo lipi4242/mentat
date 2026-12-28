@@ -316,7 +316,7 @@ def _unresolved(path, cwd, lel):
     st = _stores()
     inside = any(base == x or base.startswith(x + os.sep) for x in st)
     above = any(x.startswith(base.rstrip(os.sep) + os.sep) for x in st)
-    if inside or above or any(os.path.dirname(x) == base for x in lel.paths):
+    if inside or above or lel and any(os.path.dirname(x) == base for x in lel.paths):
         return "futásidejű út titoktárban (%s), adj meg konkrét útvonalat" % (pre.replace(home(), "~", 1) or ".")
     return None
 
@@ -328,7 +328,7 @@ def secret(path, cwd, lel, rec=False, skip=()):
         return _unresolved(path, cwd, lel)
     if not GLOB.search(p):
         return _file(p, lel, rec, skip, cwd)
-    hits = glob.glob(p)[:500]
+    hits = sorted(glob.glob(p))[:500]
     for h in hits:
         why = _file(os.path.realpath(h), lel, rec, skip, cwd)
         if why:

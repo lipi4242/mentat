@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Descriptions, Skeleton, Space, Tag, Typography } from 'antd';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { useApi } from '../../lib/useApi';
 import { ownFields, useModels } from '../../lib/useModels';
 import { showValue } from '../../components/crud/fromModel';

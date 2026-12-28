@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, Breadcrumb, Button, Dropdown, Skeleton, Tooltip, Typography } from 'antd';
 import { ArrowLeftOutlined, CheckCircleFilled, CheckCircleOutlined, MinusCircleOutlined, MoreOutlined } from '@ant-design/icons';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { useApi } from '../../lib/useApi';
 import { ApiError } from '../../lib/api';
 import { API, tree, type Task, type Detail, type Label, type Principal } from './meta';

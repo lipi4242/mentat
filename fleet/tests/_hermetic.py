@@ -13,6 +13,7 @@ from __future__ import annotations
 import atexit
 import os
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -108,3 +109,22 @@ os.environ.pop("CLAUDE_CONFIG_DIR", None)
 # A képesség-próba valódi getMe/getChat-et hív (kepesseg_tg.py): tesztben soha nem a Telegramot.
 # A 9-es (discard) port kapcsolatot tagad → `unknown`; a Telegram-tesztek saját helyi szervert adnak.
 os.environ["FLEET_TELEGRAM_API"] = "http://127.0.0.1:9"
+# A teszt a saját, üres tmux-szerverét látja, a felhasználói systemd-t pedig nem éri el: egy teszt
+# a valódi `tmux kill-session`-ig és `systemctl --user stop`-ig is eljut (alvó ágens leállítása), és
+# egy azonos nevű élő munkamenetet leállítana. A tmux-socket útja legfeljebb ~100 karakter, ezért /tmp.
+_tmux = tempfile.mkdtemp(prefix="ft-", dir="/tmp")
+
+
+def _tmux_down(path=_tmux, pid=os.getpid()):
+    """The private server goes with the run; a forked child must not take it down."""
+    if os.getpid() == pid:
+        if shutil.which("tmux") and os.listdir(path):
+            subprocess.run(["tmux", "kill-server"], env={**os.environ, "TMUX_TMPDIR": path}, capture_output=True)
+        _rm_rw(path)
+
+
+atexit.register(_tmux_down)
+os.environ.pop("TMUX", None)
+os.environ["TMUX_TMPDIR"] = _tmux
+os.environ["XDG_RUNTIME_DIR"] = os.path.join(_run_tmp, "no-runtime-dir")
+os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + os.path.join(_run_tmp, "no-bus")

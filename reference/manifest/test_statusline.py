@@ -89,6 +89,14 @@ class Line(Base):
         print("statusline: %.0f ms with python start, %.2f ms own work" % (
             min(timings) * 1000, (time.perf_counter() - t) * 100), file=sys.stderr)
 
+    def test_an_agent_that_says_itself_who_it_is_gets_no_role_from_us(self):
+        self.manifest(lang="hu")
+        self.assertIn("személyi asszisztens", self.run_line(self.sample()).stdout)
+        doc = json.loads((self.repo / "mentat.json").read_text(encoding="utf-8"))
+        doc["agent"]["self_image"] = "own"
+        (self.repo / "mentat.json").write_text(json.dumps(doc), encoding="utf-8")
+        self.assertEqual(self.run_line(self.sample()).stdout.split(" │ ")[0], "Thufir")
+
     def test_no_brain_no_input_or_garbage_still_exit_0(self):
         for data in ("", "{not json", "[]"):
             r = self.run_line(data)

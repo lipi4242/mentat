@@ -98,6 +98,21 @@ class Render(Base):
                 self.assertIn("@%s/szerep-onkep.md" % si.ROOT[lang], text)
                 self.assertTrue(text.endswith("\n# own text\n"))
 
+    def test_an_agent_with_its_own_text_is_never_named_a_personal_assistant(self):
+        for lang, pa in (("hu", "személyi asszisztens"), ("en", "personal assistant")):
+            with self.subTest(lang=lang):
+                self.brain(lang, {})
+                self.assertIn(pa, si.block(si.facts(self.root, lang)), "the default without a record")
+                doc = json.loads((self.root / "mentat.json").read_text(encoding="utf-8"))
+                doc["agent"]["self_image"] = "own"
+                (self.root / "mentat.json").write_text(json.dumps(doc), encoding="utf-8")
+                got = si.block(si.facts(self.root, lang))
+                self.assertNotIn(pa, got)
+                self.assertIn({"hu": "Thufir vagyok. Hogy ki vagyok", "en": "I am Thufir. Who I am"}[lang], got)
+                doc["roles"] = {"default": "kiado", "installed": ["kiado"]}  # a role taken later wins
+                (self.root / "mentat.json").write_text(json.dumps(doc), encoding="utf-8")
+                self.assertIn(si.NAMES[lang]["kiado"], si.block(si.facts(self.root, lang)))
+
     def test_at_most_three_more_roles_and_never_over_600_bytes(self):
         self.brain("hu", {"default": "consultant", "installed": ["consultant", "fejleszto", "kiado",
                                                                "backlog-manager", "asszisztens"]})

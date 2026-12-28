@@ -12,5 +12,8 @@ export default defineConfig({
     // whole Refine/antd shell: ~8–11 s on a 2-core box, ~2.7 s once cached. The
     // 5 s default timed out on that cold import, not on the behaviour under test.
     testTimeout: 30_000,
+    // Both go through Vite: loaded by Node, Refine's binding would get react-router's other build (its
+    // exports differ per condition) and a second router context: "useLocation() ... <Router>".
+    server: { deps: { inline: ['react-router', '@refinedev/react-router'] } },
   },
 });

@@ -1,6 +1,6 @@
 import { Avatar, Button, Checkbox, Dropdown, Tooltip, Typography } from 'antd';
 import { MinusCircleOutlined, MoreOutlined, PlusOutlined, SwapOutlined, SyncOutlined } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { DueChip } from './DueChip';
 import { TaskProgress } from './TaskProgress';
 import { repeatLabel } from './repeat';

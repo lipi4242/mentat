@@ -5,6 +5,9 @@ futás alatti változást látja. A `_hermetic` nélkül (vagy ha egy útvonal
 importkor a valódi HOME-ból számolódik) piros."""
 from __future__ import annotations
 import _hermetic  # noqa: F401  (az első import: HOME → tmp)
+import os
+import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -43,6 +46,15 @@ class TestHermeticGuard(unittest.TestCase):
         for name, p in [("registry_pointer_file()", fleet.registry_pointer_file()),
                         ("CONFIG_DIR", fleet.CONFIG_DIR)]:
             self.assertFalse(_under(p, real), f"{name} a valódi HOME alá mutat: {p}")
+
+    def test_live_tmux_sessions_and_services_are_out_of_reach(self):
+        live = Path("/tmp") / f"tmux-{os.getuid()}"
+        self.assertNotIn("TMUX", os.environ)
+        self.assertFalse(_under(Path(os.environ["TMUX_TMPDIR"]) / live.name, live))
+        self.assertFalse(Path(os.environ["XDG_RUNTIME_DIR"]).exists())
+        if shutil.which("tmux"):
+            r = subprocess.run(["tmux", "list-sessions", "-F", "#{session_name}"], capture_output=True, text=True)
+            self.assertEqual([s for s in r.stdout.split() if not s.startswith("seedtest-")], [])
 
 
 if __name__ == "__main__":

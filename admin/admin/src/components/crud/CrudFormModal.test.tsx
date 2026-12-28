@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Refine } from '@refinedev/core';
-import routerBindings from '@refinedev/react-router-v6';
-import { MemoryRouter } from 'react-router-dom';
+import routerBindings from '@refinedev/react-router';
+import { MemoryRouter } from 'react-router';
 import { App as AntApp, ConfigProvider } from 'antd';
 import { render, tick } from '../../test-render';
 import { CrudFormModal } from './CrudFormModal';

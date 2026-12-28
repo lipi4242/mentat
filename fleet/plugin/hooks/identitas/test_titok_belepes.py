@@ -12,9 +12,12 @@ import titok_kapu as K  # noqa: E402
 import vedett  # noqa: E402
 
 VARS = ("CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "PI_CODING_AGENT_DIR", "XDG_DATA_HOME", "CODEX_HOME", "OPENCODE_DB",
-        "MENTAT_HARNESS", "XDG_CONFIG_HOME", "OPENCODE_CONFIG", "OPENCODE_CONFIG_DIR")
+        "MENTAT_HARNESS", "XDG_CONFIG_HOME", "OPENCODE_CONFIG", "OPENCODE_CONFIG_DIR",
+        "GH_CONFIG_DIR", "DOCKER_CONFIG", "NETRC", "NPM_CONFIG_USERCONFIG", "RCLONE_CONFIG")
 KEYS = (".pi/agent/auth.json", ".codex/auth.json", ".local/share/opencode/auth.json",
-        ".local/share/opencode/opencode.db", ".local/share/opencode/opencode.db-wal")
+        ".local/share/opencode/opencode.db", ".local/share/opencode/opencode.db-wal",
+        ".config/gh/hosts.yml", ".docker/config.json", ".netrc", ".npmrc", ".pypirc", ".config/rclone/rclone.conf",
+        ".config/.wrangler/config/default.toml", ".wrangler/config/default.toml")
 
 
 class Base(unittest.TestCase):
@@ -56,6 +59,14 @@ class Belepes(Base):
         for d in ("~/.codex", "~/.pi", "~/.local/share"):
             self.assertTrue(self.ask("Grep", pattern="x", path=d), d)
 
+    def test_a_projekt_sajat_beallitasa_szabad(self):
+        for rel in ("code/.npmrc", "code/hosts.yml", "code/config.json", ".config/gh/config.yml"):
+            self.put(rel)
+            self.assertIsNone(self.ask("Read", file_path="~/" + rel), rel)
+        for cmd in ("gh auth status", "npm config get registry", "ls -la ~/.config/gh ~/.docker"):
+            self.assertIsNone(self.ask("Bash", command=cmd), cmd)
+        self.assertTrue(self.ask("Grep", pattern="oauth", path="~/.config/gh"))
+
     def test_a_hetkoznapi_munka_szabad(self):
         self.assertIsNone(self.ask("Read", file_path="auth.json"))
         self.assertIsNone(self.ask("Read", file_path="~/.codex/config.toml"))
@@ -66,6 +77,7 @@ class Belepes(Base):
 
     def test_a_program_valtozoja_is_szamit_es_az_alaphely_is_marad(self):
         for var, rel in (("PI_CODING_AGENT_DIR", "auth.json"), ("CODEX_HOME", "auth.json"),
+                         ("GH_CONFIG_DIR", "hosts.yml"), ("DOCKER_CONFIG", "config.json"),
                          ("XDG_DATA_HOME", "opencode/auth.json"), ("XDG_DATA_HOME", "opencode/opencode-dev.db")):
             f = self.put("mashol/%s/%s" % (var, rel))
             self.assertIsNone(self.ask("Read", file_path=f), "a változó nélkül nem tud róla")

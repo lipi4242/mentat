@@ -4,6 +4,7 @@ and a current plan, a backup branch, the USER's files never deleted or overwritt
 import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed at exit)
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -155,6 +156,21 @@ class Guards(Base):
         self.assertIn("PLAN backup", r.stdout)
         self.assertIn("docs", r.stdout, "the plan says the notes stay where they are")
         self.assertEqual(fx.git(self.root, "status", "--porcelain", env=self.env).stdout, before)
+
+    def test_the_plan_says_what_the_guard_stops_and_which_notes_close(self):
+        slug = re.sub(r"[^A-Za-z0-9]", "-", str(self.root.resolve()))
+        kept = self.home / ".claude" / "projects" / slug
+        (kept / "memory").mkdir(parents=True)
+        (kept / "memory" / "szokas.md").write_text("TITOKSZO\n", encoding="utf-8")
+        steps = [("Read", {"file_path": str(kept / "memory" / "szokas.md")}), ("Bash", {"command": "ls"})]
+        (kept / "a.jsonl").write_text("".join(json.dumps({"cwd": str(self.root), "message": {"content": [
+            {"type": "tool_use", "name": n, "input": i}]}}) + "\n" for n, i in steps), encoding="utf-8")
+        out = self.up("plan", "--agent", "Terem").stdout
+        self.assertIn("GUARD REHEARSAL 2 calls from the last sessions, 1 would be stopped", out)
+        self.assertRegex(out, r"GUARD MEMORY 1 notes in \S+/memory: cannot be read")
+        self.assertNotIn("szerep_kerelem.py", out, "nothing to ask before the guard is in; no code opens the memory")
+        self.assertNotIn("TITOKSZO", out)
+        self.assertIn("MENTAT-UPGRADE OK", out)
 
     def test_apply_needs_yes_and_a_current_plan(self):
         self.assertIn("--yes", self.up("apply", "--agent", "Terem").stdout)

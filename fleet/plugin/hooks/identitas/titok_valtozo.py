@@ -24,6 +24,7 @@ PRINTERS = {"echo", "printf", "print", "cat", "tee", "base64", "xxd", "od", "hex
 SKIP = {"sudo", "env", "command", "builtin", "exec", "nohup", "time", "do", "then", "else", "!", "{", "export"}
 SEPS = {";", "&&", "||", "|", "&", "(", ")", "|&"}
 ENV_READ = re.compile(r"""(?:environ(?:\.get\(|\[)|getenv\(|process\.env(?:\.|\[)|ENV\[)\s*["']?([A-Za-z_]\w*)""")
+AWK_ENV = re.compile(r"""ENVIRON\[\s*(?:[A-Za-z_]\w*\s*\]|["'](\w+))""")  # `ENVIRON[k]` minden értéket kiad
 SHOW = re.compile(r"print|console\.|puts|say\b|write|log\(|dump", re.I)
 
 
@@ -57,6 +58,9 @@ def leak(cmd):
     for name in ENV_READ.findall(cmd):  # értelmező-kód, -c/-e és heredoc egyaránt
         if _secret(name, own) and SHOW.search(cmd):
             return "kulcs-változó kiírása értelmezőből: %s" % name
+    for m in AWK_ENV.finditer(cmd):
+        if (not m.group(1) or _secret(m.group(1), own)) and SHOW.search(cmd):
+            return "kulcs-változó kiírása awk-ból: ENVIRON[%s]" % (m.group(1) or "…")
     for words in _commands(cmd):
         i = 0
         while i < len(words) and (words[i] in SKIP or re.match(r"^\w+=", words[i])):

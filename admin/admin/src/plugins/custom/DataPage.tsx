@@ -1,5 +1,5 @@
 import { Alert, Empty, Segmented, Skeleton, Space, Typography } from 'antd';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { CrudTable } from '../../components/crud/CrudTable';
 import { showValue, toFieldSpec } from '../../components/crud/fromModel';
 import { useModels, type ModelEntity } from '../../lib/useModels';

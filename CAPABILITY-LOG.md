@@ -280,3 +280,19 @@ Generated from `capability-log.json` - do not edit by hand.
 - One notes folder, and server assistants get the whole upgrade. An assistant from before 0.5 keeps the notes folder it has, instead of a second, empty one. An assistant on a server gets its brain and the news too, after fleet box-upgrade. (Improved: `mentat.status`)
 - Home through Cloudflare: the key needs one more permission. The guide and the error message now also list Zone (Read). (Improved: `home`)
 
+## 0.9.2 (not released yet)
+
+### Memory and knowledge
+
+- An assistant that already has a job is not renamed. The upgrade no longer calls every assistant from before 0.5 a personal assistant. It keeps the job its own text describes until you give it a role. (Improved: `takeover`)
+
+### Safety and control
+
+- The plan shows what the guard would stop, before your yes. It also names the notes Claude Code keeps outside the assistant's folder, so they can be copied first, and stops when the assistant would lose its Telegram bridge. (Extended: `guard`)
+- Both guards raise fewer false alarms. Replaying four agents' recent steps, the secret guard stopped 245 instead of 304, and nothing it used to let through. The role guard no longer takes a note followed by a Mentat tool for an attempt to rewrite itself. (Improved: `guard`)
+
+### Operation and flexibility
+
+- The secret guard closes the login files of other tools. The saved logins of gh, npm, docker, wrangler, rclone, PyPI and netrc can no longer be read, copied or searched. A project's own .npmrc stays open. (Improved: `fleet`)
+- Mentat Admin: four known vulnerabilities closed. They were in react-router, now 7.18. The pages and their addresses did not change. (Improved: `admin`)
+

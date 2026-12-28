@@ -63,8 +63,9 @@ kódjával futó kifelé ható parancs is tilos.
   a `$(git rev-parse --show-toplevel)` statikusan feloldódik. **Szándékos megkerülés ellen nem véd:**
   a futás közben dekódolt út (printf, base64) és a fájlból olvasott útlista (`cat $(cat lista)`)
   átmegy. Ez a határ az OS-izoláció dolga.
-- **Más programok belépése** (`titok_belepes.py`): a Pi, az OpenCode és a Codex `auth.json`-ja és az
-  OpenCode adatbázisa (benne vannak a kulcsok) a saját helyén zárt; egy projekt `auth.json`-ja szabad.
+- **Más programok belépése** (`titok_belepes.py`): a Pi, az OpenCode és a Codex `auth.json`-ja, az
+  OpenCode adatbázisa (benne vannak a kulcsok), és a gh, wrangler, rclone, docker, npm, PyPI és netrc
+  tokenfájlja a saját helyén zárt; egy projekt `auth.json`-ja vagy `.npmrc`-je szabad.
   A Pi- és OpenCode-sessionben a kaput betöltő beállításaik sem írhatók (`MENTAT_HARNESS`, az adapter
   adja); Claude Code-ban ez nem él, ott ezek szerkesztése hétköznapi munka.
 - **Saját memória:** a `~/.claude*/projects/` egésze titoktár, csak a session rögzített projektjének
@@ -74,6 +75,9 @@ kódjával futó kifelé ható parancs is tilos.
   kulcsot változóba tenni és parancsnak átadni szabad, kiírni (echo, printf, `<<<`) nem. Egy név
   szerint gyanús, de nem létező út a fájlt nem nyitó kódban csak figyelmeztet (`additionalContext`,
   engedélyt nem ad). `cd /létező/abs && …` után a lánc a cél mappájában fut.
+- **Ami nem út** (`titok_nemut.py`, 12-27): a sed és az awk programja, a gh API-útja, az `env -u X` kapcsolói,
+  és a `cd` utáni puszta `$X/…` (csak a titoktárba lépett `cd` után tilt). Az `env | grep -q '^NÉV='` és a
+  változónevek listája szabad, az értékek kiírása nem.
 - **Nem titok:** a repó `nem-titok.txt`-je (`<~/út vagy repó-út>  # indoklás`), a távoli fő ágon,
   tehát PR-ral. A `fleet secrets scan` csak a most nem kulcs-alakú, ≤4 KiB-os, nem erős nevű fájlt
   veszi fel (dev+inode+méret+ctime); a kapu csak ezt engedi, bármely átírás után újra kell a scan.

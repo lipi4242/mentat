@@ -56,7 +56,7 @@ def show_plan(root, inv, version, a):
     for role, action, _, d in onkep.plan(root, inv["brain_root"], a.lang):
         if action == "offer":
             lines += ["OFFER onkep %s (adopt only on the USER's yes: --adopt-onkep %s):" % (role, role), d]
-    return lines
+    return lines + blocks.ahead(root)
 
 
 def apply(root, inv, version, a):

@@ -280,3 +280,19 @@ A `capability-log.json`-ból generált fájl, kézzel ne írd.
 - Egy jegyzetmappa, és a szerveres asszisztens is a teljes frissítést kapja. A 0.5 előtti asszisztens megtartja a meglévő jegyzetmappáját, nem kap mellé egy üreset. A szerveren futó asszisztens is megkapja az agyát és az újdonságokat a fleet box-upgrade után. (Javult: `mentat.status`)
 - Home Cloudflare-en át: még egy jog kell a kulcshoz. Az útmutató és a hibaüzenet most már a Zone (olvasás) jogot is felsorolja. (Javult: `home`)
 
+## 0.9.2 (még nincs kiadva)
+
+### Memória és tudás
+
+- Akinek már van munkája, azt a frissítés nem nevezi át. A frissítés már nem nevez minden 0.5 előtti asszisztenst személyi asszisztensnek. Azt a munkát tartja meg, amit a saját szövege leír, amíg szerepet nem adsz neki. (Javult: `takeover`)
+
+### Biztonság és kontroll
+
+- A terv már az igened előtt megmutatja, mit állítana meg az őr. Megnevezi a Claude Code mappán kívüli jegyzeteit is, hogy előbb át lehessen másolni őket, és megáll, ha az asszisztens elveszítené a Telegram-hídját. (Bővült: `guard`)
+- Mindkét őr ritkábban riaszt tévesen. Négy ágens legutóbbi lépésein újrajátszva a titokőr 304 helyett 245 lépést állított meg, és semmi olyat, amit eddig átengedett. A szerep-őr már nem nézi a saját átírásának, ha egy jegyzet után Mentat-eszköz fut. (Javult: `guard`)
+
+### Működés és rugalmasság
+
+- A titokőr más eszközök belépési fájljait is lezárja. A gh, az npm, a docker, a wrangler, az rclone, a PyPI és a netrc elmentett belépése nem olvasható, nem másolható és nem kereshető. A projekt saját .npmrc fájlja nyitva marad. (Javult: `fleet`)
+- Mentat Admin: négy ismert sérülékenység lezárva. A react-routerben voltak, amely most 7.18-as. Az oldalak és a címük nem változott. (Javult: `admin`)
+

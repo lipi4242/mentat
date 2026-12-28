@@ -1,6 +1,6 @@
 import { Alert, Descriptions, Space, Table, Tag, Timeline, Tooltip, Typography } from 'antd';
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useApi } from '../../lib/useApi';
 import { API, age, EVENT_LABEL, managerLine, when, type Agent, type Box, type Incident, type IncidentEvent, type Status, stateOf } from './meta';
 

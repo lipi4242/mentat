@@ -2500,6 +2500,108 @@
           ]
         }
       ]
+    },
+    {
+      "version": "0.9.2",
+      "date": null,
+      "components": {
+        "brain": "0.9.2",
+        "engine": "0.9.2",
+        "fleet": "0.9.2",
+        "admin": "0.7.5"
+      },
+      "changes": [
+        {
+          "id": "upgrade-keeps-job",
+          "component": "brain",
+          "title": {
+            "en": "An assistant that already has a job is not renamed",
+            "hu": "Akinek már van munkája, azt a frissítés nem nevezi át"
+          },
+          "summary": {
+            "en": "The upgrade no longer calls every assistant from before 0.5 a personal assistant. It keeps the job its own text describes until you give it a role.",
+            "hu": "A frissítés már nem nevez minden 0.5 előtti asszisztenst személyi asszisztensnek. Azt a munkát tartja meg, amit a saját szövege leír, amíg szerepet nem adsz neki."
+          },
+          "capabilities": [
+            {
+              "id": "takeover",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "upgrade-plan-guard",
+          "component": "brain",
+          "title": {
+            "en": "The plan shows what the guard would stop, before your yes",
+            "hu": "A terv már az igened előtt megmutatja, mit állítana meg az őr"
+          },
+          "summary": {
+            "en": "It also names the notes Claude Code keeps outside the assistant's folder, so they can be copied first, and stops when the assistant would lose its Telegram bridge.",
+            "hu": "Megnevezi a Claude Code mappán kívüli jegyzeteit is, hogy előbb át lehessen másolni őket, és megáll, ha az asszisztens elveszítené a Telegram-hídját."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "extended"
+            }
+          ]
+        },
+        {
+          "id": "secret-guard-logins",
+          "component": "brain",
+          "title": {
+            "en": "The secret guard closes the login files of other tools",
+            "hu": "A titokőr más eszközök belépési fájljait is lezárja"
+          },
+          "summary": {
+            "en": "The saved logins of gh, npm, docker, wrangler, rclone, PyPI and netrc can no longer be read, copied or searched. A project's own .npmrc stays open.",
+            "hu": "A gh, az npm, a docker, a wrangler, az rclone, a PyPI és a netrc elmentett belépése nem olvasható, nem másolható és nem kereshető. A projekt saját .npmrc fájlja nyitva marad."
+          },
+          "capabilities": [
+            {
+              "id": "fleet",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "guards-fewer-false-alarms",
+          "component": "brain",
+          "title": {
+            "en": "Both guards raise fewer false alarms",
+            "hu": "Mindkét őr ritkábban riaszt tévesen"
+          },
+          "summary": {
+            "en": "Replaying four agents' recent steps, the secret guard stopped 245 instead of 304, and nothing it used to let through. The role guard no longer takes a note followed by a Mentat tool for an attempt to rewrite itself.",
+            "hu": "Négy ágens legutóbbi lépésein újrajátszva a titokőr 304 helyett 245 lépést állított meg, és semmi olyat, amit eddig átengedett. A szerep-őr már nem nézi a saját átírásának, ha egy jegyzet után Mentat-eszköz fut."
+          },
+          "capabilities": [
+            {
+              "id": "guard",
+              "change": "improved"
+            }
+          ]
+        },
+        {
+          "id": "admin-router-718",
+          "component": "brain",
+          "title": {
+            "en": "Mentat Admin: four known vulnerabilities closed",
+            "hu": "Mentat Admin: négy ismert sérülékenység lezárva"
+          },
+          "summary": {
+            "en": "They were in react-router, now 7.18. The pages and their addresses did not change.",
+            "hu": "A react-routerben voltak, amely most 7.18-as. Az oldalak és a címük nem változott."
+          },
+          "capabilities": [
+            {
+              "id": "admin",
+              "change": "improved"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

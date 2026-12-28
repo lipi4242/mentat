@@ -3,7 +3,7 @@
 import { vi } from 'vitest';
 import type { ReactElement } from 'react';
 import { App as AntApp, ConfigProvider } from 'antd';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { render, tick } from '../../test-render';
 
 export type Call = { url: string; method: string; body: unknown };

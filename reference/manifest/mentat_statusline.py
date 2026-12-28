@@ -99,7 +99,7 @@ def facts(data, env=os.environ, home=None):
         fleet_roles += entry.get("extra_roles") or []
         out["roles"] += [x for x in (_role(r, lang) for r in fleet_roles if r) if x and x not in out["roles"]]
         out["fleet"] = TEXT[lang]["fleet"] % fmap["owner"] if fmap.get("owner") else None
-    out["roles"] = out["roles"][:3] or [TEXT[lang]["pa"]]
+    out["roles"] = out["roles"][:3] or [TEXT[lang]["pa"]] * ((manifest.get("agent") or {}).get("self_image") != "own")
     model = data.get("model") or {}
     out["model"] = model.get("display_name") or model.get("id")
     ctx = (data.get("context_window") or {}).get("used_percentage")

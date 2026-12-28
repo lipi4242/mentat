@@ -1,5 +1,7 @@
 """An always-on agent asks once for a place outside its folder; only the USER's own coded reply opens it."""
 import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed at exit)
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -7,6 +9,7 @@ import re
 import subprocess
 import sys
 import unittest
+import unittest.mock
 
 from test_guard_kint import KintBase
 
@@ -134,6 +137,18 @@ class Kerelem(KintBase):
         self.assertRegex(out, r"ASK python3 \S+ ker \S*/szomszed --miert")
         self.assertNotIn("TITOKSZO", out)
         self.assertEqual(before, sorted(str(p) for p in (self.root / ".mentat").rglob("*")))
+
+    def test_rehearsal_says_when_the_agent_could_not_answer_its_user(self):
+        import szerep_proba as proba
+        send = self.home / ".config/masik/sub-etha/send.mjs"
+        send.parent.mkdir(parents=True)
+        send.write_text("", encoding="utf-8")
+        with unittest.mock.patch.object(proba, "TEMP", ()), unittest.mock.patch.dict("os.environ", {"HOME": str(self.home)}), \
+                unittest.mock.patch.object(proba, "calls", lambda *a: [("s", str(self.root), "Read", {"file_path": str(send)})]), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            proba.main(["--repo", str(self.root)])
+        self.assertIn("BRIDGE 1× its Telegram bridge", out.getvalue())
+        self.assertNotIn("ASK", out.getvalue())
 
     def test_shared_temp_is_never_asked_for(self):
         import szerep_proba as proba

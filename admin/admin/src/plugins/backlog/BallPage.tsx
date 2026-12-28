@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Alert, Avatar, Skeleton, Tag, Typography } from 'antd';
 import { useApi } from '../../lib/useApi';
 import { API, stageLabel, type Item, type Principal } from './meta';
