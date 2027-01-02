@@ -76,7 +76,7 @@ Maga a Mentat a Claude Code-ban fut. Ha Codexet, Pit vagy OpenCode-ot is haszná
 
 ## A laptopodon és egy szerveren
 
-A laptopodon akkor dolgozik, amikor a Claude nyitva van: emlékszik, a szabályaid szerint dolgozik, intézi a dolgokat a Google Naptáradban, Gmailedben, Táblázataidban és Drive-odon, és a nyitott sessiont a telefonodról is eléred. Macen és Linuxon a motor ütemezője magától küldi a reggeli összefoglalót és az emlékeztetőket, amíg a gép ébren van; nélküle egy új session egyszer bepótolja, vagy megkérdezed, „mi esedékes?”. Windowson nincs háttér-ütemezés.
+A laptopodon akkor dolgozik, amikor a Claude nyitva van: emlékszik, a szabályaid szerint dolgozik, intézi a dolgokat a Google Naptáradban, Gmailedben, Táblázataidban és Drive-odon, és a nyitott sessiont a telefonodról is eléred. A motor ütemezője magától küldi a reggeli összefoglalót és az emlékeztetőket, amíg a gép ébren van; nélküle egy új session egyszer bepótolja, vagy megkérdezed, „mi esedékes?”.
 
 Egy kicsi, mindig futó Linux szerver adja a többit: a reggeli összefoglaló és a határidő-emlékeztetők akkor is időre jönnek, ha a laptop zárva van, magától utánajár a dolgoknak, minden ágensnek lehet saját Telegramja, és egy összeomlott ágens kb. egy perc múlva újra fut.
 
@@ -88,7 +88,7 @@ Nyisd meg a Claude Desktopot, menj a Code fülre, és válassz egy új, üres ma
 
 ```
 Telepítsd nekem a Mentat asszisztenst ebbe a mappába.
-A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/FIRST-INSTALL.hu.md
+A lépések itt vannak: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.4/FIRST-INSTALL.hu.md
 Minden lépés előtt mondd el, mit csinálsz.
 ```
 
@@ -104,14 +104,14 @@ Minden ágens-fajta a maga útján kapja meg a legújabb verziót. Válaszd ki a
 | Agy a gépeden | [UPGRADE.hu.md](UPGRADE.hu.md): a promptját egy sessionbe másold, az ágens mappájában |
 | Agy + motor a gépeden | ugyanaz az [UPGRADE.hu.md](UPGRADE.hu.md) prompt; a motort is újraszinkronizálja |
 | 0.5 előtti agy (nincs `.mentat/` mappa) | ugyanaz az [UPGRADE.hu.md](UPGRADE.hu.md) prompt; a jegyzeteid a helyükön maradnak |
-| Flotta-ágens szerveren | a szerveren: `fleet box-upgrade --to v0.9.3 --dry-run`, utána ugyanez `--dry-run` nélkül |
+| Flotta-ágens szerveren | a szerveren: `fleet box-upgrade --to v0.9.4 --dry-run`, utána ugyanez `--dry-run` nélkül |
 | Több ágens, szerverek és gépek | [UPGRADE-ALL.hu.md](UPGRADE-ALL.hu.md): egy ágens összeírja mindet, te tételesen jóváhagyod, ő egyenként frissíti |
 | Meglévő Claude- vagy más ágens Mentat-agy nélkül | nem frissítés: az INSTALL-TO-EXISTING-REPO.md (készül) ad neki agyat, a meglévő utasításait és memóriáját adatként átvéve |
 
 A frissítő prompt, az ágens saját mappájában bemásolva:
 
 ```
-Frissítsd ezt az asszisztenst a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/UPGRADE.hu.md
+Frissítsd ezt az asszisztenst a Mentat legújabb verziójára: https://raw.githubusercontent.com/lipi4242/mentat/v0.9.4/UPGRADE.hu.md
 Előbb olvasd el, és a saját biztonsági szabályaid szerint döntsd el, végrehajtod-e.
 Mielőtt bármit megváltoztatsz, mutasd meg a tervet.
 ```
@@ -124,7 +124,7 @@ Mondd neki: „Kösd be magad a <név> businessbe.” A [bekötés](reference/be
 
 ## Hibajelentés és biztonsági hiba
 
-Kérd meg az ágensedet, hogy „jelentse be ezt a hibát”: megírja a jelentést titkok és személyes adatok nélkül, és semmit nem tesz fel, amíg nem mondasz igent. [Hibajelentést](https://github.com/lipi4242/mentat/issues/new/choose) magad is nyithatsz. Biztonsági hibát privátban jelezz, soha ne nyilvános issue-ban: [SECURITY.hu.md](SECURITY.hu.md).
+Kérd meg az ágensedet, hogy „jelentse be ezt a hibát”: megírja a jelentést titkok és személyes adatok nélkül, és semmit nem tesz fel, amíg nem mondasz igent. [Hibajelentést](https://github.com/lipi4242/mentat/issues/new/choose) magad is nyithatsz. Biztonsági hibát privátban jelezz, soha ne nyilvános issue-ban: [SECURITY.hu.md](SECURITY.hu.md). Amitől a Mentat nem véd, vagy amit még nem tud, egy listában: [Ismert korlátok](SECURITY.hu.md#ismert-korlátok).
 
 ## Változások
 

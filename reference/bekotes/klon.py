@@ -28,6 +28,10 @@ def _git(*args):
     return r.stdout
 
 
+# A cloned repo's own instructions would load as if they were the USER's (CLAUDE.md, hooks, commands, MCP servers).
+# The source's `"utasitasok": true` keeps them: a repo of the USER. They stay readable with $BK olvas show.
+INSTRUCTIONS = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude/**", ".mcp.json"]
+
 SCP = re.compile(r"^[A-Za-z0-9._-]+@[A-Za-z0-9.][A-Za-z0-9.-]*:[^-\s][^\s]*$")
 
 
@@ -73,6 +77,7 @@ def run(a):
     if not src or src.get("kind") != "repo":
         raise hely.HelyError("nincs ilyen repó-forrás a configban: %s" % a.name)
     globs = fs.globs_of(src)
+    extra = [] if src.get("utasitasok") is True else INSTRUCTIONS
     dest = lt.resolve(a.repo, a.dest or src.get("path") or "")
     if dest.exists() and any(dest.iterdir()):
         raise hely.HelyError("a cél nem üres: %s" % dest)
@@ -89,11 +94,12 @@ def run(a):
     # sparse patterns follow core.ignorecase: on a case-sensitive filesystem (Linux) git sets it
     # false, and Ugyfelek/Private.json would slip past !**/ugyfelek/private.json
     _git("-C", str(dest), "config", "core.ignorecase", "true")
-    _git("-C", str(dest), "sparse-checkout", "set", "--no-cone", *patterns(globs))
+    _git("-C", str(dest), "sparse-checkout", "set", "--no-cone", *patterns(globs + extra))
     _git("-C", str(dest), "checkout", "-q")
     left = leftovers(dest, globs)
     if left:
         print("tiltott fájl a munkafában (töröld, és jelezd): %s" % ", ".join(left))
         return 1
-    print("klón: %s (%d tiltott minta kizárva)" % (a.dest or src.get("path"), len(globs)))
+    print("klón: %s (%d tiltott minta kizárva%s)" % (a.dest or src.get("path"), len(globs),
+          "; a repó saját utasításfájljai, pl. CLAUDE.md, kimaradtak" if extra else ""))
     return 0

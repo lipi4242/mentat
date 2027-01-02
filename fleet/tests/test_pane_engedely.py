@@ -68,7 +68,8 @@ class Read(unittest.TestCase):
         self.assertTrue(cut["why"])
 
     def test_not_a_dialog(self):
-        for t in (None, "", "⏺ Do you want to proceed? Megnézem.\n> ", "1. Yes\n2. No"):
+        for t in (None, "", "⏺ Do you want to proceed? Megnézem.\n> ", "1. Yes\n2. No",
+                  "Do you want to merge this?\n1. Yes, mert zöld\n2. No\n\n❯ "):
             self.assertIsNone(pane_engedely.read(t))
             self.assertIsNone(pane_engedely.line(t))
 
@@ -82,9 +83,13 @@ class Read(unittest.TestCase):
     def test_same_detector_as_the_bridge(self):
         js = (ROOT / "bridge" / "lib" / "pane-guard.mjs").read_text(encoding="utf-8")
         q = re.search(r"const QUESTION = /(.+)/;", js).group(1)
-        y = re.search(r"const YES_OPTION = /(.+)/m;", js).group(1)
+        y = re.search(r"const YES_OPTION = /(.+)/;", js).group(1)
+        c = re.search(r"const CURSOR = /(.+)/;", js).group(1)
+        w = re.search(r"YES_WITHIN = (\d+), CURSOR_WITHIN = (\d+)", js).groups()
         self.assertEqual(tick_gate_inject._QUESTION.pattern, q)
         self.assertEqual(tick_gate_inject._YES.pattern, y)
+        self.assertEqual(tick_gate_inject._CURSOR.pattern, c)
+        self.assertEqual((tick_gate_inject._YES_WITHIN, tick_gate_inject._CURSOR_WITHIN), tuple(map(int, w)))
         self.assertEqual(tick_gate_inject.TAIL_LINES, int(re.search(r"TAIL_LINES = (\d+)", js).group(1)))
 
 

@@ -2,7 +2,8 @@
 
 The token lives in `.secrets/google/token.json` (written by mentat_google_auth.py) and is never
 printed. A refresh is the plain OAuth refresh-token request, so the calls themselves need no
-Google library. MENTAT_GOOGLE_API points every service at one base (tests).
+Google library. MENTAT_GOOGLE_API points every service at one loopback base (tests); the sign-in
+goes to no other host than Google's.
 """
 import datetime
 import json
@@ -27,6 +28,16 @@ class NotSignedIn(Exception):
     pass
 
 
+def _checked(url):
+    """The sign-in may only go to Google, or to a mock on this machine; otherwise it is not sent."""
+    u = urllib.parse.urlsplit(str(url))
+    host = (u.hostname or "").lower()
+    if (u.scheme == "https" and (host == "googleapis.com" or host.endswith(".googleapis.com"))) \
+            or host in ("127.0.0.1", "localhost", "::1"):
+        return url
+    raise GoogleError(0, "the Google sign-in is not sent to %s: only googleapis.com or a loopback address" % (host or "?"))
+
+
 def _expired(expiry):
     if not expiry:
         return True
@@ -49,6 +60,7 @@ def access_token(root):
                                    "client_id": tok.get("client_id", ""),
                                    "client_secret": tok.get("client_secret", "")}).encode()
     try:
+        _checked(tok["token_uri"])
         with urllib.request.urlopen(urllib.request.Request(tok["token_uri"], data=form), timeout=30) as r:
             new = json.load(r)
     except (urllib.error.URLError, KeyError, ValueError) as e:
@@ -61,7 +73,7 @@ def access_token(root):
 
 
 def call(root, service, method, path, params=None, body=None):
-    base = os.environ.get("MENTAT_GOOGLE_API") or BASES[service]
+    base = _checked(os.environ.get("MENTAT_GOOGLE_API") or BASES[service])
     url = base.rstrip("/") + path + ("?" + urllib.parse.urlencode(params) if params else "")
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method, headers={

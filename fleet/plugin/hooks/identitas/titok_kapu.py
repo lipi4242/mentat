@@ -22,13 +22,16 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import bash_szavak  # noqa: E402
 import titok_minta as M  # noqa: E402
 import titok_figy  # noqa: E402
 import titok_olvas  # noqa: E402
+import titok_szuro  # noqa: E402
 import titok_uzenet as U  # noqa: E402
 
 FILE_TOOLS = {"Read": "file_path", "Edit": "file_path", "MultiEdit": "file_path", "Write": "file_path",
               "NotebookEdit": "notebook_path"}
+deny = U.deny
 
 
 def _titkok_dir():
@@ -46,71 +49,32 @@ def _file_tool(tool, inp, cwd, lel):
     return "%s: %s" % (why, os.path.basename(p)) if why else None
 
 
-def _grep(inp, cwd, lel):
-    p = str(inp.get("path") or cwd or os.getcwd())
-    r = M.resolve(p, cwd)
-    if r is None:
-        return None
-    g = str(inp.get("glob") or "")
-    if g and not M.GLOB.search(os.path.basename(g)) and M.name_hit(os.path.basename(g)):
-        return "kulcsfájl-név a szűrőben: %s" % os.path.basename(g)
-    if os.path.isfile(r) or not os.path.exists(r):
-        why = M.secret(p, cwd, lel)
-        return "%s: %s" % (why, os.path.basename(p)) if why else None
-    home = M.home()
-    if r == home or home.startswith(r.rstrip(os.sep) + os.sep):
-        return "a teljes HOME-ban keresne (benne a kulcsok és az átiratok)"
-    if M.own_memory(r, cwd):  # a saját projekt auto-memóriája (11-08); a symlinkjeit a _tree nézi
-        return M._tree(r, lel, (), cwd)
-    if M.in_transcripts(r, cwd) or M.holds_transcripts(r):
-        return "átiratokat tartalmazó mappa"
-    if any(r == x or x.startswith(r.rstrip(os.sep) + os.sep) for x in
-           (os.path.join(home, d) for d in (".config", ".ssh", ".mentat"))):
-        return "titok-mappa: %s" % r
-    if os.path.dirname(r) == os.path.join(home, ".config"):  # egy program saját mappája: ugyanaz a
-        return M._tree(r, lel, (), cwd)                      # vizsgálat, mint a `grep -r`-nél
-    if M.secret_root(r) or M.lel_under_root(lel, r):
-        return "titok-mappa: %s" % r
-    return None
-
-
-def _glob(inp, cwd, lel):
-    pat = str(inp.get("pattern") or "")
-    base = os.path.basename(pat)
-    if base and not M.GLOB.search(base) and M.name_hit(base):
-        return "kulcsfájl-név a mintában: %s" % base
-    full = os.path.join(str(inp.get("path") or cwd or ""), pat)
-    return "leltárban (glob)" if M.glob_hit(lel.paths, M.resolve(full, cwd) or "") else None
-
-
 def decide(tool, inp, cwd, lel=None):
     lel = lel if lel is not None else M.Leltar.load()
     inp = inp if isinstance(inp, dict) else {}
     if tool in FILE_TOOLS:
         return _file_tool(tool, inp, cwd, lel)
     if tool == "Grep":
-        return _grep(inp, cwd, lel)
+        return titok_szuro.grep(inp, cwd, lel)
     if tool == "Glob":
-        return _glob(inp, cwd, lel)
+        return titok_szuro.glob(inp, cwd, lel)
     if tool == "Bash":
         return titok_olvas.bash(str(inp.get("command", "")), cwd, lel)
     return None
 
 
-deny = U.deny
-
-
 def hook(data):
-    cwd = data.get("cwd") or os.getcwd()
+    cwd, inp = data.get("cwd") or os.getcwd(), data.get("tool_input") or {}
+    tool = bash_szavak.as_shell(data.get("tool_name", ""), inp)
     titok_figy.take()
     try:
-        why = decide(data.get("tool_name", ""), data.get("tool_input") or {}, cwd)
+        why = decide(tool, inp, cwd)
     except Exception as e:  # noqa: BLE001 - amit nem értünk, azt nem engedjük át
         return deny("a hívás nem elemezhető (%s), ezért nem dönthető el, nyit-e titkot" % type(e).__name__)
     warns = titok_figy.take()
     if why:
         return deny(why)
-    why = _hatar(data.get("tool_name", ""), data.get("tool_input") or {}, cwd)
+    why = _hatar(tool, inp, cwd)
     if why:
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                        "permissionDecisionReason": "Ágens-határ: %s. %s" % why}}

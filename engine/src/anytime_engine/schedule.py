@@ -1,13 +1,12 @@
 """schedule — a durable schedule for the tick (systemd user timer, a macOS LaunchAgent,
-or a cron line).
+a Windows scheduled task, or a cron line).
 
     python3 -m anytime_engine.schedule --plugins myagent.concerns,myagent.providers
     python3 -m anytime_engine.schedule ... --install     # write + enable the timer
     python3 -m anytime_engine.schedule ... --cron        # print a crontab line instead
-    python3 -m anytime_engine.schedule --uninstall      # macOS: unload + delete the agent
+    python3 -m anytime_engine.schedule --uninstall      # macOS, Windows: remove it
 
-On macOS the schedule is a LaunchAgent (launchd.py), with the tick's own --lock.
-
+macOS: launchd.py, Windows: wintask.py; both with the tick's own --lock.
 Without --install it only PRINTS what it would install (dry run). Run it from the
 agent's repo root (or set ANYTIME_REPO_ROOT); the python running it is the one
 the timer will use, so run it with the agent's venv python if it has one.
@@ -25,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import config, launchd
+from . import config, launchd, wintask
 from . import engine_manifest
 from . import mentat_manifest as mm
 
@@ -125,19 +124,19 @@ def main(argv: list[str] | None = None) -> int:
                       help="write the units and enable the timer")
     mode.add_argument("--cron", action="store_true", help="print a crontab line instead")
     mode.add_argument("--uninstall", action="store_true",
-                      help="macOS: unload and delete the LaunchAgent")
+                      help="macOS, Windows: remove the installed schedule")
     p.add_argument("--unit-dir", default=None, help="default: ~/.config/systemd/user, "
-                   "on macOS ~/Library/LaunchAgents")
+                   "on macOS ~/Library/LaunchAgents, on Windows data/state")
     p.add_argument("--no-enable", action="store_true", help="with --install: only write")
     p.set_defaults(install=False)
     args = p.parse_args(argv)
-    mac = platform() == "darwin"
+    desk = {"darwin": launchd, "win32": wintask}.get(platform())
     if args.uninstall:
-        if not mac:
-            print("refusing: --uninstall is for the macOS LaunchAgent", file=sys.stderr)
+        if not desk:
+            print("refusing: --uninstall is for macOS and Windows", file=sys.stderr)
             return 2
-        return launchd.uninstall(unit_name(args.name or config.repo_root().resolve().name,
-                                           args.trigger), launchd.folder(args.unit_dir))
+        return desk.uninstall(unit_name(args.name or config.repo_root().resolve().name, args.trigger),
+                              desk.folder(args.unit_dir))
     try:
         owner = engine_manifest.schedule_owner()
         if not args.plugins:
@@ -159,9 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cron:
         print(render_cron(args.trigger, args.cron_spec, args.plugins, args.exec_cmd))
         return 0
-    if mac:
-        rc = launchd.run(args, unit_name(name, args.trigger), config.repo_root().resolve(),
-                         render_launchd(name, args.trigger, args.plugins, args.exec_cmd))
+    if desk:
+        units = (render_launchd(name, args.trigger, args.plugins, args.exec_cmd) if desk is launchd else
+                 wintask.units(name, args.trigger, args.plugins, args.exec_cmd, args.unit_dir))
+        rc = desk.run(args, unit_name(name, args.trigger), config.repo_root().resolve(), units)
         if rc == 0 and args.install:
             engine_manifest.record_install([s.strip() for s in args.plugins.split(",") if s.strip()])
         return rc

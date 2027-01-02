@@ -24,7 +24,9 @@ def _dirs(var, *default):
 TOOLS = (("NETRC", ".netrc"), ("NPM_CONFIG_USERCONFIG", ".npmrc"), (None, ".pypirc"),
          ("RCLONE_CONFIG", ".config/rclone/rclone.conf"),
          (None, ".config/.wrangler/config/default.toml", ".wrangler/config/default.toml",
-          "Library/Preferences/.wrangler/config/default.toml"))
+          "Library/Preferences/.wrangler/config/default.toml"),
+         ("PGPASSFILE", ".pgpass"), ("KUBECONFIG", ".kube/config"), (None, ".claude.json"),
+         (None, ".mentat/titkok/nyugta-so"))  # a nyugták lenyomatának sója: vele egy rövid érték visszafejthető
 
 
 def _tools():
@@ -38,7 +40,8 @@ def _tools():
 
 
 def files():
-    out = _tools() + [os.path.join(d, "auth.json") for d in
+    home = glob.escape(os.path.expanduser("~"))  # a promptok naplója és a Claude saját beállítása (MCP-kulcsok)
+    out = [f for n in ("history.jsonl", ".claude.json") for f in glob.glob(os.path.join(home, ".claude*", n))] + _tools() + [os.path.join(d, "auth.json") for d in
            _dirs("PI_CODING_AGENT_DIR", ".pi", "agent") + _dirs("CODEX_HOME", ".codex")]
     dbs = []
     for d in _dirs("XDG_DATA_HOME", ".local", "share"):

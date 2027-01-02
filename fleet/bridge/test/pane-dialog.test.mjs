@@ -101,4 +101,6 @@ test("pendingCall: kilogo teteju ablaknal a leiras a transzkriptbol jon", () => 
   const call = pendingCall({ root: transcript([use("a", { command, description: "Takarít a próba után" })], []), sid: "sid", dialog });
   assert.equal(call.description, "Takarít a próba után");
   assert.match(permissionAsk(dialog, call), /Ezt csinálnám: „Takarít a próba után”/);
+  // az agens sajat szava: a kerdes kimondja, hogy a parancsot nem latja, aki dont
+  assert.match(permissionAsk(dialog, call), /A leírást én írtam, a pontos parancsot itt nem látod/);
 });

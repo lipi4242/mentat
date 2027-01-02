@@ -16,7 +16,9 @@ from fleet.txn import run_cmd
 
 TAIL_LINES = 40
 _QUESTION = re.compile(r"Do you want to [^\n]{0,200}\?")
-_YES = re.compile(r"^[\s│|]*(?:❯\s*)?1\.\s+Yes\b", re.M)
+_YES = re.compile(r"^[\s│|]*(?:[❯>]\s*)?1\.\s+Yes\b")
+_CURSOR = re.compile(r"^[\s│|]*[❯>]\s*\d\.\s")
+_YES_WITHIN, _CURSOR_WITHIN = 3, 12
 _RUNNING = ("esc to interrupt",)
 #: a kész prompt jele (ugyanaz, amire az agent-startup-seed.sh vár): enélkül nem claude-prompt
 #: van a pane-ben (boot-képernyő, shell) — oda egy Enter vakon menne (Codex, 11-08)
@@ -28,11 +30,12 @@ def _tail(text: str) -> str:
 
 
 def permission_dialog(text: str | None) -> bool:
-    """Pure: a híd pane-guard.mjs szabálya (kérdés ÉS „1. Yes” együtt, a pane alján)."""
+    """Pure: a híd pane-guard.mjs szabálya (kérdés, alatta „1. Yes”, és egy opción a kurzor)."""
     if not text:
         return False
-    t = _tail(text)
-    return bool(_QUESTION.search(t) and _YES.search(t))
+    t = text.split("\n")[-TAIL_LINES:]
+    return any(_QUESTION.search(x) and any(map(_YES.match, t[i + 1:i + 1 + _YES_WITHIN]))
+               and any(map(_CURSOR.match, t[i + 1:i + 1 + _CURSOR_WITHIN])) for i, x in enumerate(t))
 
 
 def pane_busy(text: str | None) -> str | None:

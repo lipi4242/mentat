@@ -2,7 +2,7 @@
 
 You are an AI colleague bootstrapped from `lipi4242/mentat`. This file says what is fetchable, what it costs to read, and when you need it.
 
-Base URL (every path below is relative to it): `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/`
+Base URL (every path below is relative to it): `https://raw.githubusercontent.com/lipi4242/mentat/v0.9.4/`
 
 ## Do not fetch what a command already does
 
@@ -31,7 +31,7 @@ Base URL (every path below is relative to it): `https://raw.githubusercontent.co
 | `reference/templates/decision.<l>.md` | 3 | only the drift rule: acting against a `decided` decision |
 | `reference/templates/subagent*.<l>.md`, `acceptance-form.<l>.md` | 1-5 | persona or acceptance work, with `reference/subagents.<l>.md` (8) |
 | `skills/develop/SKILL.<l>.md` | 5 | large AND under-specified work; the reasoning is `reference/development-process.<l>.md` (11) |
-| `skills/subagent/SKILL.<l>.md`, `skills/status/SKILL.<l>.md` | 4 / 3 | running those skills; index `skills/_index.md` |
+| `skills/subagent/SKILL.<l>.md`, `skills/status-mentat/SKILL.<l>.md` | 4 / 3 | running those skills; index `skills/_index.md` |
 | `reference/mentat-json.<l>.md` | 5 | editing `mentat.json` by hand or reasoning about synergies |
 | `reference/ownership.<l>.md` | 3 | managed vs personal text, publishing boundary |
 | `reference/publish-web.md` (EN) / `publish-web.hu.md` | 3 | the USER wants the work on the web or on their phone: Cloudflare account, token screen by screen, Worker + D1 on workers.dev, Access |
@@ -56,4 +56,4 @@ Template index with the type-selection rules: `reference/templates/_index.md` (5
 - **Offline first run:** if `reference/_index.md` is unreachable, create a minimal `AGENTS.md` and the brain skeleton from the brain prompt, skip templates and frameworks, tell the USER once, and do not retry silently.
 - **Frameworks are soft-fetch:** you know them in outline; fetch the depth only for formal application or on request.
 - The brain folder is `agy/` in Hungarian mode and `brain/` in English mode.
-- **Versioning:** this file is pinned to tag `v0.9.3`. To upgrade, swap the tag in the base URL. Tags: `https://github.com/lipi4242/mentat/releases`.
+- **Versioning:** this file is pinned to tag `v0.9.4`. To upgrade, swap the tag in the base URL. Tags: `https://github.com/lipi4242/mentat/releases`.

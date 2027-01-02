@@ -137,7 +137,7 @@ rambling messages are *better* than tidy ones, because the brain saves them whol
 afterwards.
 
 **Proactive mode** is when it acts without you, on a schedule. That needs
-[the engine](https://github.com/lipi4242/mentat/tree/v0.9.3/engine) (see below). Even then you're not
+[the engine](https://github.com/lipi4242/mentat/tree/v0.9.4/engine) (see below). Even then you're not
 locked out: you can open a session alongside and get things done together while it keeps ticking
 in the background.
 
@@ -162,8 +162,8 @@ you'll forget to use.
 
 By default your colleague runs on Claude. It can move itself to a measured open
 model via OpenRouter — and back — when you ask ("switch to DeepSeek", "back to
-Claude"). It uses `skills/model`: one command, a live probe that proves the answer
-comes from the new model, rollback if it does not. Only this agent changes; the
+Claude"), or takes you through it with questions: provider, sign-in, model. It uses
+`skills/model-mentat`: a live probe proves the answer comes from the new model, rollback if it does not. Only this agent changes; the
 shared Claude login and every other agent on the machine stay as they are.
 
 Measured today (acceptance suite, 3 = as expected): **DeepSeek V4.1 Flash 3.62**
@@ -178,7 +178,7 @@ Everything above gives your assistant a mind. It doesn't give it a pulse.
 Out of the box it's **reactive**: sharp when you talk to it, inert when you don't. It won't notice
 the invoice that arrived this morning, because nothing woke it up to look.
 
-[**The engine**](https://github.com/lipi4242/mentat/tree/v0.9.3/engine) is the other half — a
+[**The engine**](https://github.com/lipi4242/mentat/tree/v0.9.4/engine) is the other half — a
 deterministic tick that fires on a schedule and asks *"is anything worth doing right now?"*, then
 consults the brain you built here to answer.
 

@@ -11,13 +11,13 @@ mkdir -p .mentat/bin/bekotes/szerepek
 for f in bekotes/bekotes.py bekotes/leltar.py bekotes/fajlszuro.py bekotes/linear_export.py bekotes/memoria.py bekotes/szuro.py \
   bekotes/szerepek.py bekotes/blokk.py bekotes/check.py bekotes/hivatkozas.py bekotes/korlatozott.py bekotes/olvas_szerep.py bekotes/hely.py bekotes/szuro_kor.py \
   bekotes/olvas.py bekotes/klon.py bekotes/elokeszit.py bekotes/osszefoglalo.py bekotes/szerep_guard.py \
-  bekotes/szerep_pin.py bekotes/szerep_rules.py bekotes/szerep_tiltott.py bekotes/szerep_git.py bekotes/szerep_bash.py bekotes/szerep_szavak.py bekotes/szerep_heredoc.py bekotes/szerep_olvaso.py bekotes/szerep_ut.py bekotes/szerep_kerelem.py bekotes/szerep_proba.py bekotes/szerep_kint.py bekotes/szerep_engedely.py bekotes/szerep_hook.py \
-  bekotes/szerep_dontes.py bekotes/szerep_kapu.py bekotes/szerep_kapu_db.py bekotes/szerep_kapu_kepesseg.py bekotes/szerep_kapu_id.py bekotes/szerep_kapu_iras.py bekotes/szerep_kapu_szerver.py bekotes/szerep_kapu_fut.py bekotes/szerep_stop.py bekotes/szerep_kuldes.py bekotes/szerep_prompt.py bekotes/szerep_kapu_inline.py bekotes/szerep_szoveg.py bekotes/szerep_start_sched.py bekotes/szerep_csakolvas.py bekotes/szerep_letoltes.py bekotes/szerep_kapu_final.py bekotes/szerep_kapu_git.py bekotes/szerep_id.py bekotes/szerep_id_bash.py bekotes/szerep_id_elsofel.py bekotes/szerep_id_halozat.py bekotes/szerep_id_javaslat.py bekotes/szerep_id_felhasznaloi.py bekotes/szerep_naplo.py bekotes/szerep_onkep.py bekotes/szerep_onkep_frissit.py bekotes/szerepek/asszisztens.hu.md bekotes/szerepek/asszisztens.en.md bekotes/szerepek/backlog-manager.hu.md \
+  bekotes/szerep_pin.py bekotes/szerep_rules.py bekotes/szerep_tiltott.py bekotes/szerep_git.py bekotes/szerep_bash.py bekotes/szerep_szavak.py bekotes/szerep_heredoc.py bekotes/szerep_olvaso.py bekotes/szerep_ut.py bekotes/szerep_kerelem.py bekotes/szerep_proba.py bekotes/szerep_lepesek.py bekotes/szerep_kint.py bekotes/szerep_engedely.py bekotes/szerep_hook.py \
+  bekotes/szerep_dontes.py bekotes/szerep_kapu.py bekotes/szerep_kapu_db.py bekotes/szerep_kapu_kepesseg.py bekotes/szerep_kapu_id.py bekotes/szerep_kapu_iras.py bekotes/szerep_kapu_szerver.py bekotes/szerep_kapu_fut.py bekotes/szerep_stop.py bekotes/szerep_kuldes.py bekotes/szerep_prompt.py bekotes/szerep_kapu_inline.py bekotes/szerep_szoveg.py bekotes/szerep_start_sched.py bekotes/szerep_ujdonsag.py bekotes/szerep_csakolvas.py bekotes/szerep_letoltes.py bekotes/szerep_kapu_final.py bekotes/szerep_kapu_git.py bekotes/szerep_id.py bekotes/szerep_id_bash.py bekotes/szerep_id_celgep.py bekotes/szerep_id_elsofel.py bekotes/szerep_id_halozat.py bekotes/szerep_id_javaslat.py bekotes/szerep_id_felhasznaloi.py bekotes/szerep_naplo.py bekotes/szerep_onkep.py bekotes/szerep_onkep_frissit.py bekotes/szerepek/asszisztens.hu.md bekotes/szerepek/asszisztens.en.md bekotes/szerepek/backlog-manager.hu.md \
   bekotes/szerepek/backlog-manager.en.md bekotes/szerepek/fejleszto.hu.md bekotes/szerepek/fejleszto.en.md bekotes/szerepek/consultant.hu.md bekotes/szerepek/consultant.en.md \
   bekotes/szerepek/kiado.hu.md bekotes/szerepek/kiado.en.md manifest/mentat_manifest.py manifest/mentat_rules.py \
   manifest/mentat_cli.py manifest/mentat_roles.py manifest/mentat_self_image.py; do
   if [ -n "$REF" ]; then cp "$REF/$f" ".mentat/bin/bekotes/${f#*/}" || echo "HIBA: $f"
-  else curl -fsSL "https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/reference/$f" -o ".mentat/bin/bekotes/${f#*/}" || echo "HIBA: $f"; fi
+  else curl -fsSL "https://raw.githubusercontent.com/lipi4242/mentat/v0.9.4/reference/$f" -o ".mentat/bin/bekotes/${f#*/}" || echo "HIBA: $f"; fi
 done
 cp .mentat/bin/bekotes/mentat_*.py .mentat/bin/
 ```
@@ -47,7 +47,7 @@ nem elég (hiányzó hozzáférés, biztonsági tisztázás), egy sor: `- kivét
 - A memória-forrás útvonala a régi ágens EREDETI mappája; a kivonat (`<root>/business/<név>/memoria/`) származék, eredeti
   nevekkel — kivéve, ha a név személyes adatot tartalmaz: akkor helyőrző (pl. `email-1f3a.md`).
 - Amit a FELHASZNÁLÓ forrásként megnevez, az `elérhető` (a szűrő akkor is fut rajta). `tiltott` csak az, amit ő (vagy
-  a repó saját szabálya) kifejezetten tilt — ezt sosem te döntöd el; kérdezd meg, van-e ilyen glob. Egész mappa: `mappa/**` (bármely mélységben illeszkedik).
+  a repó saját szabálya) kifejezetten tilt — ezt sosem te döntöd el; kérdezd meg, van-e ilyen glob. Egész mappa: `mappa/**` (bármely mélységben illeszkedik). A klónból kimaradnak a repó saját utasításfájljai (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.mcp.json`): úgy töltődnének be, mintha a FELHASZNÁLÓ írta volna őket. `$BK olvas show`-val így is olvashatók. Csak ha a FELHASZNÁLÓ azt mondja, hogy a repó a sajátja: a forráson `"utasitasok": true` megtartja őket.
 - Linear-export (opcionális; csak olyan businessnél, amely már használja a Lineart, a Mentat nem ajánlja): `python3 .mentat/bin/bekotes/linear_export.py --team ZOL --out munka/linear.json` (kulcs: `LINEAR_API_KEY`).
 
 ## 3–4. Előkészítés egy hívással (LLM nélkül)

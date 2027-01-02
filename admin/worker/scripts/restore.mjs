@@ -24,7 +24,7 @@ if (!target || !input) {
 try {
   const dump = JSON.parse(readFileSync(input, 'utf8'));
   const tables = planRestore(dump, { only: tablesFlag(argv) });
-  await assertRestorable(d1Query(target), tables);
+  await assertRestorable(d1Query(target), tables, dump);
   for (const t of tables) console.error(`restore: ${t} ← ${dump.tables[t].length} row(s)`);
   if (argv.includes('--dry-run')) {
     console.error('restore: dry run, nothing written');

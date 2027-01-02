@@ -26,6 +26,7 @@ export function fields(input: unknown, create = false): Fields {
   if ('position' in out) position(out.position);
   if (out.assignee_id !== undefined && out.assignee_id !== null) textField(out.assignee_id, 'assignee_id');
   if (out.description && String(out.description).length > 100000) throw new Problem('description is too long');
+  if (out.assignee_note && String(out.assignee_note).length > 10000) throw new Problem('assignee_note is too long, max 10000');
   return out;
 }
 export function position(v: unknown) {

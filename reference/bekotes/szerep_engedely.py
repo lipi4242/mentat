@@ -9,6 +9,7 @@ Edit/Write/Bash touch of the file.
     python3 .mentat/bin/bekotes/szerep_engedely.py lista     show the approved paths
 """
 import datetime
+import hashlib
 import json
 import os
 import pathlib
@@ -17,6 +18,7 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 LIST = ".mentat/engedelyek.json"
+ASKED = ".mentat/naplo/kerdezve.json"  # the calls answered with "ask" that have not run yet
 
 
 def _read(root):
@@ -53,6 +55,41 @@ def record(root, items, tool, sid=None, who="FELHASZNÁLÓ (Claude Code jóváha
                 pass
             entries.append(e)
     _write(root, entries)
+
+
+def _call_id(data):
+    """This one call: its id in its session; without one (an older Claude Code), the tool and its input."""
+    last = ("tool_use_id",) if data.get("tool_use_id") else ("tool_name", "tool_input")
+    keys = [data.get(k) for k in ("session_id",) + last]
+    return hashlib.sha256(json.dumps(keys, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+
+
+def _asked(root):
+    try:
+        got = json.loads((pathlib.Path(root) / ASKED).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [x for x in got if isinstance(x, str)] if isinstance(got, list) else []
+
+
+def asked(root, data):
+    """Remember that the USER is being asked about this call."""
+    _write_asked(root, [*_asked(root), _call_id(data)][-200:])
+
+
+def was_asked(root, data):
+    """Was the USER asked about this very call? Good for one use."""
+    ids, this = _asked(root), _call_id(data)
+    if this not in ids:
+        return False
+    _write_asked(root, [x for x in ids if x != this])
+    return True
+
+
+def _write_asked(root, ids):
+    path = pathlib.Path(root) / ASKED
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(json.dumps(ids).encode("utf-8"))
 
 
 def forget(root, paths):

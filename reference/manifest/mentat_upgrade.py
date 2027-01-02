@@ -38,6 +38,8 @@ import mentat_upgrade_inv as inv_mod  # noqa: E402
 import mentat_upgrade_onkep as onkep  # noqa: E402
 import mentat_upgrade_steps as steps  # noqa: E402
 
+GO_ON = (" — the new files are in the folder, not committed; nothing has to be undone. Once the cause is gone: commit "
+         "the USER's own changes, then these files, and run plan and apply again: they finish the rest")
 BASE = "https://raw.githubusercontent.com/lipi4242/" + "mentat/v%s/"  # the tag of release.json
 def release_version():
     for cand in (HERE / "release.json", HERE.parent.parent / "release.json"):  # installed, dev tree
@@ -80,7 +82,7 @@ def apply(root, inv, version, a):
     mm.update("brain", "installed", version, root)
     problem = steps.role_files(root, done) or (inv["engine"] and steps.engine(root, version, a.engine_src))
     if problem:
-        return done, problem
+        return done, problem + GO_ON
     if inv["engine"]:
         done.append("engine re-vendored at v%s, selftest green" % version)
     done += ["onkep %s: %s" % d for d in onkep.apply(root, inv["brain_root"], lang, version, a.adopt_onkep)]

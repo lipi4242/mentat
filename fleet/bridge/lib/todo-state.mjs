@@ -29,7 +29,7 @@ export function addEntry(buffer, e) {
   if (!old) { buffer.push(e); return; }
   const uniq = (a, b) => [...new Set([...String(a).split(", "), ...String(b).split(", ")].filter(Boolean))].join(", ");
   Object.assign(old, { seq: Math.max(old.seq, e.seq), verb: uniq(old.verb, e.verb), by: uniq(old.by, e.by),
-    title: e.title || old.title, at: Math.min(old.at, e.at) });
+    title: e.withheld ? "" : e.title || old.title, withheld: Boolean(e.withheld), at: Math.min(old.at, e.at) });
 }
 
 // Nyugta-konyveles: a sajat iras egy ebresztes tetelein (a kivalto esemenyek UTAN, seq > wake.id)

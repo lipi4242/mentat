@@ -133,7 +133,7 @@ egy okos új kollégát eligazítanál — előbb a kontextus, aztán amit kérs
 csapongó üzenet **jobb**, mint a rendezett, mert az agy egészben elmenti, és utána bányássza ki.
 
 **Proaktív mód** az, amikor nélküled cselekszik, ütemezetten. Ehhez kell az
-[motor](https://github.com/lipi4242/mentat/tree/v0.9.3/engine) (lásd lejjebb). De ilyenkor sem vagy
+[motor](https://github.com/lipi4242/mentat/tree/v0.9.4/engine) (lásd lejjebb). De ilyenkor sem vagy
 kizárva: nyithatsz mellé egy sessiont, és intézhettek együtt ügyeket, miközben a háttérben ketyeg.
 
 ## A személyiség
@@ -157,9 +157,9 @@ olyan asszisztens, akit el fogsz felejteni használni.
 ## Más modellen futtatva
 
 Alapból a kollégád Claude-on fut. Kérésre („állj át DeepSeekre”, „vissza Claude-ra”)
-átállítja magát egy mért nyílt modellre OpenRouteren át, és vissza. A `skills/model`
-skillt használja: egy parancs, egy élő próba, ami igazolja, hogy a válasz az új
-modelltől jön, és visszaállás, ha nem. Csak ez az ágens változik; a közös
+átállítja magát egy mért nyílt modellre OpenRouteren át, és vissza; vagy kérdésekkel végigvezet:
+szolgáltató, belépés, modell. A `skills/model-mentat` skillt használja: élő próba igazolja,
+hogy a válasz az új modelltől jön, és visszaállás, ha nem. Csak ez az ágens változik; a közös
 Claude-belépés és a gép többi ágense marad, ahogy volt.
 
 Ma mérve (elfogadási tesztsor, 3 = elvárt): **DeepSeek V4.1 Flash 3,62**, a Claude
@@ -174,7 +174,7 @@ A fentiek elmét adnak az asszisztensednek. Pulzust nem.
 Alapból **reaktív**: éles, amikor beszélsz hozzá, és tetszhalott, amikor nem. Nem veszi észre a ma
 reggel érkezett számlát, mert semmi nem ébresztette fel, hogy megnézze.
 
-A [**motor**](https://github.com/lipi4242/mentat/tree/v0.9.3/engine) a másik fele — egy
+A [**motor**](https://github.com/lipi4242/mentat/tree/v0.9.4/engine) a másik fele — egy
 determinisztikus tick, ami ütemezetten elsül, és azt kérdezi: *„van most bármi, amit érdemes
 csinálni?"*, majd az itt felépített agyból válaszolja meg.
 

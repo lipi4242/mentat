@@ -71,7 +71,11 @@ class TestFileChannel(DeliverCase):
     def test_default_channel_is_a_file_and_marks_after_writing(self):
         rc, _, _ = self.run_plan(reduce("review", State(), now=T))
         self.assertEqual(rc, 0)
-        text = (self.root / "data" / "outbox" / "2026-10-15.md").read_text()
+        out = self.root / "data" / "outbox" / "2026-10-15.md"
+        text = out.read_text()
+        self.assertEqual((out.parent / ".gitignore").read_text(), "*\n")   # `git add -A` leaves it out
+        if os.name == "posix":
+            self.assertEqual(out.stat().st_mode & 0o777, 0o600)
         self.assertLess(text.index("Gázszámla"), text.index("Adóbevallás"))  # overdue first
         self.assertNotIn("cases_morning", names(reduce("review", State.load(), now=T)))
 
@@ -94,7 +98,7 @@ class TestTickRunsTheRecordedExecutor(DeliverCase):
         import os
         from anytime_engine import tick
         doc = json.loads((self.root / "mentat.json").read_text())
-        doc["components"]["engine"]["exec"] = f"{sys.executable} -m anytime_cases.deliver 2>/dev/null"
+        doc["components"]["engine"]["exec"] = f"{sys.executable} -m anytime_cases.deliver 2>{os.devnull}"
         (self.root / "mentat.json").write_text(json.dumps(doc))
         engine_src = Path(tick.__file__).resolve().parent.parent
         old = os.environ.get("PYTHONPATH")

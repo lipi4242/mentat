@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 
+from fleet import box_origin
 from fleet.box_checkout_undo import rollback, timers  # noqa: F401  (a lépés része)
 from fleet.box_ctx import Ctx, SLOW_TIMEOUT_S, TIMERS, WOULD_ACT, StepFailed, git, git_try, sh
 
@@ -62,8 +63,9 @@ def plan(ctx: Ctx) -> list[str]:
     if st["layout"] == "legacy":
         return [f"checkout: legacy {ctx.link} @ {now}",
                 f"  → klón {ctx.url} @ {ctx.tag} ide: {ctx.src}",
-                f"  → timerek állnak; {ctx.link} → {ctx.backup}; symlink {ctx.link} → {ctx.src}/fleet; {tail}"]
-    return [f"checkout: {ctx.src} @ {now} → {ctx.tag} (fetch --tags + checkout; {tail})"]
+                f"  → timerek állnak; {ctx.link} → {ctx.backup}; symlink {ctx.link} → {ctx.src}/fleet; {tail}",
+                *box_origin.plan(ctx)]
+    return [f"checkout: {ctx.src} @ {now} → {ctx.tag} (fetch --tags + checkout; {tail})", *box_origin.plan(ctx)]
 
 
 def _clean_or_die(ctx: Ctx, repo) -> None:
@@ -89,8 +91,9 @@ def apply(ctx: Ctx) -> None:
         ctx.src.parent.mkdir(parents=True, exist_ok=True)
         st["cloned"] = True                      # előbb a jelző: egy félbehagyott klón is takarítható
         sh(ctx, ["git", "clone", "--quiet", "--branch", ctx.tag, ctx.url, str(ctx.src)], what="git clone")
-        st["clone_done"] = True
     st["target_sha"] = git(ctx, ctx.src, "rev-parse", "--verify", f"{ctx.tag}^{{commit}}")
+    box_origin.check(ctx, st["target_sha"])      # a váltás és a timerek ELŐTT
+    st["clone_done"] = bool(st.get("cloned"))    # idegen eredetű klón nem marad itt (rollback törli)
     st["src_prev_sha"] = git_try(ctx, ctx.src, "rev-parse", "HEAD")
     st["src_prev_branch"] = git_try(ctx, ctx.src, "symbolic-ref", "-q", "--short", "HEAD")
     st["timers"] = [t for t in TIMERS

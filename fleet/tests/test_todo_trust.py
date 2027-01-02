@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import pytest  # noqa: F401
@@ -132,6 +133,28 @@ class Cli(unittest.TestCase):
         finally:
             shutil.rmtree(home)
 
+
+class DoctorSaysAnOpenList(unittest.TestCase):
+    """A lista nélküli todo-bekötés eddig néma volt: bárki tétele elvégzendőnek számított."""
+
+    def test_only_a_wired_agent_without_a_list_is_warned(self):
+        from fleet import todo_trust
+        home = Path(tempfile.mkdtemp(prefix="fleet-trust-"))
+        self.addCleanup(shutil.rmtree, home)
+        cfg, wd = home / ".config" / "todo", home / "minta-agent"
+        cfg.mkdir(parents=True), wd.mkdir()
+        e = _entry("minta-agent", workdir="%h/minta-agent")
+        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(home / ".config")}):
+            said = lambda: todo_trust.warnings_for(e, home)  # noqa: E731
+            self.assertEqual(said(), [])                      # nincs todo
+            (cfg / "handles").write_text("minta-agent=minta\n")
+            (cfg / "minta.token").write_text("x\n")
+            self.assertIn("fleet todo-trust set minta", said()[0])
+            (wd / "mentat.json").write_text(json.dumps({"components": {"engine": {"todo_trusted": ["p_owner"]}}}))
+            self.assertEqual(said(), [])                      # a repó mondja meg
+            (wd / "mentat.json").unlink()
+            (cfg / "trusted").write_text("minta=minta,p_owner\n")
+            self.assertEqual(said(), [])                      # a szerver listája mondja meg
 
 if __name__ == "__main__":
     unittest.main()

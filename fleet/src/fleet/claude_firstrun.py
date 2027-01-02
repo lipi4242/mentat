@@ -8,6 +8,8 @@ mindkettő, mert a CLAUDE_CONFIG_DIR mindkettőt odaviszi):
   .claude.json   hasCompletedOnboarding  — téma + bevezető ablak
                  theme                   — csak ha nincs (a meglévőt nem írjuk át)
                  remoteDialogSeen        — „Enable Remote Control?" ablak
+                 fullscreenUpsellSeenCount — „Try the new fullscreen renderer?" (2.1.358, mérve
+                   12-31: 3-nál már nem kérdez)
                  projects[<workdir>].hasTrustDialogAccepted — workspace trust
                    (a claude a workdirtől a git-gyökérig felfelé keres)
   settings.json  skipDangerousModePermissionPrompt — a Bypass Permissions ablak
@@ -30,6 +32,7 @@ from fleet import REPO_ROOT, json_cas
 from fleet.registry import SHARED_ACCOUNT
 
 HOOK_SCRIPT = "capture-session-id.sh"
+UPSELL = "fullscreenUpsellSeenCount"
 
 
 def config_paths(entry: dict, home: Path) -> tuple[Path, Path]:
@@ -55,6 +58,9 @@ def seed_global(doc: dict, workdir: str) -> list[str]:
     if not doc.get("theme"):
         doc["theme"] = "dark"
         ch.append("theme")
+    if not isinstance(doc.get(UPSELL), int) or doc[UPSELL] < 3:
+        doc[UPSELL] = 3
+        ch.append(UPSELL)
     projects = doc.get("projects") if isinstance(doc.get("projects"), dict) else {}
     doc["projects"] = projects
     proj = projects.setdefault(workdir, {})

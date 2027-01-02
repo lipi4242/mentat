@@ -42,6 +42,15 @@ class GuardStatus(unittest.TestCase):
         run(root, "roles", "--default", "fejleszto")
         self.assertIn("role guard: NOT INSTALLED", run(root, "status").stdout)
 
+    def test_a_memory_without_a_copy_is_said_until_there_is_a_remote(self):
+        for lang, text in (("hu", "másolat a gépen kívül: NINCS"), ("en", "copy outside this computer: NONE")):
+            root = self.make(lang)
+            self.assertNotIn(text, run(root, "status").stdout)  # not a git repo: nothing to say
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            self.assertIn(text, run(root, "status").stdout)
+            subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://example.invalid/x"], check=True)
+            self.assertNotIn(text, run(root, "status").stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

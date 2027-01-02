@@ -18,6 +18,7 @@ from mentat_init_os import probe_env  # noqa: F401  (mentat_model.py takes it fr
 OWNED = ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL",
          "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
          "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL")
+CLAUDE_MODELS = ("opus", "sonnet", "haiku", "fable")  # Claude Code's own aliases: always its current version
 KEY_FILE = pathlib.Path(os.environ.get("MENTAT_KEY_FILE", "~/.config/mentat/openrouter.env")).expanduser()
 IGNORE_LINES = (".claude/settings.local.json", ".mentat/model.env")
 
@@ -73,9 +74,17 @@ def read_key():
     return None
 
 
+def _clipboard():
+    for cmd in (["pbpaste"], ["powershell", "-NoProfile", "-Command", "Get-Clipboard"], ["wl-paste"],
+                ["xclip", "-selection", "clipboard", "-o"]):
+        if shutil.which(cmd[0]):
+            return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    return ""
+
+
 def write_key(clipboard):
     if clipboard:
-        raw = subprocess.run(["pbpaste"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+        raw = _clipboard()
     else:
         raw = sys.stdin.readline()
     key = "".join(raw.split())
@@ -106,3 +115,10 @@ def schedule_restart(agent, delay=20):
         return "NEXT  the restart could not be scheduled (%s)" % r.stderr.strip()[:200]
     return ("RESTART in %d s, out-of-band (%s) - tell the USER now; the new session runs on the "
             "new model, and its first answer should say so (mentat_model.py status)" % (delay, unit))
+
+
+def not_a_name(model):
+    """Why this cannot be a model name, or None. `.mentat/model.env` is read by a shell (the fleet unit)."""
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}", model):
+        return None
+    return "this is not a model name: letters, digits and . _ : / @ - only"

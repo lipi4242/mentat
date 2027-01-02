@@ -25,7 +25,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.append(str(HERE))  # at the END: with `python3 -I` a planted module here cannot shadow the stdlib
 import mentat_secret_scan as scan  # noqa: E402
-from mentat_bugreport_names import IPV4, IPV6, _ip, _ip6, name_patterns  # noqa: E402,F401
+from mentat_bugreport_names import IPV4, IPV6, URL_RULES, _ip, _ip6, name_patterns  # noqa: E402,F401
 
 PLACEHOLDERS = ("redacted", "token", "credentials", "user", "id", "email", "name", "ip", "number")
 # only a placeholder this module writes is left alone; any other "<value>" is input and gets redacted
@@ -78,7 +78,7 @@ RULES = [
     ("token word", re.compile(r"(?i)\b(token)(\s+)" + NOT_PH + r"(?=\S*\d)[A-Za-z0-9._~+/=-]{12,}"), r"\1\2<token>"),
     ("bot token", re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{30,}"), "<bot token>"),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}"), "<jwt>"),
-] + [(kind, rx, "<%s>" % kind) for kind, rx in scan.SHAPES if kind != "password or key"] + [
+] + [(kind, rx, "<%s>" % kind) for kind, rx in scan.SHAPES if kind != "password or key"] + URL_RULES + [
     ("api key", re.compile(r"\b(?:lin_api_|xai-|gsk_|hf_|npm_|pypi-|glpat-|dop_v1_|re_)[A-Za-z0-9_-]{16,}"), "<api key>"),
     ("e-mail", re.compile(r"(?:\"(?:[^\"\\\r\n]|\\.)+\"|[\w.%+-]+)@[\w.-]+\.[^\W\d_]{2,}"), "<email>"),
     ("secret name/value", re.compile(r"(?i)(" + NV_NAME + NV_GAP + NV_VALUE + ")" + NOT_PH + VALUE), r"\1<redacted>"),

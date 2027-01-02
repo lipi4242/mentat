@@ -86,6 +86,18 @@ class Move(Base):
         self.assertNotIn("SZ_TOKEN", src)
         self.assertIn("CHAT_ID", src)
 
+    def test_move_symlinkelt_forrasbol_elutasit(self):
+        # csak a link tűnne el, a kulcs a régi helyén maradna, a nyugta mégis „move”-ot mondana
+        link = self.home / ".config/szervezo/link.env"
+        link.symlink_to(self.home / ".config/szervezo/szervezo.env")
+        for name in ("SZ_TOKEN", "*"):
+            aid = self.approve(f"move:{name}:{link}:vilma:x")
+            with mock.patch("fleet.registry.get_agent", return_value={"agent": "szervezo", "status": "dormant"}), \
+                    self.assertRaisesRegex(J.Refused, "symlink"):
+                M.run("move", name, str(link), "vilma", aid, self.home)
+        self.assertTrue(link.is_symlink())
+        self.assertIn(f"SZ_TOKEN={FAKE}", (self.home / ".config/szervezo/szervezo.env").read_text())
+
     def test_elutasitasok(self):
         aid = self.approve("copy:SZ_TOKEN:szervezo:vilma:x")
         old = self.approve("copy:SZ_TOKEN:szervezo:vilma:x", ttl=1, now=time.time() - 3600)

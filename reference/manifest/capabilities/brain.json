@@ -87,5 +87,5 @@
    "entry": "python3 .mentat/bin/mentat_cli.py status [--json]",
    "enable_steps": ["installation step 1 fetches it: {BASE}reference/initialization.md"],
    "limits": ["reads the manifest; it does not probe services"],
-   "extends": "mentat_rules.py", "docs": {"hu": "skills/status/SKILL.hu.md", "en": "skills/status/SKILL.en.md"}}
+   "extends": "mentat_rules.py", "docs": {"hu": "skills/status-mentat/SKILL.hu.md", "en": "skills/status-mentat/SKILL.en.md"}}
 ]

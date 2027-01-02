@@ -4,6 +4,7 @@ import type { AppEnv, Env } from './types';
 import { allowedOrigins } from './types';
 import { sameOriginWrites } from './lib/csrf';
 import { trustedClientIpOnly } from './lib/client-ip';
+import { securityHeaders } from './lib/security-headers';
 import { createAuth } from './lib/better-auth';
 import { registerTokenRoutes } from './core/tokens';
 import { registerLocalLoginRoutes } from './core/local-login';
@@ -17,6 +18,7 @@ export function createApp(plugins: AdminPlugin[]) {
   // First of all: the proxy's client-IP headers are resolved and dropped for
   // every route, so per-IP limits count the real client (lib/client-ip.ts).
   app.use('*', trustedClientIpOnly);
+  app.use('*', securityHeaders);
 
   app.use('*', async (c, next) => {
     const allowed = allowedOrigins(c.env);

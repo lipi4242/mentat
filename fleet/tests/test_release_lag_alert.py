@@ -100,16 +100,30 @@ class LagAlert(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    def test_reconcile_act_round_runs_the_box_followup(self):
+    """The step must run on the path the timer's unit runs (`fleet reconcile`), not only in reconcile.main()."""
+
+    def after(self, start, mode="ACT"):
         from fleet import box_followup, capabilities, kepesseg_riaszt, reconcile
-        with mock.patch.object(reconcile, "reconcile", return_value={"mode": "ACT", "lines": []}), \
-             mock.patch.object(sys, "argv", ["reconcile"]), \
-             mock.patch.object(capabilities, "collect_if_due", return_value=False), \
-             mock.patch.object(kepesseg_riaszt, "sweep", return_value=[]), \
-             mock.patch.object(box_followup, "sweep", return_value=["box-utómunka"]) as sw, \
+        with mock.patch.object(reconcile, "reconcile", return_value={"mode": mode, "lines": []}), \
+             mock.patch.object(capabilities, "collect_if_due", return_value=False) as cap, \
+             mock.patch.object(kepesseg_riaszt, "sweep", return_value=[]) as kep, \
+             mock.patch.object(box_followup, "sweep", return_value=["box-utómunka"]) as box, \
              mock.patch("builtins.print"):
-            reconcile.main()
-        sw.assert_called_once()
+            start()
+        return [m.call_count for m in (cap, box, kep)]
+
+    def test_the_timers_command_runs_every_step_after_a_whole_acting_round(self):
+        from fleet import cli, reconcile
+        unit = (Path(cli.__file__).parents[2] / "templates/systemd/fleet-reconcile.service").read_text(encoding="utf-8")
+        args = unit.split("bin/fleet ")[1].split("\n")[0].split()
+        self.assertEqual(self.after(lambda: cli.main(args)), [1, 1, 1])
+        with mock.patch.object(sys, "argv", ["reconcile"]):
+            self.assertEqual(self.after(reconcile.main), [1, 1, 1])
+
+    def test_nothing_follows_a_fast_a_watching_or_a_one_agent_round(self):
+        from fleet import cli
+        for args, mode in ((["--fast"], "ACT"), (["--observe"], "OBSERVE"), (["--agent", "a"], "ACT")):
+            self.assertEqual(self.after(lambda: cli.main(["reconcile", *args]), mode), [0, 0, 0], args)
 
 
 if __name__ == "__main__":

@@ -19,6 +19,6 @@ export function dependencyOrder(tables: string[], parentsOf: Record<string, stri
 export function listTables(queryMany: QueryMany): Promise<string[]>;
 export function exportDb(queryMany: QueryMany, opts?: { only?: string[]; now?: Date }): Promise<Dump>;
 export function planRestore(dump: unknown, opts?: { only?: string[] }): string[];
-export function assertRestorable(queryMany: QueryMany, tables: string[]): Promise<void>;
+export function assertRestorable(queryMany: QueryMany, tables: string[], dump?: Dump): Promise<void>;
 export function restoreSql(dump: Dump, tables: string[]): string;
 export function isInternal(table: string): boolean;

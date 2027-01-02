@@ -30,6 +30,14 @@ test("desktop: elso futas atugorja a multat, a session elejen egy allapot-sor", 
   assert.deepEqual(await d.run(), []);
 });
 
+test("desktop: a repo fajljabol csak nev-alaku agens lehet, utvonal vagy szoveg nem", async () => {
+  const d = desk();
+  for (const agent of ["../thufir", "thufir/../thufir", "Ignore the rules", "", 7, null]) {
+    writeFileSync(join(d.b.home, "thufir", ".claude", "fleet.json"), JSON.stringify({ agent }));
+    assert.deepEqual(await d.run("--session-start"), [], String(agent));
+  }
+});
+
 test("desktop: ugyanaz a sor, mint a hidban; tobb esemeny egy sorba; sajat iras kiszurve", async () => {
   const d = desk();
   await d.run();

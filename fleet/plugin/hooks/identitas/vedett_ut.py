@@ -7,6 +7,8 @@ import fnmatch
 import os
 import re
 
+from ut_nev import fold, true_case
+
 FILES = ("identitas.txt", "elsofel.txt", "identitas-cache.json")
 WRITE_CODE = re.compile(  # a write call, not any word: str.replace / .copy() on data are reads
     r"open\([^)]*,\s*(mode\s*=\s*)?['\"][rbt]*[wax+]|\.open\(\s*['\"][rbt]*[wax+]|\.write_(text|bytes)\(|"
@@ -22,7 +24,7 @@ def _home():
 
 def _resolve(p, cwd):
     p = os.path.expanduser(p.replace("${HOME}", "~").replace("$HOME", "~"))
-    return os.path.realpath(os.path.join(cwd or os.getcwd(), p))
+    return true_case(os.path.realpath(os.path.join(cwd or os.getcwd(), p)))
 
 
 OWN = os.path.dirname(os.path.realpath(__file__))  # the gate's own code, wherever it runs from
@@ -53,14 +55,12 @@ def _harness():
 
 
 def is_protected(t, ancestors=False):
-    files, codes = _targets()
+    (files, codes), f = ([fold(x) for x in xs] for xs in _targets()), fold(t)
     every = files + codes
-    under = [x for x in every if ancestors and x.startswith(t.rstrip(os.sep) + os.sep)]
-    globbed = any(c in t for c in "*?[") and any(_glob(x, t) for x in every)
-    inside = any(t == c or t.startswith(c + os.sep) for c in codes)
-    if t in files or inside or under or globbed:
-        return t
-    return None
+    under = [x for x in every if ancestors and x.startswith(f.rstrip(os.sep) + os.sep)]
+    globbed = any(c in f for c in "*?[") and any(_glob(x, f) for x in every)
+    inside = any(f == c or f.startswith(c + os.sep) for c in codes)
+    return t if f in files or inside or under or globbed else None
 
 
 def _glob(name, pattern):
@@ -73,7 +73,7 @@ def _glob(name, pattern):
 
 def is_settings(t):
     d, name = os.path.split(t)
-    if name not in ("settings.json", "settings.local.json"):
+    if fold(name) not in ("settings.json", "settings.local.json"):
         return False
     roots = [os.path.realpath(os.environ["CLAUDE_CONFIG_DIR"])] if os.environ.get("CLAUDE_CONFIG_DIR") else []
     return d in roots or (os.path.dirname(d) == _home() and os.path.basename(d).startswith(".claude"))

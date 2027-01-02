@@ -66,6 +66,11 @@ class Coverage(Base):
         self.assertEqual(C.lines({"uncovered": [], "unfit": [], "human_needed": [], "handovers": []}), ([], []))
         self.assertEqual(C.lines(None), ([], []))
 
+    def test_a_nem_vart_alaku_valasz_nem_allitja_meg_a_doctort(self):
+        for bad in ("x", 7, {"a": 1}, [None, "x", 3, ["y"]]):
+            self.assertEqual(C.lines({k: bad for k in ("uncovered", "unfit", "human_needed", "handovers")}), ([], []), bad)
+        self.assertEqual(C.lines({"handovers": [{"handovers": "sok"}, {"handovers": None}]}), ([], []))
+
 
 if __name__ == "__main__":
     unittest.main()

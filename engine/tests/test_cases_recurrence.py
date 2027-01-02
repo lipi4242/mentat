@@ -32,6 +32,12 @@ class TestRecurrence(unittest.TestCase):
         self.assertEqual(occurrences("monthly:10", d("2026-08-10"), d("2026-11-10")),
                          [d("2026-08-10"), d("2026-09-10"), d("2026-10-10"), d("2026-11-10")])
 
+    def test_a_mistyped_anchor_year_is_an_error_not_a_flood(self):
+        for rule in ("weekly:mon", "monthly:10"):
+            with self.assertRaises(RecurrenceError):
+                occurrences(rule, d("0206-08-10"), d("2026-11-10"))
+        self.assertEqual(len(occurrences("monthly:10", d("2006-08-10"), d("2026-08-10"))), 241)
+
     def test_monthly_31_falls_on_the_last_day_of_short_months(self):
         self.assertEqual(occurrences("monthly:31", d("2026-01-31"), d("2026-04-30")),
                          [d("2026-01-31"), d("2026-02-28"), d("2026-03-31"), d("2026-04-30")])

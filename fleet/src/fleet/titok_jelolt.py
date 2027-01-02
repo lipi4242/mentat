@@ -27,8 +27,8 @@ STRONG = re.compile(r"^(\.env.*|.*\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_[a-z0-9]
 WORD = re.compile(r"key|token|secret|credential|passw", re.I)
 CODE_EXT = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".md", ".rst", ".sh", ".go", ".rs", ".rb",
             ".java", ".html", ".css", ".txt", ".lock", ".sql"}
-CODE_SECRET = re.compile(r"""^\s*(?:export\s+)?[A-Za-z_]*(?:key|token|secret|passw|credential)[A-Za-z_]*"""
-                         r"""\s*[:=]\s*["'][^"'\s$]{8,}["']""", re.I | re.M)
+CODE_SECRET = re.compile(r"""^[ \t]*(?:export[ \t]+)?[A-Za-z_]{0,80}?(?:key|token|secret|passw|credential)[A-Za-z_]{0,80}"""
+                         r"""[ \t]*[:=]\s{0,80}["'][^"'\s$]{8,}["']""", re.I | re.M)
 #: A futásidejű állapot lease-azonosítója, nem hitelesítő (heartbeat `owner_token`).
 DECL = "nem-titok.txt"
 TOKENISH = re.compile(rb"[A-Za-z0-9_+/=-]{20,}")

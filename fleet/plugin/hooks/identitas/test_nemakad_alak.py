@@ -4,6 +4,7 @@ import os
 import random
 import subprocess
 import sys
+import time
 import unittest
 
 from test_nemakad import HERE, Alap, nemakad, allapot  # noqa: E402 - a közös, hermetikus alap
@@ -73,6 +74,15 @@ class Uzenet(Alap):
             out = nemakad.hook(raw)
             self.assertEqual(out["hookSpecificOutput"]["decision"]["behavior"], "deny", raw[:80])
             self.assertNotIn("allow", json.dumps(out))
+
+    def test_hosszu_parancson_is_gyors(self):
+        # `token.token.…`: a régi minta 6000 jelen fél percig futott, a hook előbb járt le, mint a tiltás
+        start = time.monotonic()
+        for piece in ("token.", "a.", "sshpass ", "mysql ", "rm ", "cd ", "auth  ", "-u \"", ":"):
+            cmd = "-u \"" + piece * (alak.MAX_SCAN // len(piece))
+            alak.mask(cmd)
+            alak.shape("Bash", {"command": cmd})
+        self.assertLess(time.monotonic() - start, 8)
 
     def test_napol_titok_nelkul_rovid_0600(self):
         for cmd in TITKOS_PARANCSOK:

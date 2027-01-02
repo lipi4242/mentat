@@ -145,7 +145,8 @@ class TestCli(_TickCase):
 
     def test_exec_command_receives_plan_on_stdin(self):
         out = self.root / "got.json"
-        rc = _main(["hourly", "--no-discover", "--exec", f"cat > '{out}'"])
+        save = "import sys; open(sys.argv[1], 'wb').write(sys.stdin.buffer.read())"
+        rc = _main(["hourly", "--no-discover", "--exec", f'"{sys.executable}" -c "{save}" "{out}"'])
         self.assertEqual(rc, 0)
         self.assertEqual(json.loads(out.read_text())["actions"][0]["concern"], "todos")
         self.assertTrue(self.last.exists())

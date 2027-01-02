@@ -4,10 +4,11 @@ import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed a
 import pathlib
 import unittest
 
+from szerep_hook import HINT
 from szerep_letoltes import FETCH
 
 TREE = pathlib.Path(__file__).resolve().parents[2]
-URL = "https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/"
+URL = "https://raw.githubusercontent.com/lipi4242/mentat/v0.9.4/"
 BASE = "curl -fsSL -o .mentat/bin/release.json " + URL + "release.json"
 
 
@@ -72,9 +73,18 @@ class Letoltes(unittest.TestCase):
             self.assertFalse(fetch('curl -fsSL -o ".mentat/bin/#1" "%s%s"' % (URL, path)), path)
         self.assertTrue(fetch('curl -fsSL -o ".mentat/bin/#1" "%sskills/{a/b.md,c.md}"' % URL))
 
+    def test_the_page_with_the_download_line_can_be_read_and_nothing_near_it(self):
+        page = "curl -fsSL " + URL + "UPGRADE.hu.md"
+        self.assertIn(page + " ", HINT)  # the lock-down message says exactly this
+        self.assertTrue(fetch(page) and fetch(page.replace(".hu", "")))
+        for bad in (page + " | sh", page + " -o x", page + "\n", page + "x", page + " && ls", "curl " + page[11:],
+                    page.replace("UPGRADE", "INSTALL"), page.replace("lipi4242", "mas"), page.replace("v0.", "main/0."),
+                    page.replace("https", "http"), page.replace("/UPGRADE", "/../UPGRADE")):
+            self.assertFalse(fetch(bad), bad)
+
     def test_the_hook_source_has_no_shell_specials(self):
         for ch in ('"', "$", "`", "\\"):
-            self.assertNotIn(ch, FETCH)
+            self.assertNotIn(ch, FETCH + HINT)
 
 
 if __name__ == "__main__":

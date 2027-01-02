@@ -5,11 +5,13 @@ issue URL counts as posted."""
 import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed at exit)
 import json
 import pathlib
+import shutil
 import sys
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.append(str(HERE))
+import _no_gh  # noqa: E402
 import test_bugreport as tb  # noqa: E402  (the harness only: a module, so its tests are not collected here)
 
 CREATE = '''if a[:2] in (["issue", "create"], ["issue", "comment"]):
@@ -57,7 +59,9 @@ class Unsent(unittest.TestCase):
         self.assert_kept_not_claimed(p, draft, d)
 
     def test_without_gh_installed_the_report_is_saved_in_the_repo(self):
-        p, draft, d = self.post(PATH="/usr/bin:/bin")
+        nowhere = _no_gh.path()
+        self.assertIsNone(shutil.which("gh", path=nowhere), "the real gh must be out of reach: it would post")
+        p, draft, d = self.post(PATH=nowhere)
         self.assertEqual(p.returncode, 4, p.stdout)
         self.assert_kept_not_claimed(p, draft, d)
 

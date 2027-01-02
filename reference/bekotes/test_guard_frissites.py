@@ -34,7 +34,7 @@ class GuardInstallPaths(GuardBase):
                    "git -C munka/zoldag-web show abc123:README.md",
                    "python3 -m anytime_bekotes.frissit --advance r1",
                    "python3 -m anytime_bekotes.frissit --baseline"]
-        return out + refresh + skill_lines("status") + skill_lines("model")
+        return out + refresh + skill_lines("status-mentat") + skill_lines("model-mentat")
 
     def test_documented_install_and_refresh_allowed_under_every_role(self):
         for role in ("asszisztens", "fejleszto"):

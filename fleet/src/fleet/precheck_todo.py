@@ -11,6 +11,7 @@ import urllib.request
 from pathlib import Path
 
 from fleet import release_work as rw, todo_box
+from fleet.flotta_report import _OPENER
 
 TIMEOUT_S = 2
 USER_AGENT = "mentat-fleet-tick-gate/1"
@@ -22,14 +23,14 @@ def _todo_cfg(handle: str, home: Path) -> tuple[str, str] | None:
     return (url, tok) if url and tok else None
 
 
-def _get(api: str, token: str, path: str, opener=urllib.request.urlopen):
+def _get(api: str, token: str, path: str, opener=None):
     req = urllib.request.Request(api + path, headers={"X-Mentat-Token": token, "User-Agent": USER_AGENT,
                                                       "Accept": "application/json"})
-    with opener(req, timeout=TIMEOUT_S) as f:
+    with (opener or _OPENER.open)(req, timeout=TIMEOUT_S) as f:   # a token átirányítást nem követ
         return json.load(f)
 
 
-def todo_events(handle: str, since: int | None, me: str | None, home: Path, opener=urllib.request.urlopen) -> dict:
+def todo_events(handle: str, since: int | None, me: str | None, home: Path, opener=None) -> dict:
     """{events, last_seq, me}. A kapu SAJÁT kurzorral olvas, nem ackol (az ágens kurzorát nem mozdítja)."""
     try:
         c = _todo_cfg(handle, home)

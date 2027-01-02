@@ -14,6 +14,8 @@ import re
 import shlex
 import subprocess
 
+import celgep
+
 URL = re.compile(r"\b(?:https?|wss?|ftp)://(?:[^@/\s'\"]+@)?([A-Za-z0-9.-]+|\[[0-9a-f:]+\])", re.I)
 NET_CMDS = {"curl", "wget", "http", "https", "xh", "nc", "ncat", "netcat", "telnet", "ssh", "scp", "sftp",
             "rsync", "ftp", "dig", "nslookup", "host", "ping", "open", "xdg-open", "lynx", "w3m",
@@ -22,8 +24,6 @@ TRANSPORT = {"ssh", "sftp", "scp", "rsync"}
 ACCOUNT_CLIS = {"gh": "api.github.com", "gws": "www.googleapis.com", "wrangler": "api.cloudflare.com"}
 INTERP = {"python", "python3", "node", "deno", "bun", "ruby", "perl", "php", "osascript"}
 SHELLS = {"bash", "sh", "zsh", "dash"}
-PREFIX = {"timeout", "env", "sudo", "command", "nohup", "time", "nice", "exec", "xargs", "npx", "uvx",
-          "do", "then", "else", "elif", "if", "while", "until", "!"}  # a loop/if body is still a command
 NET_CODE = re.compile(r"\b(requests|urllib|http\.client|httpx|aiohttp|socket|fetch\s*\(|axios|"
                       r"https?\.(get|request)|XMLHttpRequest|WebSocket|net/http|smtplib|"
                       r"file_get_contents\s*\(\s*['\"]https?)", re.I)
@@ -66,13 +66,6 @@ def _segments(cmd):
         yield seg
 
 
-def _strip(seg):
-    while seg and (seg[0] in PREFIX or re.match(r"^[A-Za-z_]\w*=", seg[0]) or
-                   (seg[0].startswith("-") or seg[0].isdigit()) and len(seg) > 1):
-        seg = seg[1:]
-    return seg
-
-
 def _git_hosts(cwd):
     try:
         out = subprocess.run(["git", "-C", cwd or ".", "config", "--get-regexp", r"^remote\..*\.url$"],
@@ -90,7 +83,7 @@ def analyse(cmd, cwd=None, read=True, depth=0):
     net, hosts, generic = False, set(), False
     parts, interp_parts, interp_files = [], [], []
     for seg in _segments(bare):
-        seg = _strip(seg)
+        seg, env = celgep.strip(seg)
         if not seg:
             continue
         name, args = os.path.basename(seg[0]), seg[1:]
@@ -102,9 +95,9 @@ def analyse(cmd, cwd=None, read=True, depth=0):
         if name in ACCOUNT_CLIS:
             seg_net = True
             hosts.add(ACCOUNT_CLIS[name])
-            owner = next((args[i + 1].split("/")[0] for i, a in enumerate(args[:-1]) if a in ("-R", "--repo")), "")
-            if name == "gh" and owner:  # idegen repóba írt issue/komment: csak a saját fiók első fél
-                hosts.add("github:" + owner.lower())
+            owner = celgep.github_owner(args, env) if name == "gh" else ""
+            if owner:  # idegen repóba írt issue/komment: csak a saját fiók első fél
+                hosts.add("github:" + owner)
         if name == "git" and set(args) & {"push", "fetch", "pull", "clone", "ls-remote"}:
             seg_net = True
             hosts |= _git_hosts(cwd)
@@ -129,6 +122,9 @@ def analyse(cmd, cwd=None, read=True, depth=0):
         elif (name in SHELLS and "-c" in args) or name == "eval":
             inner = args[args.index("-c") + 1:] if "-c" in args else args
         text = " ".join(seg)
+        if name in ("curl", "wget"):
+            hosts |= celgep.behind(args, bare, bool(URL.search(text)))
+            hosts |= {"github:" + o for o in [celgep.curl_owner(args, text)] if o}
         if inner and depth < 3:
             n2, h2, t2 = analyse(" ".join(inner), cwd, read, depth + 1)
             seg_net, generic = seg_net or n2, generic or n2
@@ -141,6 +137,10 @@ def analyse(cmd, cwd=None, read=True, depth=0):
         if seg_net:
             net = True
             parts.append(text + "".join("\n" + _read(f, cwd, read) for f in files))
+    raw = celgep.dev_tcp(bare)  # a shell saját hálózata: a szöveget egy másik szegmens is írhatja bele
+    if raw:
+        net, hosts = True, hosts | raw
+        parts.append(bare)
     code = "\n".join(bodies + interp_parts + [_read(f, cwd, read) for f in interp_files])
     talks = bool(interp_parts and NET_CODE.search(code))
     text = "\n".join(parts + ([code] if talks else []))

@@ -9,19 +9,21 @@ import re
 MAX_SCAN = 65536  # ennyi karaktert nézünk; a többi nem változtat az alakon
 PREFIX = 80
 
-_RM_VAR = re.compile(r"(?:^|[;&|(\s])rm\s[^;&|\n]*\$(?!\{[A-Za-z_][A-Za-z0-9_]*:\?)")
-_CD_WRITE = re.compile(r"(?:^|[;&|(\s])cd\s[^;&|\n]*(?:&&|;|\|\|)")
+# Minden ismétlés korlátos vagy egyértelmű: a parancsot az ágens írja, egy rosszul megválasztott sor
+# különben percekig futna, és a hook időkorlátja előbb járna le, mint a tiltás kiírása.
+_RM_VAR = re.compile(r"(?:^|[;&|(\s])rm\s[^;&|\n]{0,1000}\$(?!\{[A-Za-z_][A-Za-z0-9_]*:\?)")
+_CD_WRITE = re.compile(r"(?:^|[;&|(\s])cd\s[^;&|\n]{0,1000}(?:&&|;|\|\|)")
 _WRITE = re.compile(r"(?:>|\b(?:rm|mv|cp|tee|mkdir|rmdir|touch|chmod|chown|ln|sed\s+-i|git\s+"
                     r"(?:commit|push|checkout|reset|clean|add|rm|mv|merge|rebase|stash)|npm|pip|make)\b)")
 
 _SECRETS = [
     re.compile(r"(?i)(authorization:\s*(?:bearer|basic)\s+)\S+"),
-    re.compile(r"(?i)(\b[\w.-]*(?:token|secret|passw\w*|pwd|api[_-]?key|auth\w*|cookie|session)[\w.-]*"
+    re.compile(r"(?i)((?:token|secret|passw|pwd|api[_-]?key|auth|cookie|session)[\w.-]{0,200}"
                r"\s*[=:]\s*)(\"[^\"]*\"|'[^']*'|\S+)"),
     re.compile(r"(?i)(--(?:token|password|passwd|secret|api-key|key)[ =])\S+"),
-    re.compile(r"(?i)((?:^|\s)(?:-u|--user)(?:\s+|=)?)(?:\"[^\"]*:[^\"]*\"|'[^']*:[^']*'|[^\s:]*:\S+)"),  # curl -u x:y
-    re.compile(r"(?i)(\bsshpass\b[^;&|\n]*?\s-p\s*)(?:\"[^\"]*\"|'[^']*'|\S+)"),  # sshpass -p jelszó
-    re.compile(r"(?i)(\b(?:mysql\w*|mariadb\w*|psql|pg_\w+)\b[^;&|\n]*?\s-p)(?=\S)(?:\"[^\"]*\"|'[^']*'|\S+)"),  # -p<jelszó>
+    re.compile(r"(?i)((?:^|\s)(?:-u|--user)(?:\s+|=)?)(?:\"[^\":]*:[^\"]*\"|'[^':]*:[^']*'|[^\s:]*:\S+)"),  # curl -u x:y
+    re.compile(r"(?i)(\bsshpass\b[^;&|\n]{0,1000}?\s-p\s*)(?:\"[^\"]*\"|'[^']*'|\S+)"),  # sshpass -p jelszó
+    re.compile(r"(?i)(\b(?:mysql\w*|mariadb\w*|psql|pg_\w+)\b[^;&|\n]{0,1000}?\s-p)(?=\S)(?:\"[^\"]*\"|'[^']*'|\S+)"),  # -p<jelszó>
     re.compile(r"(://)[^/\s:@]+:[^/\s@]+(@)"),
 ]
 # Hosszú, szóköz nélküli jelsor (perjel nélkül, hogy az útvonal olvasható maradjon), és az

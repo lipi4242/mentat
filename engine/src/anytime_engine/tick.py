@@ -14,9 +14,7 @@ executor -> ONLY THEN stamp. The stamps are the fleet contract:
 
 Both are written after the work succeeded. A tick that fails validation, whose
 executor exits non-zero, or that crashes, leaves the previous stamps untouched —
-so fleet supervision sees it as missed, which is the truth. (Four consumers had
-hand-written this with the stamp at the START of the tick; a tick that died
-mid-work still looked landed.)
+so fleet supervision sees it as missed, which is the truth.
 
 The engine never calls a model. `--exec CMD` is the agent's own command (a
 headless agent run, a message into a live session, ...); it gets the plan JSON
@@ -128,6 +126,8 @@ def run_tick(trigger: str, *, executor: Executor | None = None,
 
 def shell_executor(cmd: str) -> Executor:
     """Run `cmd` through the shell with the plan on stdin, from the repo root."""
+    if sys.platform == "win32" and cmd.startswith("python3 "):   # there it may only be a Store stub
+        cmd = subprocess.list2cmdline([sys.executable]) + cmd[len("python3"):]
     def run(plan: dict[str, Any]) -> int:
         env = dict(os.environ, ANYTIME_PLAN_PATH=str(config.plan_path()))
         payload = json.dumps(plan, ensure_ascii=False, default=str)
@@ -191,9 +191,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[tick] NOT landed: {e}", file=sys.stderr)
         return 1
     executor = route.Routed(exec_cmd, shell_executor) if exec_cmd else None
-    locked = ticklock.held() if args.lock or args.once else contextlib.nullcontext(True)
-    with locked as got:
-        if not got:
+    # A plain tick takes the lock too, so a session's --once sees it working; it never waits or skips.
+    with contextlib.nullcontext(True) if args.dry_run else ticklock.held() as got:
+        if not got and (args.lock or args.once):
             print("[tick] skipped: another tick is running (tick lock held)", file=sys.stderr)
             return 0
         try:

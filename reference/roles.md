@@ -126,7 +126,7 @@ Every item has one owner, by its type: a backlog item belongs to the PM even whe
 - Sends and calendar writes in the role-guard log: zero.
 - The share of factual claims the owner has to correct (wrong time, nonexistent event) goes down.
 
-**Tools.** `mentat_brain.py due/find/new`, the todo CLI, mail and calendar reading, the `status` skill.
+**Tools.** `mentat_brain.py due/find/new`, the todo CLI, mail and calendar reading, the `status-mentat` skill.
 
 **Default cadence.** An hourly tick, one morning summary a day; at once on a message.
 

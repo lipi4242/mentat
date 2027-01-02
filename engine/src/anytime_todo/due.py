@@ -75,13 +75,15 @@ def _classify(tasks: list[dict[str, Any]], state, trusted: set[str] | None = Non
             if not occurrence.is_due(t, now_utc):
                 continue
         except ValueError as e:
-            out["invalid"].append({"id": t.get("id"), "title": t.get("title"), "error": str(e)})
+            out["invalid"].append({"id": t.get("id"), "error": "unreadable"} if trust.from_stranger(t, trusted) else
+                                  {"id": t.get("id"), "title": t.get("title"), "error": str(e)})
             continue
         steps = done.get((str(t.get("id")), str(t.get("due_date"))), {})
         bucket = occurrence.owed(steps, state.now(), retry)
-        if bucket == "due" and trust.from_stranger(t, trusted):
-            # not on the trusted list: only enough to tell the owner; no title, no description
-            out["untrusted"].append(trust.notice(t, UNTRUSTED_KEEP))
+        if trust.from_stranger(t, trusted):
+            # not on the trusted list: only enough to tell the owner; no title, no description. A run begun
+            # before the list existed is not resumed from that text either; finished work may still be closed.
+            out["untrusted" if bucket in ("due", "interrupted") else bucket or "held"].append(trust.notice(t, UNTRUSTED_KEEP))
             continue
         out[bucket or "held"].append({**occurrence.item(t), "created_by": t.get("created_by")}
                                      if bucket else occurrence.item(t))

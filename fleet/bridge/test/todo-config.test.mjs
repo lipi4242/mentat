@@ -32,6 +32,20 @@ test("todo-config: masnak olvashato token -> KI okkal, a token erteke nem jeleni
   assert.ok(!c.reason.includes(TOKEN));
 });
 
+test("todo-config: a token sima http-n csak erre a gepre vagy maganhalora mehet", () => {
+  const b = box();
+  const ip = (...n) => `http://${n.join(".")}/x`;
+  const at = (api) => parseTodoConfig({ ...b.env, TODO_API: api }, b.stateDir);
+  for (const api of ["http://admin.example/api/todo/v1", ip(8, 8, 8, 8), ip(172, 32, 0, 1), "http://[2001:4860::8888]/x", "http://localhost.evil.example/x", "http://ts.net/x"]) {
+    assert.equal(at(api).enabled, false, api);
+    assert.match(at(api).reason, /https kell/, api);
+  }
+  for (const api of ["https://admin.example/x", "http://localhost:8787/x", "http://127.0.0.1:8787/x", "http://127.1/x", "http://[::1]:8787/x",
+    ip(192, 168, 1, 5), ip(172, 31, 0, 1), ip(100, 101, 102, 103), "http://box/x", "http://box.tail1.ts.net/x"]) assert.equal(at(api).enabled, true, api);
+  assert.match(at("ftp://box/x").reason, /http\(s\) URL/);
+  assert.match(at("valami").reason, /http\(s\) URL/);
+});
+
 test("todo-config: a poll-periodus legfeljebb 60 s, akarmit allitanak", () => {
   const b = box();
   assert.equal(parseTodoConfig({ ...b.env, BRIDGE_TODO_POLL_MS: "600000" }, b.stateDir).pollMs, 60_000);

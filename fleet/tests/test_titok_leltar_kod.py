@@ -16,10 +16,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
-from fleet import titok_formatum as F, titok_hely as H, titok_leltar as L, titok_telepit as T
+from fleet import titok_jelolt as C, titok_formatum as F, titok_hely as H, titok_leltar as L, titok_telepit as T
 
 FAKE = "HAMIS-ERTEK-NEM-VALODI-0123456789"
 
@@ -133,6 +134,16 @@ class LeltarHmac(KodNemTitok):
         self.assertFalse(H.inventory_path(self.home).exists())
         with self.assertRaises(ValueError):
             F.describe(self.home / ".config/vilma/telegram.env", b"")
+
+
+class KodMinta(unittest.TestCase):
+    def test_nagy_fajlon_is_gyors_es_ugyanazt_talalja(self):
+        start = time.monotonic()
+        for piece in ("\n", "key", "key\n", "export ", " "):
+            self.assertIsNone(C.CODE_SECRET.search(piece * ((1 << 20) // len(piece))))
+        self.assertLess(time.monotonic() - start, 8)
+        for line in (f'API_KEY = "{FAKE}"', f"\n\n\texport MY_TOKEN='{FAKE}'", f'password: "{FAKE}"', f'x = 1\nsecret =\n  "{FAKE}"'):
+            self.assertTrue(C.CODE_SECRET.search(line), line[:12])
 
 
 if __name__ == "__main__":

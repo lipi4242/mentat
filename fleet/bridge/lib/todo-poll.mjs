@@ -9,6 +9,7 @@
 import { NEEDS_TASK, classify, isOwn } from "./todo-relevance.mjs";
 import { addEntry, saveTodoState } from "./todo-state.mjs";
 import { buildTodoLine, wakeId } from "./todo-lines.mjs";
+import { fromStranger } from "./todo-trust.mjs";
 
 export const PAGE = 100;
 const SKIP_PAGE = 500;
@@ -49,8 +50,9 @@ export function createTodoPoller({ cfg, api, st, book, runaway, deliver, logInbo
     if (!c) return 0;
     let ref = `task:${ev.task_id}`;
     if (task?.kind === "item") ref = (await fetchOr404(api.item(ev.task_id)))?.key || ref;
+    const withheld = Boolean(task) && fromStranger(task, cfg.trusted, st.me);
     addEntry(st.buffer, { seq: ev.seq, task_id: ev.task_id, ref, verb: c.verb, by: await who(ev.actor_id),
-      title: task?.title || "", at: Date.parse(ev.at) || t, found_at: t });
+      title: withheld ? "" : task?.title || "", withheld, at: Date.parse(ev.at) || t, found_at: t });
     return 1;
   }
 

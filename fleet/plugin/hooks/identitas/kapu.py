@@ -18,6 +18,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import bash_szavak  # noqa: E402
 import elsofel  # noqa: E402
 import halozat  # noqa: E402
 import ident  # noqa: E402
@@ -69,7 +70,8 @@ def _unparsed(data, cwd, phase, e):
 
 def hook(data, ids=None, allow=None):
     cwd = data.get("cwd") or os.getcwd()
-    tool, inp = data.get("tool_name", ""), data.get("tool_input") or {}
+    inp = data.get("tool_input") or {}
+    tool = bash_szavak.as_shell(data.get("tool_name", ""), inp)
     try:
         prot = tarolo.touches_protected(tool, inp, cwd)
     except Exception as e:  # noqa: BLE001 - the parser's bug: never allow, ask (headless: deny)

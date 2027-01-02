@@ -33,7 +33,7 @@
         ]
       },
       {
-        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob",
+        "matcher": "Bash|Monitor|PowerShell|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob",
         "hooks": [
           {
             "type": "command",

@@ -30,9 +30,9 @@ from fleet import PLUGIN_DIR, REPO_ROOT, titok_hely as H, titok_iras as W
 
 RUNTIME = tuple(f"{n}.py" for n in ("titok_kapu titok_belepes titok_minta titok_olvas titok_kod vedett vedett_ut agens_hatar "
     "agens_hatar_mod bash_szavak hatar_jel titok_figy titok_kiut titok_kizaras titok_kodlit titok_mentes "
-    "titok_nemut titok_uzenet titok_valtozo").split())  # egy hiányzó modul = ImportError = a telepített kapu mindent tilt
+    "titok_nemut titok_alak titok_szuro titok_uzenet titok_valtozo ut_nev").split())  # egy hiányzó modul = ImportError = a telepített kapu mindent tilt
 MARK = "titok-kapu"
-MATCHER = "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob"
+MATCHER = "Bash|Monitor|PowerShell|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob"
 PLUGIN_SOURCE = PLUGIN_DIR / "hooks" / "identitas"
 DEV_SOURCE = REPO_ROOT / "security" / "eszkozok" / "identitas"
 SOURCES = (PLUGIN_SOURCE, DEV_SOURCE)
@@ -56,12 +56,7 @@ def entry(home: Path, python: str | None = None, code: Path | None = None) -> di
     return {"matcher": MATCHER, "hooks": [{"type": "command", "command": cmd, "timeout": 10, "onFailure": "block"}]}
 
 
-def roots(home: Path) -> list[Path]:
-    out = {home / ".claude"} | {p for p in home.glob(".claude*") if p.is_dir() and not p.is_symlink()}
-    cfg = os.environ.get("CLAUDE_CONFIG_DIR")
-    if cfg and Path(cfg).resolve().is_relative_to(home.resolve()):  # a megadott HOME-on kívülre soha
-        out.add(Path(cfg))
-    return sorted(out)
+roots = H.claude_roots  # minden ~/.claude* gyökér
 
 
 def _ours(e) -> bool:

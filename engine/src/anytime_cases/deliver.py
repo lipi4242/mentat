@@ -20,11 +20,11 @@ import contextlib
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from anytime_engine import config, engine_manifest, hold, tick
+from anytime_engine import config, engine_manifest, hold, private_io, tick
 
 from . import acceptance, delivery, findchat, quiet, telegram
 from .messages import listed as _listed, messages as _messages
@@ -39,9 +39,11 @@ def _settings() -> dict[str, Any]:
 def _send(root: Path, cfg: dict[str, Any], day: str, text: str) -> None:
     if cfg.get("channel", "file") == "telegram":
         return telegram.send(root, text)
-    out = root / str(cfg.get("dir") or "data/outbox") / f"{day}.md"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("a", encoding="utf-8") as fh:
+    out = root / str(cfg.get("dir") or "data/outbox") / f"{date.fromisoformat(day)}.md"
+    if not out.parent.exists():   # personal messages: a `git add -A` must not publish them
+        out.parent.mkdir(parents=True)
+        (out.parent / ".gitignore").write_text("*\n", encoding="utf-8")
+    with private_io.open_append(out) as fh:
         fh.write(text + "\n")
     if text not in out.read_text(encoding="utf-8"):
         raise telegram.SendError(f"{out}: written text not found on read-back")

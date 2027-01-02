@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from anytime_engine import __version__ as ENGINE_VERSION
+from anytime_engine import __version__ as ENGINE_VERSION, web
 
 TIMEOUT_S = 10
 USER_AGENT = f"mentat-anytime-todo/{ENGINE_VERSION}"
@@ -53,7 +53,7 @@ class Client:
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(self.api + path, data=data, method=method, headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+            with web.send(req, timeout=TIMEOUT_S) as resp:
                 return json.load(resp), {k.lower(): v for k, v in resp.headers.items()}
         except urllib.error.HTTPError as e:
             try:

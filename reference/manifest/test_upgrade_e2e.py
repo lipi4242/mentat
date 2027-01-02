@@ -64,6 +64,21 @@ class Pre05(Base):
         again = self.up("plan", "--agent", "Terem")
         self.assertIn("KIND brain+engine", again.stdout, "the next upgrade sees the new layout")
 
+    def test_a_stop_at_the_engine_says_how_to_go_on_and_that_way_works(self):
+        fx.pre05(self.root, self.env)
+        before = self.snapshot()
+        self.assertEqual(self.up("plan", "--agent", "Terem").returncode, 0)
+        r = self.up("apply", "--yes", "--agent", "Terem", "--engine-src", str(self.home / "nothing-here"))
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn("run plan and apply again", r.stdout.splitlines()[-1])
+        fx.commit(self.root, "first part", self.env)
+        src = fx.fake_source(tempfile.mkdtemp(), "v" + VERSION, self.env)
+        self.assertEqual(self.up("plan").returncode, 0)
+        r = self.up("apply", "--yes", "--engine-src", str(src))
+        self.assertIn("MENTAT-UPGRADE OK", r.stdout, r.stdout + r.stderr)
+        self.assertIn("CHECK skeleton: OK", r.stdout)
+        self.assertEqual(self.snapshot(), before, "no file of the USER changed")
+
 
 class Brain(Base):
     """A 0.4-era desktop brain: the product blocks move to this release, the USER's text stays."""
@@ -110,7 +125,7 @@ class Brain(Base):
         r = self.up("apply", "--yes")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("CHECK skeleton: OK", r.stdout)
-        for name in ("develop", "backlog", "status"):
+        for name in ("develop", "backlog", "status-mentat"):
             self.assertTrue((self.root / ".claude/skills" / name / "SKILL.md").is_file(), name)
         self.assertTrue(agents.read_text(encoding="utf-8").startswith(si.START), "self-image first")
         self.assertEqual(note.read_text(encoding="utf-8"), "# Anna\n\nA tulajdonos.\n", "notes untouched")

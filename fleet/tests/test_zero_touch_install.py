@@ -28,6 +28,7 @@ class TestFirstRunDialogs(Base):
         g = json.loads((self.home / ".claude.json").read_text())
         self.assertTrue(g["hasCompletedOnboarding"])
         self.assertTrue(g["remoteDialogSeen"])
+        self.assertEqual(g["fullscreenUpsellSeenCount"], 3)
         self.assertTrue(g["projects"][str(Path("/home/x/probe").resolve())]["hasTrustDialogAccepted"])
         st = json.loads((self.home / ".claude/settings.json").read_text())
         self.assertTrue(st["skipDangerousModePermissionPrompt"])
@@ -91,6 +92,7 @@ class TestPaneDialog(Base):
     def test_matcher_knows_each_first_run_dialog(self):
         for text, name in (("Quick safety check: Is this a project", "workspace trust"),
                            ("Choose the text style that looks best", "téma (első indítás)"),
+                           ("Try the new fullscreen renderer?", "teljes képernyős megjelenítő"),
                            ("Select login method:", "bejelentkezés")):
             self.assertEqual(pane.dialog_in(text)[0], name)
         self.assertIsNone(pane.dialog_in("> Try \"refactor\"\n? for shortcuts"))

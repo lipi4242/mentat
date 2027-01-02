@@ -1,9 +1,9 @@
 import type { Hono } from 'hono';
-import { current, mutate } from './store';
+import { current, getTask, mutate } from './store';
 import { keys, object, Problem, type TodoEnv } from './types';
 import { position } from './validate';
 import { checkParent, projectOf } from './kinds';
-import { requireOwner } from './access';
+import { requireOwner, requireWriter } from './access';
 import { requireReadableParent } from './visible-ids';
 // Evaluated inside the event INSERT as well as before it; UNION terminates even
 // if an imported database already contains a cycle.
@@ -34,6 +34,7 @@ export function registerTree(app: Hono<TodoEnv>) {
     await parentExists(c.env.DB, body.parent_id);
     await requireReadableParent(c, body.parent_id);
     const parent = body.parent_id as string | null;
+    if (parent !== null && parent !== row.parent_id) await requireWriter(c, (await getTask(c.env.DB, parent))!); // as on create: a child changes its parent's checklist
     await checkParent(c.env.DB, row.kind, parent, row.kind === 'item' ? await projectOf(c.env.DB, row.id) : null);
     const args = [row.id, parent];
     if (!(await c.env.DB.prepare(`SELECT ${treeGuard} AS ok`).bind(...args).first<{ ok: number }>())?.ok) throw new Problem('parent_id would create a tree cycle');

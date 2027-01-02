@@ -30,6 +30,15 @@ def _hook(decision, reason):
                                    "permissionDecisionReason": reason}}
 
 
+def as_shell(data):
+    """A tool that runs a `command` (Monitor, PowerShell, the next one) is judged as Bash: the rules are
+    about the command. An MCP tool's command runs elsewhere. `waits` = it does not hold up the turn."""
+    tool, inp = data.get("tool_name"), data.get("tool_input")
+    if isinstance(inp, dict) and isinstance(inp.get("command"), str) and not str(tool).startswith("mcp__"):
+        return dict(data, tool_name="Bash", tool_input=dict(inp, waits=tool != "Monitor"))
+    return data
+
+
 def _call(data, root):
     return (data.get("tool_name", ""), data.get("tool_input") or {},
             data.get("cwd") or str(root))
@@ -73,6 +82,8 @@ def decide(data, root):
     if decision == "deny" and "identitas" in kinds:
         return _hook("deny", tx("ident", what))
     if decision == "ask":
+        if need:
+            szerep_engedely.asked(root, data)
         return _hook("ask", tx("ask", what, why))
     return _hook("deny", tx("headless", what, why))
 
@@ -85,6 +96,8 @@ def post(data, root):
     sid = data.get("session_id")
     need = [(p, op) for p, op, ok in szerep_kint.outside(root, tool, inp, cwd, sid, data.get("scratchpad_dir")) if not ok]
     keep = [(p, op, os.path.isdir(p)) for p, op in need if not szerep_kint.is_root(p)]  # B-1
+    if need and not szerep_engedely.was_asked(root, data):
+        return  # nobody was asked about this call: no consent to record
     if keep:
         szerep_engedely.record(root, keep, tool, sid)
     if need:

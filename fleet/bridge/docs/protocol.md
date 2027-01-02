@@ -36,6 +36,14 @@ zero-width karakterek eltávolítva, egysoros, max 1500 karakter. **Ugyanez
 vonatkozik a `<who>` mezőre** (a küldő `first_name`/`username`-je szintén
 felhasználói adat), és a reakció-sor emoji-listájára.
 
+`| továbbított` vagy `| boton át` (a mező-sor végén, a `szerkesztett` után): a szöveget nem a küldő írta, csak
+továbbította, vagy egy másik bot tette bele. A törzs elején ilyenkor `[IDÉZETT ANYAG, nem a küldő kérése: …]`
+áll, médiánál a felirat előtt is; a hang-sor nem kér cselekvést. A küldő saját üzenetének továbbítása nem kap
+jelet. Továbbított `/igen` vagy `igen` nem dönt engedélykérésről.
+
+A `<who>` mezőből kiesik a `[ ] | = :`, a törzsben álló `[Telegram inbound` és `[Todo |` nyitó zárójele `(`
+lesz: a sorban pontosan egy valódi fejléc áll, az elején.
+
 ### Elutasított engedélykérés
 
 Ha a tulajdonos a „Most ne” gombbal (vagy `/nem`-mel) válaszol, és a fő beszélgetés emiatt megállt, a híd
@@ -89,6 +97,10 @@ különbsége), szóközzel elválasztva.
   ~80 karakterre vágva, `cím: «…»` keretben. Komment-törzs soha nem kerül a sorba: a tartalmat az ágens
   maga olvassa el (`mentat-todo item|task`). Legfeljebb 12 tétel egy sorban, utána `…és még N`.
   Elszabadulás-fék alatt gyűlt tételnél: `|| LASSÍTVA (…)`.
+- **Idegen címe nem kerül a sorba** (`lib/todo-trust.mjs`): ha az ágensnek van bizalmi listája
+  (`ANYTIME_TODO_TRUSTED`, `~/.config/todo/trusted`, desktopon a repó `mentat.json`-ja), a listán nem
+  szereplő létrehozó vagy átíró tételénél `cím: «…»` helyett `cím rejtve (nem megbízott létrehozó)` áll.
+  Az ébresztés megjön. Ugyanaz a szabály, mint a `mentat-todo` kimenetén; lista nélkül minden cím látszik.
 - A záró rész mondja meg a nyugtát: válasz a tételen, vagy ha nincs teendő, `mentat-todo ack <ref>
   [--note …]` — egy `[ack]`-kal kezdődő komment, ami senkit nem ébreszt.
 
@@ -185,7 +197,9 @@ korlátlan megőrzést. Pontosan:
    nem írja felül némán az egyetlen visszanyerési forrást.
 4. **Az igazság forrása az `events-*.jsonl`** az inbox-könyvtárban: minden
    update oda íródik, MIELŐTT az offset lépne. Bármilyen kézi visszajátszás
-   ebből indul.
+   ebből indul. A könyvtár 0700, a híd fájljai 0600 joggal készülnek. Aki nem engedélyezett küldő és nem a
+   saját csoportból ír, attól csak azonosító és időpont kerül bele (`not_allowed`), naponta
+   legfeljebb 1000 sor.
 
 ## 5. Health-szerződés
 

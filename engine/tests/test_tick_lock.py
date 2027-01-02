@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tick --lock: of two ticks started at once exactly one runs; the other says so in one
 line, exits 0 and stamps nothing. A Python lock, so it works where flock(1) does not
-exist (macOS). Without --lock nothing changes.
+exist (macOS). A plain tick never skips, but holds the lock, so a session start (--once)
+does not hand out the work a scheduled tick is doing.
 
 Compatible with both pytest and direct execution (stdlib unittest).
 """
@@ -13,6 +14,7 @@ import os
 import subprocess
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 try:
@@ -78,15 +80,34 @@ class TestLockInProcess(IsolatedTestCase):
         self.assertEqual(rc, 0)
         self.assertTrue(self.hb.exists())
 
+    def test_a_session_start_skips_while_a_plain_scheduled_tick_works(self):
+        seen = []
+
+        def executor(*_a, **_k):   # the scheduled tick's executor is at work: a session starts
+            seen.append(self.main("hourly", "--once"))
+            return True
+
+        with unittest.mock.patch.object(tick.route, "Routed", lambda *_a: executor):
+            self.main("hourly", "--exec", "true")
+        self.assertEqual(len(seen), 1)
+        rc, out, err = seen[0]
+        self.assertEqual((rc, out), (0, ""))
+        self.assertIn("another tick is running", err)
+
+    def test_a_dry_run_leaves_no_lock_file(self):
+        self.main("hourly", "--dry-run")
+        self.assertFalse(ticklock.path().exists())
+
 
 class TestTwoProcesses(IsolatedTestCase):
     def test_of_two_ticks_started_at_once_exactly_one_runs(self):
         (self.root / "slowplug").mkdir()
         (self.root / "slowplug" / "__init__.py").write_text(PLUGIN)
+        (self.root / "slow.py").write_text("import time\nopen('ran.txt', 'a').write('ran\\n')\ntime.sleep(2)\n")
         env = dict(os.environ, PYTHONPATH=f"{SRC}{os.pathsep}{self.root}",
                    HOME=str(self.root / "home"))
         cmd = [sys.executable, "-m", "anytime_engine.tick", "hourly", "--lock",
-               "--plugins", "slowplug", "--exec", "echo ran >> ran.txt; sleep 2"]
+               "--plugins", "slowplug", "--exec", f'"{sys.executable}" slow.py']
         procs = [subprocess.Popen(cmd, cwd=self.root, env=env, text=True,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                  for _ in range(2)]

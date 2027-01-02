@@ -13,6 +13,7 @@ holds. An unknown zone is a ClockError — a guessed time is worse than a stop.
 from __future__ import annotations
 
 import os
+import sys
 from datetime import datetime, timezone
 
 ENV = "ANYTIME_TZ"
@@ -36,6 +37,11 @@ def tz_name() -> str | None:
         return None
 
 
+# Windows has no timezone database of its own; Python reads the tzdata package there.
+_NO_ZONES = ("Windows needs the tzdata package first: python -m pip install tzdata"
+             if sys.platform == "win32" else "on a slim box install tzdata")
+
+
 def zone(name: str | None = None):
     """ZoneInfo for `name` (default: the configured one), or None = machine local."""
     name = name if name is not None else tz_name()
@@ -46,7 +52,7 @@ def zone(name: str | None = None):
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError) as e:
         raise ClockError(f"unknown timezone {name!r} (an IANA name like Europe/Budapest; "
-                         f"on a slim box install tzdata)") from e
+                         f"{_NO_ZONES})") from e
 
 
 def now() -> datetime:

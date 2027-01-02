@@ -47,6 +47,17 @@ describe("another principal's task", () => {
     expect(delegated.body).toMatchObject({ owner_id: 'a', assignee_id: 'b' }); // delegation still works
   });
 
+  it("A cannot hang its own task under a task of B's that it only sees", async () => {
+    const { call, human } = await bTask();
+    const top = (await call('POST', '/tasks', { title: 'B asked A once', idem_key: 'top', assignee_id: 'a' }, B)).body;
+    const mine = (await call('POST', '/tasks', { title: 'Mine', idem_key: 'mine' }, A)).body;
+    await call('PATCH', `/tasks/${top.id}`, { set: { assignee_id: null }, expected_rev: 1 }, B);
+    expect((await call('GET', `/tasks/${top.id}`, undefined, A)).status).toBe(200); // still readable, no longer A's to change
+    const move = { parent_id: top.id, expected_rev: 1 };
+    expect((await call('POST', `/tasks/${mine.id}/move`, move, A)).status).toBe(403);
+    expect((await call('POST', `/tasks/${mine.id}/move`, move, human)).status).toBe(200);
+  });
+
   it('the owner, the assignee and a human can still act', async () => {
     const { call, human, row } = await bTask();
     const path = `/tasks/${row.id}`;

@@ -1,9 +1,9 @@
 ---
-name: status
+name: status-mentat
 description: Say which Mentat building blocks this agent has (brain, engine, fleet, admin) and which of their synergies are live — read from mentat.json and .mentat/local.json.
 ---
 
-# Skill — `status`
+# Skill — `status-mentat`
 
 **Invoke when** the USER asks what is installed or connected, after installing
 or removing a building block, or when something that should work together
@@ -17,7 +17,7 @@ If `.mentat/bin/mentat_cli.py` is missing, fetch it (it is not committed):
 
 ```bash
 mkdir -p .mentat/bin
-for f in mentat_manifest.py mentat_rules.py mentat_roles.py mentat_cli.py; do curl -fsSL https://raw.githubusercontent.com/lipi4242/mentat/v0.9.3/reference/manifest/$f -o .mentat/bin/$f; done
+for f in mentat_manifest.py mentat_rules.py mentat_roles.py mentat_cli.py; do curl -fsSL https://raw.githubusercontent.com/lipi4242/mentat/v0.9.4/reference/manifest/$f -o .mentat/bin/$f; done
 ```
 
 Then, from the repo root:

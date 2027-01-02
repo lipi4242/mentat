@@ -25,6 +25,7 @@ DIALOGS = (
     ("Choose the text style", "téma (első indítás)", "hasCompletedOnboarding: true a .claude.json-ban"),
     ("Select login method", "bejelentkezés", "a unit nem lát credentialt — `fleet auth <ágens>`"),
     ("Enable Remote Control?", "Remote Control", "remoteDialogSeen: true a .claude.json-ban"),
+    ("Try the new fullscreen renderer?", "teljes képernyős megjelenítő", "fullscreenUpsellSeenCount: 3 a .claude.json-ban"),
 )
 
 

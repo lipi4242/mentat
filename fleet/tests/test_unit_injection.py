@@ -36,6 +36,14 @@ class TestUnitInjection(unittest.TestCase):
             self.assertFalse(dest.exists())
             self.assertFalse((Path(d) / "x.service").exists())
 
+    def test_install_bridge_rejects_a_newline_in_the_env_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            e = {"agent": "a", "session": "a", "rc_name": "a", "workdir": "/home/u/a", "unit": "a.service", "env_file": "a.env",
+                 "bridge": {"env_file": "x.env\nExecStartPre=/bin/x"}}
+            with self.assertRaisesRegex(ValueError, "env_file"):
+                bridge.install_bridge(e, dest_root=Path(d) / "cfg", unit_dir=Path(d) / "units", run=lambda *a, **k: None)
+            self.assertEqual(list(Path(d).iterdir()), [])
+
     def test_tick_value_with_newline_is_rejected(self):
         with self.assertRaises(ValueError):
             tick_schedule._from_engine({"plugins": ["a\nExecStartPre=x"]}, Path(tempfile.gettempdir()))

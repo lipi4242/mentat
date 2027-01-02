@@ -1,4 +1,4 @@
-"""setup --doctor — the installed timer units (on macOS: the LaunchAgent) against what
+"""setup --doctor — the installed timer units (on macOS the LaunchAgent, on Windows the task's files) against what
 `setup --install` would write now.
 
     python3 -m anytime_engine.setup --doctor [--unit-dir DIR]
@@ -18,7 +18,7 @@ from __future__ import annotations
 import difflib
 from pathlib import Path
 
-from . import config, engine_manifest as em, launchd, schedule
+from . import config, engine_manifest as em, launchd, schedule, wintask
 
 FIX = ("fix: put the change into the setup flags (or mentat.json components.engine), then "
        "`python3 -m anytime_engine.setup --install --tz <tz>` rewrites the units")
@@ -52,6 +52,8 @@ def run(unit_dir: str | None) -> int:
     agent = config.repo_root().resolve().name
     if schedule.platform() == "darwin":
         folder, units = launchd.folder(unit_dir), schedule.render_launchd(agent, "hourly", plugins)
+    elif schedule.platform() == "win32":
+        folder, units = wintask.folder(unit_dir), wintask.units(agent, "hourly", plugins, None, unit_dir)
     else:
         folder = Path(unit_dir) if unit_dir else Path.home() / ".config/systemd/user"
         units = schedule.render_systemd(agent, "hourly", "hourly", plugins)
@@ -62,7 +64,7 @@ def run(unit_dir: str | None) -> int:
             bad = True
             lines.append(f"MISSING {fname} ({path}): `setup --install` writes it")
             continue
-        verdict, detail = compare(fname, want, path.read_text(encoding="utf-8"))
+        verdict, detail = compare(fname, want, wintask.read(path))
         bad |= verdict == "HAND-EDITED"
         lines.append(f"{verdict} {fname}" if verdict != "NOTE" else f"NOTE {detail.pop(0)}")
         lines += detail

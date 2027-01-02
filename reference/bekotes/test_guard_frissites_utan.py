@@ -48,6 +48,31 @@ class AfterUpgrade(KerelemBase):
         self.assertRegex(out.getvalue(), r"PLACE 1× \S*/szomszed \(olvas\): a part of it is open already")
         self.assertRegex(out.getvalue(), r"ASK python3 \S+ ker \S*/szomszed/docs --miert")
 
+    def test_only_the_most_used_places_are_asked_for(self):
+        cmds = []
+        for n in range(1, 11):  # the 10th is used most
+            spot = self.home / ("hely%02d" % n)
+            spot.mkdir()
+            cmds += ["cat ~/hely%02d/%d" % (n, i) for i in range(n)]
+            for i in range(n):
+                (spot / str(i)).write_text("a\n", encoding="utf-8")
+        todo = [("s", str(self.root), "Bash", {"command": c}) for c in cmds]
+        with unittest.mock.patch.object(proba, "TEMP", ()), unittest.mock.patch.object(proba, "calls", lambda *a: todo), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            proba.main(["--repo", str(self.root)])
+        ask = next(ln for ln in out.getvalue().splitlines() if ln.startswith("ASK"))
+        self.assertEqual(re.findall(r"hely\d\d", ask), ["hely%02d" % n for n in range(3, 11)])
+        self.assertIn("LATER 3× 2 more places", out.getvalue())
+        self.assertNotIn("hely02", out.getvalue())
+
+    def test_claude_codes_own_files_and_the_folder_the_agent_is_in_are_not_asked_for(self):
+        own = self.home / ".claude-masik"
+        own.mkdir()
+        for name in ("settings.json", "settings.local.json", "history.jsonl"):
+            (own / name).write_text("{}\n", encoding="utf-8")
+        cmds = ["cat ~/.claude-masik/" + n for n in ("settings.json", "settings.local.json", "history.jsonl")]
+        self.assertEqual(self.rehearsed(*cmds, "ls " + str(self.root.parent)), ([], 4))
+
     def test_a_place_that_is_not_on_this_computer_is_not_asked_for(self):
         self.assertEqual(self.rehearsed("cat ~/code/mas/a", "head ~/code/mas/a"), ([], 2))
 

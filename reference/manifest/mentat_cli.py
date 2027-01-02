@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import pathlib
+import subprocess
 import sys
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
@@ -77,6 +78,17 @@ def guard_line(root, manifest):
     return ("szerep-őr: telepítve (%s)" if hu else "role guard: installed (%s)") % role
 
 
+def copy_line(root, manifest):
+    """The whole memory is one folder: say it while no copy leaves this computer. A remote = a copy."""
+    got = subprocess.run(["git", "-C", str(root), "remote"], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace")
+    if got.returncode or got.stdout.strip():
+        return None
+    return ("másolat a gépen kívül: NINCS (a repónak nincs távoli párja)"
+            if rules._get(manifest, "agent", "language") == "hu"
+            else "copy outside this computer: NONE (the repo has no remote)")
+
+
 def status(args):
     root = pathlib.Path(args.repo)
     result = mm.evaluate_root(root)
@@ -91,8 +103,7 @@ def status(args):
         print("Elements:")
         for elem in rules.ELEMENTS:
             print("  " + _element_line(elem, result, manifest))
-        line = guard_line(root, manifest)
-        if line:
+        for line in filter(None, (guard_line(root, manifest), copy_line(root, manifest))):
             print("  " + line)
         print("Synergies:")
         for pair, live in result["synergies"].items():

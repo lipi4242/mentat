@@ -1,5 +1,5 @@
-"""The one Bash a checkout without its guard tools may run (#315 follow-up): UPGRADE step 2's
-download line, in exactly its documented shape. FETCH is python source that defines fetch(command)
+"""The two Bash calls a checkout without its guard tools may run (#315 follow-up): reading the UPGRADE page
+(`curl -fsSL <its address at a vX.Y.Z tag>`, nothing else) and its step 2 download line, in exactly its shape. FETCH is python source that defines fetch(command)
 -> bool; szerep_hook.py puts it into the settings.json fallback (a `python3 -I -c` in a double-quoted
 sh string, so it holds no double quote, dollar, backtick or backslash).
 
@@ -12,6 +12,23 @@ token is bare or wholly double-quoted; one brace list may be the url's last segm
 for chaining, substitution, redirection, globbing or quoting tricks (; | & < > ( ) $ backtick
 backslash newline tab single-quote * ? [ ] ~) is a deny, and so is anything not in this shape.
 """
+import re
+
+OFFICIAL = re.compile(r"https://raw\.githubusercontent\.com/lipi4242/mentat/v\d+\.\d+\.\d+/"
+                      r"(reference|skills)/(?!\S*\.\.)[\w./${},-]+")
+
+
+def official(cmd, cwd):
+    """Every curl/wget in the command takes only a released Mentat file (the documented install lines)."""
+    from szerep_bash import commands
+    for name, words, *_ in commands(cmd, cwd):
+        if name in ("curl", "wget"):
+            urls = [w for before, w in zip(words, words[1:]) if w[:1] != "-" and before != "-o"]
+            if not urls or any(w[:1] == "-" and w not in ("-o", "-fsSL", "--fail-early", "--create-dirs") for w in words[1:]) \
+                    or not all(OFFICIAL.fullmatch(u) for u in urls):
+                return False
+    return True
+
 
 FETCH = """
 Q=chr(34)
@@ -23,6 +40,8 @@ def un(x):
         return x,False
     return (x[1:-1],True) if len(x)>2 and x[0]==Q and x[-1]==Q and Q not in x[1:-1] else (None,False)
 def fetch(c):
+    if re.fullmatch('curl -fsSL '+U.partition('(')[0]+'UPGRADE([.]hu)?[.]md',c):
+        return True
     a,_,b=c.partition(' && ')
     if b and not re.fullmatch('python3 -I [.]mentat/bin/mentat_upgrade[.]py plan --lang (hu|en)',b):
         return False

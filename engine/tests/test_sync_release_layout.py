@@ -3,6 +3,7 @@
 still carry both; a fresh install stopped here before (0.5.0 smoke)."""
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,7 @@ if not (ENGINE / "sync-to.sh").is_file():  # the vendored copy in an agent repo 
     raise unittest.SkipTest("sync-to.sh not present (vendored copy)")
 
 
+@unittest.skipIf(sys.platform == "win32", "POSIX PATH; Git Bash is tried live")
 class SyncReleaseLayout(unittest.TestCase):
     def _run(self, keep_next_to_script: bool, at_root: bool, extra=()):
         tmp = Path(tempfile.mkdtemp())

@@ -8,6 +8,13 @@ import { handleId, KINDS } from './kinds';
 import { visibleWhere } from './visible';
 import { parseRefText } from './refs';
 
+// An archived list takes what is under it along: the children keep their own flag (reopening the
+// list must not have to guess it), so archived=0 looks up the tree. UNION stops on a cycle.
+const NO_ARCHIVED_ANCESTOR = `NOT EXISTS (WITH RECURSIVE up(id, parent_id, archived) AS (
+  SELECT p.id, p.parent_id, p.archived FROM todo_task p WHERE p.id = t.parent_id
+  UNION SELECT p.id, p.parent_id, p.archived FROM todo_task p JOIN up ON p.id = up.parent_id)
+  SELECT 1 FROM up WHERE archived = 1)`;
+
 export type TaskQuery = { sql: string; args: (string | number)[] };
 
 export async function taskQuery(c: Context<TodoEnv>): Promise<TaskQuery> {
@@ -35,6 +42,7 @@ export async function taskQuery(c: Context<TodoEnv>): Promise<TaskQuery> {
   if (q.archived !== undefined) {
     if (q.archived !== '0' && q.archived !== '1') throw new Problem('archived must be 0 or 1');
     where.push('t.archived = ?'); args.push(Number(q.archived));
+    if (q.archived === '0') where.push(NO_ARCHIVED_ANCESTOR);
   }
   if (q.older_than !== undefined) {
     if (!/^\d{1,5}$/.test(q.older_than)) throw new Problem('older_than must be a number of days');

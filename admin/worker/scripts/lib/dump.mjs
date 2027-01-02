@@ -104,9 +104,10 @@ export function planRestore(dump, { only } = {}) {
 /**
  * Refuse to restore over existing rows or into a table the target lacks.
  * Restore fills a freshly migrated instance; merging into live data is a
- * different operation and is deliberately not offered.
+ * different operation and is deliberately not offered. With the `dump`, a column the
+ * target no longer has is refused too: a migration removed it since the export.
  */
-export async function assertRestorable(queryMany, tables) {
+export async function assertRestorable(queryMany, tables, dump) {
   const present = await listTables(queryMany);
   const missing = tables.filter((t) => !present.includes(t));
   if (missing.length) {
@@ -115,6 +116,19 @@ export async function assertRestorable(queryMany, tables) {
   const counts = await queryMany(tables.map((t) => `SELECT count(*) AS n FROM ${ident(t)}`));
   const busy = tables.filter((t, i) => counts[i][0].n > 0);
   if (busy.length) throw new Error(`target table(s) not empty: ${busy.join(', ')} — restore only fills a fresh instance`);
+  if (dump) await assertSameColumns(queryMany, tables, dump);
+}
+
+async function assertSameColumns(queryMany, tables, dump) {
+  const info = await queryMany(tables.map((t) => `SELECT name FROM pragma_table_info(${str(t)})`));
+  const gone = tables.flatMap((t, i) => {
+    const has = new Set(info[i].map((r) => r.name));
+    return Object.keys(dump.tables[t]?.[0] ?? {}).filter((c) => !has.has(c)).map((c) => `${t}.${c}`);
+  });
+  if (!gone.length) return;
+  const last = (dump.migrations ?? []).at(-1);
+  throw new Error(`this export is older than the target's schema, which no longer has ${gone.join(', ')}; nothing was written. ` +
+    `It fits a database migrated up to ${last ?? 'the version it was taken from'}: restore it with the release of Mentat that made it`);
 }
 
 /** The restore as one SQL script: foreign keys checked at commit, parents first. */

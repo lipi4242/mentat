@@ -126,7 +126,7 @@ Egy tételnek egy gazdája van, a típusa szerint: a backlog-tétel a PM-é akko
 - Küldés és naptár-írás a szerep-őr naplójában nulla.
 - A gazda által javított tényállítások (rossz időpont, nem létező esemény) aránya csökken.
 
-**Eszközök.** `mentat_brain.py due/find/new`, a todo CLI, levél- és naptár-olvasás, a `status` skill.
+**Eszközök.** `mentat_brain.py due/find/new`, a todo CLI, levél- és naptár-olvasás, a `status-mentat` skill.
 
 **Alap ütem.** Óránkénti tick, napi egy reggeli összefoglaló; üzenetre azonnal.
 

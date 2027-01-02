@@ -22,7 +22,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from anytime_engine import mentat_manifest as mm
+from anytime_engine import mentat_manifest as mm, web
 
 from .source import CasesUnavailable
 
@@ -57,7 +57,7 @@ def _get(url: str, token: str, path: str) -> list[dict[str, Any]]:
     req = urllib.request.Request(url + path, headers={"X-Mentat-Token": token,
                                                       "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+        with web.send(req, timeout=TIMEOUT_S) as resp:
             rows = json.load(resp)
     except urllib.error.HTTPError as e:
         raise CasesUnavailable(f"admin refused the request: HTTP {e.code} on {path}") from None

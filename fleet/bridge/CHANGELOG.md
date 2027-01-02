@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.6.0 — ki írta, és idegen szöveg nélkül
+
+- **Két új jel a fejlécben:** `továbbított` és `boton át`. Ami így jön, idézett anyag; egy továbbított
+  „igen” nem dönt el semmit (`docs/protocol.md`). Név vagy szöveg nem hozhat létre második fejlécet.
+- **Idegentől csak az azonosítók maradnak** a naplóban, naponta legfeljebb 1000 sor; amit a híd ír,
+  csak a tulajdonosa olvashatja.
+- **Az ébresztő sor visszatartja az idegen címet,** ha az ágensnek van bizalmi listája.
+- **Az engedélykérés kimondja,** hogy magát a parancsot nem mutatja, a leírás az ágens szövege.
+- **Az ágens saját számozott listája** nem számít többé engedélykérő ablaknak.
+- A todo-token titkosítatlan http-n csak erre a gépre vagy magánhálózatra megy.
+
+## 2.5.1 — 2026-12-28
+
+- Újraküldés előtt az ágens többi beszélgetésében is megkeresi az üzenetet.
+
 ## 2.5.0 — 2026-12-23 — a híd saját üzenetei újragondolva
 
 - **Engedélykérés gombokkal.** Az üzenet emberi mondatokban mondja el, mit csinálna az ágens, melyik

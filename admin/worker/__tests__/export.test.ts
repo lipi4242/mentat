@@ -81,6 +81,14 @@ describe('export → restore', () => {
     await expect(assertRestorable(runner(dst), planRestore(dump, { only: ['cases_case'] }))).resolves.toBeUndefined();
   });
 
+  it('refuses an export from before a migration that removed a column, and writes nothing', async () => {
+    const src = seeded();
+    src.exec(`ALTER TABLE cases_case ADD COLUMN waiting_on TEXT`); // the older schema still had it
+    const dump = await exportDb(runner(src));
+    const { raw: dst } = makeDb();
+    await expect(assertRestorable(runner(dst), planRestore(dump), dump)).rejects.toThrow(/older than.*cases_case\.waiting_on.*nothing was written/);
+  });
+
   it('rejects a file that is not an export of this format and version', () => {
     expect(() => planRestore({ format: 'other' })).toThrow(/not a/);
     expect(() => planRestore({ format: 'mentat-admin-export', version: 2 })).toThrow(/version/);

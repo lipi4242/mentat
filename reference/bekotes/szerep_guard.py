@@ -96,8 +96,7 @@ def session_start(data):
         text = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
         if ".mentat/" not in text.split():
             ignore.write_bytes((text + ("" if text.endswith("\n") or not text else "\n") + ".mentat/\n").encode("utf-8"))
-    default = (manifest(root).get("roles") or {}).get("default")
-    if res["role"] == default:
+    if res["role"] == (manifest(root).get("roles") or {}).get("default"):
         return None
     return "Szerep ebben a futásban: %s (%s) — utasításai: %s" % (
         res["role"], res["source"], res["file"])
@@ -112,7 +111,7 @@ def f41_note(data):
 def main(argv):
     if "--post" in argv:
         try:
-            post_tool_use(json.loads(sys.stdin.read() or "{}"))
+            post_tool_use(szerep_dontes.as_shell(json.loads(sys.stdin.read() or "{}")))
         except Exception:  # noqa: BLE001 - recording consent never blocks a finished call
             pass
         return 0
@@ -131,7 +130,8 @@ def main(argv):
         return 0
     if session:
         try:
-            ctx = " ".join(x for x in (session_start(data), f41_note(data), __import__("szerep_start_sched").note(data)) if x)
+            ctx = " ".join(x for x in (session_start(data), f41_note(data), __import__("szerep_start_sched").note(data),
+                                 __import__("szerep_ujdonsag").note(find_root(data) or boundary_root())) if x)
         except Exception as e:
             ctx = "A szerep-őr indítási hibája (%s): minden eszköz tiltott lesz." % e
         if ctx:
@@ -139,7 +139,7 @@ def main(argv):
                                                      "additionalContext": ctx}}))
         return 0
     try:
-        out = pre_tool_use(data)
+        out = pre_tool_use(szerep_dontes.as_shell(data))
     except Exception as e:  # any failure denies: safe default
         out = deny_out("A szerep-őr hibája (%s), ezért az eszköz tiltott." % e)
     if out:

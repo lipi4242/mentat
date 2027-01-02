@@ -110,7 +110,7 @@ def own_files(root, lang):
     rels = ["AGENTS.md", "CLAUDE.md", ".gitignore", "mentat.json", ".claude/settings.json", ".claude/commands/whoami.md",
             ".claude/commands/mentat.md"]
     rels += ["%s/_meta.md" % d for d in layout(lang, root)["dirs"]] + mentat_skills.written(lang)
-    return [r for r in rels if (root / r).exists()]
+    return [r for r in rels if (root / r).exists()] + mentat_skills.retired(root)
 
 
 def commit(root, lang):

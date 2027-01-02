@@ -1,7 +1,7 @@
 """`fleet capabilities` — a képességfa flotta-oldala (3. fázis, 2. PR).
 
     collect()                 ezen a boxon minden ágens jóváhagyott exportja → ~/.config/fleet/capabilities/
-    collect_if_due()          naponta egyszer (a reconcile main-je hívja; hiba nem zavarja a reconcile-t)
+    collect_if_due()          naponta egyszer (a reconcile_after hívja; hiba nem zavarja a reconcile-t)
     find(as_agent, query)     amit a kérdező láthat: ugyanazon a boxon a TÖBBI ágens tételei
 
 Az ágens a saját repójában futtatja a bootstrap `where --export`-ját (csak id, availability,

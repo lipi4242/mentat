@@ -124,10 +124,10 @@ def cmd_postcheck(a) -> int:
 
 
 def cmd_reconcile(a) -> int:
-    from fleet.reconcile import reconcile
-    rep = reconcile(observe=a.observe, only=a.agent, fast=a.fast)
-    for line in rep["lines"]:
-        print(line)
+    from fleet import reconcile, reconcile_after
+    rep = reconcile.reconcile(observe=a.observe, only=a.agent, fast=a.fast)
+    print("\n".join(rep["lines"]), end="\n" if rep["lines"] else "")
+    reconcile_after.run(rep, whole=not (a.fast or a.agent))   # a timer EZT az utat futtatja
     return 0
 
 

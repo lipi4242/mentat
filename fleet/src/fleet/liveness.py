@@ -66,6 +66,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from fleet import transcript_line
 
 #: How stale a transcript may be and still count as "this agent is alive".
 #: Well inside the tick-derived staleness threshold of the default period
@@ -306,10 +307,9 @@ def marker_age_s(session_id: str, marker: str, now: float | None = None) -> floa
             tail = f.read().decode("utf-8", "replace")
     except OSError:
         return None
-
     stamp = None
     for line in tail.splitlines():
-        if marker in line:
+        if marker in line and not transcript_line.quotes(line):
             m = re.search(r'"timestamp":"([^"]+)"', line)
             if m:
                 stamp = m.group(1)

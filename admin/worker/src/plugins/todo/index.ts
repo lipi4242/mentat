@@ -1,4 +1,5 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import type { AdminPlugin } from '../../core/plugin';
 import { authenticate } from './auth';
 import { maskParentIds } from './mask-parent';
@@ -21,6 +22,11 @@ import { registerFlow } from './flow-routes';
 import { registerImport } from './import';
 import { registerRefs } from './refs';
 import { registerCloseRef } from './close-ref';
+const MB = 1024 * 1024;
+const tooLarge = (c: Context) => c.json({ error: 'body is too large' }, 413);
+// A token holder cannot fill the database or the worker's memory with one request; an import carries more.
+const normal = bodyLimit({ maxSize: MB, onError: tooLarge });
+const importing = bodyLimit({ maxSize: 10 * MB, onError: tooLarge });
 export const todoPlugin: AdminPlugin = {
   id: 'todo', migrationBand: [400, 499],
   tables: ['todo_principal','todo_task','todo_label','todo_task_label','todo_dep','todo_comment','todo_mention','todo_event',
@@ -28,6 +34,7 @@ export const todoPlugin: AdminPlugin = {
   registerRoutes(app) {
     const routes = new Hono<TodoEnv>();
     routes.use('*', authenticate);
+    routes.use('*', (c, next) => (c.req.path.endsWith('/import') ? importing : normal)(c, next));
     routes.use('*', maskParentIds);
     routes.onError((error, c) => {
       if (error instanceof Problem) return c.json({ error: error.message, ...(error.current ? { current: error.current } : {}) }, error.status);

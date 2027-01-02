@@ -14,6 +14,7 @@ KINDS_EN = {
     "force-push": "git push --force (it rewrites the remote history)",
     "titok": "reading the content of .env or a key file",
     "post": "sending data (curl/wget POST, or mail) to an outside address",
+    "gyerek": "starting another Claude without the guard (a flag that turns protection off, or another folder)",
     "env": "overriding a protected environment variable",
     "git-config": "overriding git settings (-c, config, sparse-checkout)",
     "db-iras": "writing to a database straight from the command line instead of the app's own path",
@@ -21,7 +22,7 @@ KINDS_EN = {
                    "`python3 .mentat/bin/mentat_brain.py where --find \"<the request>\"`, then `where --decide`",
     "identitas": "the USER's identifier (e-mail) would go to a third party; leave it out, the APIs work without it",
     "elsofel": "adding the lines named in the command to your own places (elsofel.txt under ~/.mentat)",
-    "beallitas": "changing the guard's or the product's own code, its folders or the hook settings",
+    "beallitas": "changing the guard's or the product's own code, its folders, the hook settings, .mcp.json or .git/hooks",
     "szerver": "a server or a command that never ends blocks the turn: run it once (`tail -n 50`, `ping -c 3`, `up -d`), "
                "or `python3 .mentat/bin/mentat_serve.py start <name> --dir <folder> | [--port <port>] -- <command>`",
 }

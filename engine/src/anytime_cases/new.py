@@ -68,6 +68,8 @@ def main(argv: list[str] | None = None) -> int:
     root = config.repo_root().resolve()
     try:
         date.fromisoformat(a.due)
+        if a.slug and not re.fullmatch(r"\w[\w.-]{0,80}", a.slug):
+            raise ValueError("--slug is a file name: letters, digits, - and _ only")
         if a.recurrence and not a.anchor:
             raise ValueError("--recurrence needs --anchor")
         case_id = ulid()

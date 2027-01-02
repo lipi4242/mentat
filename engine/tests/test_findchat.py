@@ -121,7 +121,8 @@ class TestFindChat(Base):
         self.assertIn(f"TELEGRAM_CHAT_ID={ALLOWED}\n", text)
         self.assertNotIn("TELEGRAM_CHAT_ID=42", text)
         self.assertIn("TELEGRAM_BOT_TOKEN=", text)
-        self.assertEqual(stat.S_IMODE(env.stat().st_mode), 0o600)
+        if os.name != "nt":
+            self.assertEqual(stat.S_IMODE(env.stat().st_mode), 0o600)
         self.assertEqual([p.name for p in self.root.iterdir() if p.name.startswith(".env.")], [])
 
     def test_group_id_counts_as_allowed(self):

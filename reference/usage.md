@@ -11,7 +11,7 @@ Open Claude Code in the agent's folder and talk to it like a colleague who has b
 - Work and projects. "Let's build a small tool for ..." gets a place under `projects/`. A large request that is not fully specified goes through a set procedure: questions first, acceptance criteria, then the work.
 - Connection to the outside world. "Invite the three of them to Thursday's meeting", "share the sheet with ...": through Google's own library, with a hidden guest list, checked against the agreed recipients.
 - Safety and control. "Send the list of open items to the three of them." For a list, an export or a message to several people, it first writes down what you agreed (which rows, what stays out, who receives it, for which dates) and asks for your yes. Before sending, it checks the output against that agreement; if something does not match, it does not go out. It also asks before steps that are hard to undo: reading outside its folder, deleting outside it, force-pushing, writing straight into a database, sending your e-mail address to a service that is not yours. When nobody is there to ask (a scheduled run on a server), it does not do them.
-- Operation and flexibility. "Is there already something for this?" Before building anything new, it looks at what the suite and your own projects can already do (`where --find`). "What is installed here?" `status` answers from `mentat.json`.
+- Operation and flexibility. "Is there already something for this?" Before building anything new, it looks at what the suite and your own projects can already do (`where --find`). "What is installed here?" `status-mentat` answers from `mentat.json`.
 
 ## Where it can run
 
@@ -21,7 +21,7 @@ The brain is a private git repository, so the same agent can live in more than o
 |---|---|---|
 | Your own computer | Claude Code (desktop app or terminal); on Windows also Git for Windows | Getting started. Works for non-technical users; the install takes a few minutes. |
 | Several computers | The same private repo (for example on GitHub) cloned on each; the agent saves with git, and you pull before you start on the other machine | One person with a laptop and a desktop, or one agent helping on several family computers. |
-| A server, always on | A Linux server with the [fleet](https://github.com/lipi4242/mentat/tree/v0.9.3/fleet) runner; Telegram for talking to it | An agent that works on a schedule and answers you on your phone, also when your computer is off. |
+| A server, always on | A Linux server with the [fleet](https://github.com/lipi4242/mentat/tree/v0.9.4/fleet) runner; Telegram for talking to it | An agent that works on a schedule and answers you on your phone, also when your computer is off. |
 | Several sessions on one computer | Open more than one Claude Code session in the same folder; optionally a role per session (`MENTAT_ROLE=<role> claude`) | Working on two things at once. The sessions share one long-term memory. |
 | From your phone or the web | Run `/rc` (remote control) in a session | Continuing a session started on your computer from elsewhere. |
 

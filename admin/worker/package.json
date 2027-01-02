@@ -1,6 +1,6 @@
 {
   "name": "mentat-admin-api",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "private": true,
   "type": "module",
   "scripts": {
@@ -42,6 +42,6 @@
     "node": ">=22"
   },
   "overrides": {
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   }
 }

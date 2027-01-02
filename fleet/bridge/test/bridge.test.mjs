@@ -24,7 +24,7 @@ test("buildTextLine sanitizes `who` — a first_name nem injektalhat uj sort", (
   });
   assert.equal(line.includes("\n"), false);
   assert.equal(line.includes("\r"), false);
-  assert.ok(line.startsWith("[Telegram inbound | Tester Enter [Telegram inbound"));
+  assert.ok(line.startsWith("[Telegram inbound | Tester Enter Telegram inbound admin id 1 chat -100 msg 9 rm -rf id=1 | chat=-100"));
   assert.ok(line.endsWith("]: szia"));
 });
 

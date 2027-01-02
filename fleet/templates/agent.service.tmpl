@@ -9,6 +9,10 @@
 # A launcher ELŐSZÖR törli az örökölt CLAUDE_CODE_OAUTH_TOKEN-t (a systemd manager és a közös
 # tmux-szerver környezete régi tokent hozhatna): a token csak a claude-auth.env-ből (régi
 # telepítésnél az env-fájlból) jöhet, különben a credential-fájl dönt.
+# Ugyanezért ELŐTTE minden örökölt változót töröl, ami nem a rendszeré (név szerinti engedélylista): a közös
+# tmux-szerver környezete azé az ágensé, amelyik a szervert indította, így annak a kulcsai minden
+# később induló ágenshez eljutnának. Ami egy ágensnek kell, az a saját env-fájljában áll
+# (registry `env_files` / `extra_env_files`); egy kézi drop-in EnvironmentFile-ja nem elég.
 # A <workdir>/.mentat/model.env (MENTAT_MODEL) az agy modellváltójáé (skills/model): ha van,
 # az felülírja a registry modelljét — különben egy teljes Claude-azonosító
 # (--model claude-…) az OpenRouteren valódi Claude-ot hívna.
@@ -27,7 +31,7 @@ Environment=CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000
 Environment=PATH=%h/.bun/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 @@ACCOUNT_ENV@@UnsetEnvironment=ANTHROPIC_API_KEY CLAUDE_API_KEY CLAUDE_CODE_OAUTH_TOKEN
 @@ENV_FILE_LINES@@
-@@EXECSTARTPRE@@ExecStart=/usr/bin/tmux new-session -d -s @@SESSION@@ -c @@WORKDIR@@ /bin/sh -c 'set -a; unset CLAUDE_CODE_OAUTH_TOKEN; @@ENV_FILE_SOURCES@@ if [ -r %h/.config/@@AGENT@@/claude-auth.env ]; then . %h/.config/@@AGENT@@/claude-auth.env; fi; if [ -r @@WORKDIR@@/.mentat/model.env ]; then . @@WORKDIR@@/.mentat/model.env; fi; set +a; m=@@MODEL@@; if [ -n "$MENTAT_MODEL" ]; then m="$MENTAT_MODEL"; fi; unset ANTHROPIC_API_KEY CLAUDE_API_KEY; @@ACCOUNT_SHELL@@ export FLEET_AGENT=@@AGENT@@; sid=$(cat %h/.config/@@AGENT@@/session.id 2>/dev/null); if [ -n "$sid" ] && ls %h/.claude/projects/*/"$sid".jsonl >/dev/null 2>&1; then %h/.local/bin/claude @@FLAGS@@ --model "$m" --resume "$sid" || exec %h/.local/bin/claude @@FLAGS@@ --model "$m"; else exec %h/.local/bin/claude @@FLAGS@@ --model "$m"; fi'
+@@EXECSTARTPRE@@ExecStart=/usr/bin/tmux new-session -d -s @@SESSION@@ -c @@WORKDIR@@ /bin/sh -c 'unset $(env | grep -oE "^[A-Za-z_][A-Za-z0-9_]*=" | tr -d = | grep -vxE "@@ENV_KEEP@@"); set -a; unset CLAUDE_CODE_OAUTH_TOKEN; @@ENV_FILE_SOURCES@@ if [ -r %h/.config/@@AGENT@@/claude-auth.env ]; then . %h/.config/@@AGENT@@/claude-auth.env; fi; if [ -r @@WORKDIR@@/.mentat/model.env ]; then . @@WORKDIR@@/.mentat/model.env; fi; set +a; m=@@MODEL@@; if [ -n "$MENTAT_MODEL" ]; then m="$MENTAT_MODEL"; fi; unset ANTHROPIC_API_KEY CLAUDE_API_KEY; @@ACCOUNT_SHELL@@ export FLEET_AGENT=@@AGENT@@; sid=$(cat %h/.config/@@AGENT@@/session.id 2>/dev/null); if [ -n "$sid" ] && ls %h/.claude/projects/*/"$sid".jsonl >/dev/null 2>&1; then %h/.local/bin/claude @@FLAGS@@ --model "$m" --resume "$sid" || exec %h/.local/bin/claude @@FLAGS@@ --model "$m"; else exec %h/.local/bin/claude @@FLAGS@@ --model "$m"; fi'
 @@EXECSTARTPOST@@ExecStop=/usr/bin/tmux kill-session -t =@@SESSION@@
 
 [Install]

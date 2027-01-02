@@ -15,13 +15,16 @@ import argparse
 import hashlib
 import json
 import pathlib
+import subprocess
 import sys
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
 
 HERE = pathlib.Path(__file__).resolve().parent
-SKILLS = ("develop", "subagent", "status", "backlog", "model", "bug-report", "terv")
+SKILLS = ("develop", "subagent", "status-mentat", "backlog", "model-mentat", "bug-report", "terv")
+RENAMED = {"model": "model-mentat", "status": "status-mentat"}  # Claude Code has a /model and a /status of its own, and those win
 STATE = pathlib.Path(".mentat") / "state" / "skills.json"
+MOVED = "skill:  a %s új neve: %s; a régit %s"
 KEPT = "a %s kézzel módosult, nem írtam felül; az új változat: %s (eltérés: diff -u %s %s)"
 
 
@@ -65,6 +68,29 @@ def _put(root, state, log, key, new_path, where):
     log.append("skill:  %s" % where)
 
 
+def _retire(root, state, log):
+    """A renamed skill leaves its old folder, unless the USER edited it (then it stays, and we say so)."""
+    for old, new in RENAMED.items():
+        have, was = root / rel(old), state.pop(old, None)
+        if was and have.is_file() and (root / rel(new)).is_file():
+            mine = _sha(have.read_bytes()) != was
+            if not mine:
+                have.unlink()
+                if not any(have.parent.iterdir()):
+                    have.parent.rmdir()
+            log.append(MOVED % (rel(old).as_posix(), new, "te módosítottad, ezért meghagytam" if mine else "töröltem"))
+
+
+def retired(root):
+    """The old paths that are gone from the folder but still in git: the same commit removes them."""
+    gone = [r for r in (rel(n).as_posix() for n in RENAMED) if not (root / r).exists()]
+    try:
+        got = subprocess.run(["git", "-C", str(root), "ls-files", "--", *gone], capture_output=True, text=True, encoding="utf-8")
+    except OSError:
+        return []
+    return got.stdout.splitlines() if gone else []
+
+
 def siblings(src, name, lang):
     """The skill's own files that go beside its SKILL.md (backlog: verbs, ac-form)."""
     return [f for f in sorted(src.joinpath(name).glob("*.%s.md" % lang)) if not f.name.startswith("SKILL.")]
@@ -91,6 +117,7 @@ def install(root, lang, src=None):
         _put(root, state, log, name, new_path, rel(name))
         for f in siblings(src, name, lang):
             _put(root, state, log, "%s/%s" % (name, f.name), f, rel(name).parent / f.name)
+    _retire(root, state, log)
     if (root / ".mentat").is_dir():  # an installed brain; a bare scaffold gets no state folder
         (root / STATE).parent.mkdir(exist_ok=True)
         (root / STATE).write_bytes((json.dumps(state, indent=2, sort_keys=True) + "\n").encode("utf-8"))

@@ -123,7 +123,7 @@ def _script(runner, args, wd, depth):
 
 
 def blocks(tool, inp, cwd):
-    if tool != "Bash":
+    if tool != "Bash" or inp.get("waits") is False:  # Monitor watches beside the turn
         return False
     wrapped = None
     for _name, words, _wd, _redir, _assigned in commands(str(inp.get("command", "")), cwd):

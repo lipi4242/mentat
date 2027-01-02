@@ -110,6 +110,17 @@ class Verify(unittest.TestCase):
         self.assertIn("bekotes/x.py", mv.verify(self.bin))
         self.assertTrue((self.bin / "bekotes" / "x.py").exists())
 
+    def test_planted_bytecode_is_emptied_or_stops(self):  # a .pyc runs in place of the checked .py
+        cache = self.bin / "bekotes" / "__pycache__"
+        cache.mkdir(exist_ok=True)
+        (cache / "szerep_kapu.cpython-313.pyc").write_bytes(b"planted")
+        self.assertIsNone(mv.verify(self.bin))
+        self.assertFalse(cache.exists())
+        for name in ("json.pyc", "json.abi3.so", "json.pyd"):  # importable without any .py
+            (self.bin / name).write_bytes(b"planted")
+            self.assertIn(name, mv.verify(self.bin))
+            (self.bin / name).unlink()
+
     def test_a_tool_a_later_step_fetches_passes(self):  # google.md downloads more into .mentat/bin/
         shutil.copyfile(HERE / "mentat_google.py", self.bin / "mentat_google.py")
         self.assertIsNone(mv.verify(self.bin))

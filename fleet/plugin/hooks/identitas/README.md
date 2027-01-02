@@ -11,13 +11,18 @@ kérdés nélkül. Interaktív módban kérdez, headless módban (flotta, `-p`, 
 - **Első fél:** a saját e-mail-domain, a GitHub (commit, push, a saját fiók repói), a
   Google API-k, az Anthropic, a Cloudflare API, localhost, plusz `~/.mentat/elsofel.txt`
   (soronként egy host-minta, `github:<login>` vagy `mcp__<szerver>__` előtag).
+- **Közös host, idegen bérlő:** más repójába író `gh` (`-R`, `--repo=`, `GH_REPO`, `gh api`) vagy GitHub
+  API-hívás és a nyilvános gist nem első fél; az olvasás nem számít. A közös Google-tárolók
+  (`storage.googleapis.com`, Firebase, Pub/Sub) csak a saját sorukkal azok, `*.googleapis.com` nem elég.
+  A `--resolve`, a `--connect-to`, a proxy és a `Host:` fejléc mögötti gép is cél (`celgep.py`).
 - **Mód kényszerítése:** `MENTAT_ID_KAPU=ask` (mindig kérdez) vagy `deny`.
 - **Az ágens nem írhatja** a cache-t, a két fájlt és a `~/.mentat/bin/identitas-kapu/` kódot
   (`vedett.py`): csak az ÍRÁS akad meg, a futtatás és az olvasás szabad, a repó saját
   `.mentat/bin`-je és `.claude/settings.json`-ja nem a kapué. A felhasználói Claude-beállítás
   (`~/.claude*/settings*.json`, `CLAUDE_CONFIG_DIR`) írása kérdés (headless: tilt).
 - **Ismert korlátok** (tesztek rögzítik): futás közben összerakott, megfordított vagy
-  karakterenként összefűzött érték; letöltött szkript. Ezekre a visszamenőleges szkenner
+  karakterenként összefűzött érték; letöltött szkript. `-R` nélkül a `gh` a mappa repójába ír, ezt a
+  kapu nem nézi meg; a csomagkezelők feltöltése (`npm publish`, `twine`) nem számít hálózatnak. Ezekre a visszamenőleges szkenner
   és a fleet doctor való.
 
 - **Dupla kapu ellen:** a plugin a `--instance plugin` kapcsolóval fut; ha a felhasználói szintű

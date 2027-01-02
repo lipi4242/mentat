@@ -524,22 +524,8 @@ def main() -> int:
     r = reconcile(observe="--observe" in sys.argv, fast="--fast" in sys.argv)
     for line in r["lines"]:
         print(line)
-    if r["mode"] == "ACT" and "--fast" not in sys.argv:
-        try:  # the capability tree, once a day; it never disturbs the reconcile
-            from fleet import capabilities
-            if capabilities.collect_if_due():
-                print("képességfa: begyűjtve")
-        except Exception as e:  # noqa: BLE001
-            print("képességfa: a begyűjtés hibája (%s)" % type(e).__name__)
-        from fleet import box_followup   # a kihagyott frissítés befejezése + a lemaradás-riasztás
-        for line in box_followup.sweep():
-            print(line)
-        try:  # 11-07: alapfunkció-próba ágensenként, jelentés a központi flotta-ellenőrzésnek
-            from fleet import kepesseg_riaszt
-            for line in kepesseg_riaszt.sweep():
-                print(line)
-        except Exception as e:  # noqa: BLE001
-            print("képesség-próba: hiba (%s)" % type(e).__name__)
+    from fleet import reconcile_after
+    reconcile_after.run(r, whole="--fast" not in sys.argv)
     return 0
 
 

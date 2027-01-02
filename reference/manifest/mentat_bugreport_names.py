@@ -1,5 +1,6 @@
 """The address and private-name half of the bug-report redaction (mentat_bugreport_redact.py):
-IPv4 and IPv6 addresses outside the documentation ranges, and whole-word private names.
+IPv4 and IPv6 addresses outside the documentation ranges, whole-word private names, and the secrets
+a URL carries by its shape alone (webhook path, bot path, signature, token segment), no key name near.
 """
 import ipaddress
 import re
@@ -9,6 +10,28 @@ IPV6 = re.compile(r"(?<![0-9A-Fa-f:.])\[?((?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{
 DOC_NETS = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "0.0.0.0/32", "192.0.2.0/24",
                                               "198.51.100.0/24", "203.0.113.0/24", "::1/128", "::/128",
                                               "2001:db8::/32")]
+
+
+MIXED = r"(?=[\w+/=-]*\d)(?=[\w+/=-]*[a-z])(?=[\w+/=-]*[A-Z])"  # digit, lower and upper case: not a word
+
+
+def _segments(m):
+    """A URL with every token-like path segment (20+ characters, mixed) replaced; its words stay."""
+    return re.sub(r"(?<=/)" + MIXED.replace("/", "") + r"[\w+=-]{20,}", "<redacted>", m.group(0))
+
+
+URL_RULES = [
+    ("webhook", re.compile(r"(?i)(https?://(?:hooks\.slack\.com|(?:\w+\.)?discord(?:app)?\.com/api/webhooks|[\w.-]+\.webhook\.office\.com"
+                           r"|hooks\.zapier\.com|maker\.ifttt\.com|[\w.-]+\.logic\.azure\.com|chat\.googleapis\.com)/)(?!<redacted>)[^\s\"'<>]+"),
+     r"\1<redacted>"),
+    ("bot path", re.compile(r"(?i)(/bot)(?!<)[\w:%-]{10,}"), r"\1<redacted>"),
+    ("signed link", re.compile(r"(?i)([?&](?:x-(?:amz|goog)-[\w-]+|sig|signature|hmac|awsaccesskeyid)=)(?!<redacted>)[^\s&#\"'<>]+"), r"\1<redacted>"),
+    ("sign-in code", re.compile(r"(?i)([?&](?:code|state|nonce|ticket|assertion)=)(?!<redacted>)[^\s&#\"'<>]{8,}"), r"\1<redacted>"),
+    ("google token", re.compile(r"\bya29\.[\w.-]{8,}|(?<![\w/])1//0[\w-]{8,}"), "<token>"),
+    ("url token", re.compile(r"(?i)\bhttps?://[^\s\"'<>]+(?:<redacted>[^\s\"'<>]*)*"), _segments),
+    ("dotted token", re.compile(r"(?<=[\w]\.)" + MIXED.replace("+/=", "") + r"[\w-]{32,}"), "<long value>"),
+    ("aws secret", re.compile(r"(?<![\w+/=.-])(?=[\w/]*[+/])" + MIXED + r"[A-Za-z0-9+/]{40}(?![\w+/=.-])"), "<redacted>"),
+]
 
 
 def _ip6(m):

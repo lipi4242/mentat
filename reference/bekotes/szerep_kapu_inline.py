@@ -1,7 +1,7 @@
 """Two nets for szerep_kapu (wired in _later): code run inline, and mail sent from the shell.
 
 guard_write(tool, inp) -> True: a python/node command whose own code (`-c`, `-e`, a heredoc) names the
-guard's or the product's files (.mentat/bin, .claude/settings*.json) and writes (open … 'w'/'a',
+guard's or the product's files (.mentat/bin, .claude/settings*.json, .mcp.json, .git/hooks) and writes (open … 'w'/'a',
 write_text, shutil, os.replace/rename/remove, writeFileSync): the same as editing them ("beallitas").
 Running a product tool as its own command (`python3 .mentat/bin/mentat_brain.py …`) next to code that
 writes a note does not name them (_named); a redirect onto them is szerep_kapu's (_written).
@@ -14,7 +14,7 @@ import re
 from szerep_bash import commands
 from szerep_heredoc import split
 
-PROTECTED = re.compile(r"\.mentat/bin|\.claude/settings[\w.]*\.json|\.mentat/model\.env")
+PROTECTED = re.compile(r"\.mentat/bin|\.claude/settings[\w.]*\.json|\.mentat/model\.env|\.git/hooks|\.mcp\.json")
 WRITES = re.compile(r"open\([^)]*['\"][wax+]+b?['\"]|write_(text|bytes)\(|shutil\.|os\.(replace|rename|remove|unlink)\(|"
                     r"\.unlink\(|writeFileSync|appendFileSync|copyFileSync|fs\.rm")
 RUN = re.compile(r"(^|[\n;&|(])[ \t]*python3?[ \t]+(?:-[IBEsSu]+[ \t]+)*\.mentat/bin/(?:[\w-]+/)*[\w-]+\.py(?=[\s;&|)]|$)"

@@ -64,7 +64,9 @@ class KintBase(GuardBase):
     def bash(self, cmd, role=None, mode="default", sid="s1"):
         return self.d("Bash", {"command": cmd}, role, mode, sid)
 
-    def post(self, tool, inp, mode="default", sid="s1"):
+    def post(self, tool, inp, mode="default", sid="s1", ask=True):
+        if ask:
+            self.d(tool, inp, mode=mode, sid=sid)   # the question comes first: only an asked call gives consent
         r = self.run_guard(self.payload(tool, inp, mode, sid), None, ["--post"])
         self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
@@ -125,7 +127,7 @@ class Boundary(KintBase):
 class Consent(KintBase):
     def test_approved_call_becomes_consent_and_is_logged_without_content(self):
         self.assertEqual(self.bash("cat ~/business/x.txt"), "ask")
-        self.post("Bash", {"command": "cat ~/business/x.txt"})
+        self.post("Bash", {"command": "cat ~/business/x.txt"}, ask=False)
         self.assertEqual(self.bash("cat ~/business/x.txt"), "allow")
         self.assertEqual(self.bash("ls ~/code"), "ask")
         log = (self.root / ".mentat/naplo/kivuli.jsonl").read_text(encoding="utf-8")
@@ -146,6 +148,29 @@ class Consent(KintBase):
         self.assertEqual(self.d("Read", {"file_path": str(self.home / "business/y.txt")}), "ask")  # exact
         self.post("Bash", {"command": "cat ~/business/nincs"})  # not a folder: kept as an exact path
         self.assertEqual(self.bash("cat ~/business/nincs/titok.txt"), "ask")  # not as a prefix
+
+    def test_only_an_asked_call_gives_consent_and_only_once(self):
+        call = {"file_path": str(self.home / "business/x.txt")}
+        self.post("Read", call, ask=False)   # a made-up "it ran": nobody was asked
+        self.assertEqual(self.d("Read", call), "ask")
+        self.post("Read", {"file_path": str(self.home / "business/y.txt")}, ask=False)   # another call than the asked one
+        self.post("Read", call, sid="s2", ask=False)
+        self.assertFalse((self.root / ".mentat/engedelyek.json").exists())
+        self.post("Read", call, ask=False)
+        self.assertEqual(self.d("Read", call), "allow")
+        other = {"file_path": str(self.home / "business/y.txt")}
+        for args, tid in (([], "t1"), (["--post"], "t2")):   # Claude Code's own id of the call decides
+            self.run_guard(dict(self.payload("Read", other), tool_use_id=tid), None, args)
+        self.assertEqual(self.d("Read", other), "ask")
+        self.run_guard(dict(self.payload("Read", other), tool_use_id="t1"), None, ["--post"])
+        self.assertEqual(self.d("Read", other), "allow")
+        for cmd in ("python3 .mentat/bin/bekotes/szerep_guard.py --post < %s" % "agy/a.md", "python3 -I szerep_guard.py",
+                    "cd .mentat/bin/bekotes && python3 -c 'import szerep_engedely as e; e.record(\".\", [], \"x\")'",
+                    "python3 -m szerep_dontes", "echo x > .mentat/naplo/kerdezve.json"):
+            self.assertEqual(self.bash(cmd), "deny", cmd)
+        for cmd in ("grep -n post .mentat/bin/bekotes/szerep_guard.py", "git commit -qm 'fix: szerep_guard import'",
+                    "python3 -B agy/test_szerep_guard.py"):
+            self.assertEqual(self.bash(cmd), "allow", cmd)
 
     def test_folder_sweep_is_for_this_session_only(self):
         self.post("Grep", {"pattern": "x", "path": str(self.home / "business")}, sid="s7")
@@ -211,6 +236,27 @@ class FleetAgent(KintBase):
             self.assertEqual(self.bash(cmd), "allow", cmd)
         self.assertEqual(self.bash("cat ~/.config/paul/telegram.env"), "deny")  # headless: fleet
         self.assertEqual(self.bash("cat ~/.config/rocky/claude-auth.env"), "deny")  # own folder, but a secret (B-4)
+
+
+class Relative(KintBase):
+    """A path may leave the folder without starting at the root: `../`, `file:/x`, a `..` inside a Glob."""
+    def test_it_is_outside_in_every_tool(self):
+        for tool, inp in (("mcp__fs__read_file", {"path": "../code/other/.env"}),
+                          ("mcp__fs__read_file", {"path": "agy/../../business/x.txt"}),
+                          ("mcp__fs__read_many", {"paths": ["agy/a.md", "../business/x.txt"]}),
+                          ("mcp__fs__list", {"path": ".."}), ("LSP", {"filePath": "../business/x.txt"}),
+                          ("WebFetch", {"url": "file:%s/business/x.txt" % self.home}),
+                          ("WebFetch", {"url": "FILE://localhost%s/business/x.txt" % self.home}),
+                          ("WebFetch", {"url": "file://%s/agent/%%2e%%2e/business/x.txt" % self.home}),
+                          ("Glob", {"pattern": "../*"}), ("Glob", {"pattern": "agy/**/../../../business/*"}),
+                          ("Glob", {"pattern": "../business/*.txt", "path": "."})):
+            self.assertEqual(self.d(tool, inp), "ask", (tool, inp))
+
+    def test_inside_the_folder_stays_free(self):
+        for tool, inp in (("mcp__fs__read_file", {"path": "agy/../agy/a.md"}), ("LSP", {"filePath": "agy/a.md"}),
+                          ("mcp__notes__search", {"query": "see ... and a..b, version 1..2"}), ("Glob", {"pattern": "agy/../agy/*.md"}),
+                          ("mcp__gh__compare", {"range": "main..HEAD"}), ("Glob", {"pattern": "**/*.md"})):
+            self.assertEqual(self.d(tool, inp), "allow", (tool, inp))
 
 
 if __name__ == "__main__":

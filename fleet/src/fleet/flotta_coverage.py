@@ -42,20 +42,27 @@ def repair_probe() -> dict:
     return {"ok": not bad, "detail": ("nem írható / hiányzik: " + ", ".join(bad)) if bad else "végrehajtó kész"}
 
 
+def _rows(cov: dict, key: str) -> list[dict]:
+    """A Worker válaszának egy listája; ami nem a várt alakú, kimarad (a doctor nem állhat meg rajta)."""
+    rows = cov.get(key)
+    return [x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else []
+
+
 def lines(cov) -> tuple[list[str], list[str]]:
     if not isinstance(cov, dict):
         return [], []
     probs, warn = [], []
-    for x in cov.get("human_needed") or []:
+    for x in _rows(cov, "human_needed"):
         probs.append(f"ember kell: {x.get('target')} (incidens {x.get('incident')}) — a menedzserek nem javították")
-    unc = [x for x in cov.get("uncovered") or [] if isinstance(x, dict)]
+    unc = _rows(cov, "uncovered")
     if unc:
         warn.append("fedetlen: " + "; ".join(f"{x.get('target')} ({x.get('why', '')})" for x in unc[:10])
                     + " — kiesésnél azonnali e-mail megy")
-    for x in cov.get("unfit") or []:
+    for x in _rows(cov, "unfit"):
         warn.append(f"alkalmatlan menedzser: {x.get('agent')} — {x.get('why', '')}")
-    for x in cov.get("handovers") or []:
-        if int(x.get("handovers") or 0) > 2:
+    for x in _rows(cov, "handovers"):
+        n = x.get("handovers")
+        if isinstance(n, (int, float)) and n > 2:
             warn.append(f"{x.get('handovers')} átadás: {x.get('target')} (incidens {x.get('incident')})")
     return probs, warn
 

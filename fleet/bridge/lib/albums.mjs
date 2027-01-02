@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { saveJsonStrict, loadJsonQuarantine } from "./jsonfile.mjs";
 import { sanitize, safeName } from "./sanitize.mjs";
 import { buildMediaLine } from "./lines.mjs";
+import { foreignOrigin } from "./origin.mjs";
 
 export function createAlbums({
   file, inboxDir, debounceMs, maxBytes, deliver, download,
@@ -69,7 +70,7 @@ export function createAlbums({
       albums.set(key, {
         who: msg.from?.first_name || msg.from?.username || String(msg.from?.id),
         fromId: String(msg.from?.id), chatId, messageId: msg.message_id,
-        paths: [], failures: [], kinds: [], caption,
+        paths: [], failures: [], kinds: [], caption, foreign: foreignOrigin(msg),
         ...(updateId != null ? { updateId } : {}),
       });
     }

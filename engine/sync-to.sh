@@ -23,13 +23,15 @@
 # can prove the copy is unmodified and the only one.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
+# Windows (Git Bash): Python needs C:/…, not /c/…; and there `python3` may only be a Store stub.
+where() { pwd -W 2>/dev/null || pwd -P; }
+command python3 -c '' 2>/dev/null || python3() { command python "$@"; }
+HERE="$(cd "$(dirname "$0")" && where)"
 TARGET_REPO="${1:?Usage: sync-to.sh /path/to/agent-repo [--pack calendar|cases|bekotes|todo]... [--allow-downgrade] [--only-pack]}"
 shift
-# Absolute, physical path: the script cd's into the source below, so a relative
-# "." would point somewhere else by the time the VERSION stamp is written.
+# Absolute: the script cd's into the source below, a relative "." would point elsewhere by then.
 [ -d "$TARGET_REPO" ] || { echo "ERROR: $TARGET_REPO is not a directory" >&2; exit 1; }
-TARGET_REPO="$(cd "$TARGET_REPO" && pwd -P)"
+TARGET_REPO="$(cd "$TARGET_REPO" && where)"
 TARGET="$TARGET_REPO/anytime_engine"
 PACKS=()
 ALLOW_DOWNGRADE=0
@@ -101,8 +103,7 @@ if [ "$ONLY_PACK" = "0" ] && [ "$ALLOW_DOWNGRADE" = "0" ]; then
 fi
 
 # ── All or nothing: a failure after this point restores what was there ──
-# (a half install — files copied, no VERSION, no mentat.json entry — is worse
-# than none: nothing verifies and the next run sees a "vendored" copy).
+# (a half install is worse than none: the next run would see a "vendored" copy).
 BACKUP="$(mktemp -d)"
 ITEMS="anytime_engine anytime_calendar anytime_cases anytime_bekotes anytime_todo mentat.json .mentat/local.json"
 for item in $ITEMS; do
@@ -166,9 +167,7 @@ Csomag: $pack -> $(basename "$dst")/"
 done
 
 if [ "$ONLY_PACK" = "0" ]; then
-# License must travel with the vendored copy — Apache-2.0 requires the
-# license and attribution notice to accompany any redistribution, and the
-# vendored copy IS a redistribution.
+# Apache-2.0: the license and the notice travel with every copy, and this is one.
 # In the dev tree they sit next to this script; in the one-repo release
 # (mentat/engine/) they live once at the repo root.
 for f in LICENSE NOTICE; do

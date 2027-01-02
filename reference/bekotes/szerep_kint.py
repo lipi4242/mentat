@@ -13,6 +13,7 @@ import os
 import pathlib
 import re
 import sys
+import urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from szerep_bash import NT, analyse  # noqa: E402
@@ -77,6 +78,10 @@ def paths(tool, inp, cwd):
         pat = str(inp.get("pattern", "")) if tool == "Glob" else ""
         if pat.startswith(("/", "~")) or re.match(r"^[A-Za-z]:[\\/]", pat):
             out.append(join(re.split(r"[*?\[{]", pat)[0] or "/"))
+        elif ".." in pat:  # `../*`, `src/**/../../x`: everywhere it may end up (`**` is any number of folders)
+            full = [os.path.normpath(os.path.join(out[0], pat.replace("\\", "/").replace("**", "./" + "x/" * n)))
+                    for n in range(pat.count("..") + 1 if "**" in pat else 1)]
+            out += sorted({re.split(r"[*?\[{]", f)[0] or "/" for f in full})
         return [(p, "olvas") for p in out]
     p = inp.get("file_path") or inp.get("notebook_path")
     if tool in ("Read", "NotebookRead") or tool in WRITERS:
@@ -89,8 +94,11 @@ def _pathlike(v):
         return [s for x in v.values() for s in _pathlike(x)]
     if isinstance(v, list):
         return [s for x in v for s in _pathlike(x)]
-    if isinstance(v, str) and (v.startswith(("/", "~", "file://")) or re.match(r"^[A-Za-z]:[\\\\/]", v)):
-        return [v[7:] if v.startswith("file://") else v]
+    url = re.match(r"file:(?://[^/]*)?(/.*)", v, re.I | re.S) if isinstance(v, str) else None
+    if url:  # file:/x, file:///x, file://localhost/x, %2e%2e
+        return [re.sub(r"^/(?=[A-Za-z]:/)", "", urllib.parse.unquote(url.group(1)))]
+    if isinstance(v, str) and re.match(r"[/~]|[A-Za-z]:[\\/]|(?:[^\s:]*[\\/])?\.\.(?:[\\/]|$)", v):  # also relative, out: ../x
+        return [v]
     return []
 
 

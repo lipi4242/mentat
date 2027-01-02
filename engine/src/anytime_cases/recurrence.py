@@ -14,6 +14,7 @@ from __future__ import annotations
 import calendar
 from datetime import date, timedelta
 
+MAX_OPEN = 400   # more dates than this from one series is a mistyped anchor year, not a backlog
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 
@@ -45,6 +46,9 @@ def _parse(rule: str) -> tuple[str, object]:
 def occurrences(rule: str, anchor: date, until: date) -> list[date]:
     """Every due date of the series from `anchor` to `until`, both inclusive."""
     kind, arg = _parse(rule)
+    step_days = {"weekly": 7, "monthly": 30, "quarterly": 91, "yearly": 365}[kind]
+    if (until - anchor).days // step_days > MAX_OPEN:
+        raise RecurrenceError(f"{rule!r} from {anchor} gives more than {MAX_OPEN} dates: check the year of the anchor")
     out: list[date] = []
     if kind == "weekly":
         d = anchor + timedelta(days=(arg - anchor.weekday()) % 7)

@@ -11,11 +11,9 @@
 //      az offset csak ezutan — es csak a HIBATLAN feldolgozas utan — lephet;
 //   2. sikertelen inject -> lemezes pending-sor, periodikusan ujraprobalva;
 //   3. tartos kezbesitetlenseg vagy 409 -> a hid MAGA szol a csoportnak.
-// A bejovo uzenetek a kezbesitesi naploba is bekerulnek (delivery-*.jsonl,
-// docs/delivery-log.md); a kimeno oldalt a send.mjs irja ugyanoda.
+// Kezbesitesi naplo (delivery-*.jsonl, a send.mjs is irja): docs/delivery-log.md.
 //
 // Ez a fajl csak osszedrotoz; a felelossegek a lib/ moduljaiban elnek.
-import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "./lib/config.mjs";
@@ -25,7 +23,8 @@ import { downloadMedia } from "./lib/media.mjs";
 import { createDeliverer } from "./lib/deliverer.mjs";
 import { createAlbums } from "./lib/albums.mjs";
 import { createHandlers } from "./lib/handlers.mjs";
-import { appendEvent, createInboundLogger, pruneInbox } from "./lib/inbox.mjs";
+import { createInboundLogger, pruneInbox } from "./lib/inbox.mjs";
+import { createEventLog, openInbox } from "./lib/event-log.mjs";
 import { initOffset, pollForever } from "./lib/poll.mjs";
 import { holdTokenLockOrExit } from "./lib/token-lock-guard.mjs";
 import { createWebhookWire } from "./lib/webhook-wire.mjs";
@@ -84,8 +83,9 @@ export function createBridge(CFG, deps = {}) {
     onHelp: (a) => dialogs.answer(a) || help(a),
     onCut: createCutNotice({ tg, log }), // a Telegram levágta: azonnal kérjük a folytatást
   });
+  const record = createEventLog({ ...CFG, allowDecision: handlers.allowDecision }); // dob, ha nem sikerult
   const processUpdate = (upd) => {
-    appendEvent(CFG.inboxDir, CFG.healthFile, upd); // tartos naplo ELOBB; dob, ha nem sikerult
+    record(upd); // tartos naplo ELOBB
     handlers.handleMessage(upd.message, { updateId: upd.update_id });
     handlers.handleMessage(upd.edited_message, { edited: true, updateId: upd.update_id });
     handlers.handleReaction(upd.message_reaction);
@@ -118,7 +118,7 @@ async function main() {
   b.botIdentity.id = me.body.result.id;
   log(`bot identity: @${b.botIdentity.username} id=${b.botIdentity.id} requireMention=${CFG.requireMention}`);
 
-  mkdirSync(CFG.inboxDir, { recursive: true });
+  openInbox(CFG.inboxDir);
   const prune = () => {
     const n = pruneInbox(CFG.inboxDir, CFG.retentionDays);
     if (n) log(`inbox takarítás: ${n} régi fájl törölve`);

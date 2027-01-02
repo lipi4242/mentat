@@ -48,6 +48,7 @@ class _MacCase(IsolatedTestCase):
         return self.run_main("--plugins", "a.concerns", "--name", "bot", "--install")
 
 
+@unittest.skipIf(os.name == "nt", "launchctl needs a user id")
 class TestInstall(_MacCase):
     def test_install_writes_a_launch_agent_that_ticks_hourly_while_awake(self):
         rc, out = self.install()
@@ -95,6 +96,7 @@ class TestInstall(_MacCase):
         self.assertEqual(self.calls, [])
 
 
+@unittest.skipIf(os.name == "nt", "launchctl needs a user id")
 class TestUninstall(_MacCase):
     def test_uninstall_leaves_no_trace(self):
         self.install()
@@ -110,6 +112,7 @@ class TestUninstall(_MacCase):
         self.assertEqual(rc, 0, out)
 
 
+@unittest.skipIf(os.name == "nt", "launchctl needs a user id")
 class TestNoFlockOnMac(_MacCase):
     def test_nothing_generated_for_macos_mentions_flock(self):
         _, plan = self.run_main("--plugins", "a.concerns", "--name", "bot")

@@ -10,7 +10,6 @@ Kilépés: 0 rendben · 1 elutasítva / elavult verzió / nem elérhető · 2 hi
 """
 from __future__ import annotations
 import sys
-import urllib.request
 from pathlib import Path
 
 from fleet import CONFIG_DIR, alerts, flotta_http, managers_file as mf
@@ -55,7 +54,7 @@ def cmd_check(a) -> int:
     return 0
 
 
-def publish(doc: dict, cfg: tuple[str, str], opener=urllib.request.urlopen) -> tuple[int, str]:
+def publish(doc: dict, cfg: tuple[str, str], opener=None) -> tuple[int, str]:
     url, tok = cfg
     body = {"version": doc["version"], "fleet": doc["fleet"], "managers": doc["managers"]}
     status, res, info = flotta_http.call("PUT", url, "/api/flotta/v1/managers", tok, body, opener)
@@ -73,7 +72,7 @@ def publish(doc: dict, cfg: tuple[str, str], opener=urllib.request.urlopen) -> t
     return 1, f"managers: elutasítva ({info}): {str(res.get('error', ''))[:200]}"
 
 
-def cmd_publish(a, opener=urllib.request.urlopen) -> int:
+def cmd_publish(a, opener=None) -> int:
     doc = _load(a)
     if doc is None:
         return 2

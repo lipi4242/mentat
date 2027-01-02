@@ -3,7 +3,7 @@
     code(text, cwd, lel)   értelmezőnek adott kód (-c, -e, heredoc): környezet-kiírás, vagy titokra
                            mutató szövegliterál (út, vagy kulcsfájl-név mint ".env")
     envdump(name, args)    a parancs kiírja-e a környezetet: bare env, printenv, set, export -p,
-                           ps e/eww, systemctl … show-environment
+                           ps e/eww, systemctl … show-environment; vagy egy program a tokenjét (gh auth token)
     search_args(name, args)  grep/rg/ag-nál a keresett MINTA nem út: kiveszi, a -f/--file fájlját meghagyja
 """
 import re
@@ -24,14 +24,34 @@ def envdump(name, args):
             elif not (a.startswith("-") or re.match(r"^\w+=", a)):
                 rest.append(a)
         return None if rest else "környezet kiírása (env)"
-    if name == "printenv" or (name == "set" and not args) or (name in ("export", "declare") and
-                                                            (not args or "-p" in args or "-x" in args)):
+    if name == "printenv" or (name == "set" and not args) or (name in ("export", "declare", "typeset") and
+                                                            (all(re.fullmatch(r"-[pxg]+", a) for a in args) or
+                                                             any(re.fullmatch(r"-\w*p\w*", a) for a in args))):
         return "környezet kiírása (%s)" % name
     if name == "ps" and _ps_env(args):
         return "környezet kiírása (ps e / ps -E)"
-    if name in ("systemctl", "launchctl") and any("environment" in a.lower() for a in args):
+    if name in ("systemctl", "launchctl", "tmux") and any("environment" in a.lower() for a in args) or \
+            name == "launchctl" and args[:1] in (["getenv"], ["export"]):
         return "környezet kiírása (%s)" % name
-    return None
+    if name == "systemctl" and "show" in args and not any(re.match(r"-p|--property", a) for a in args):
+        return "környezet kiírása (systemctl show; `-p ActiveState` mehet)"
+    if name == "docker" and "inspect" in args and not any(re.match(r"-f|--format", a) for a in args) or \
+            name == "docker" and "inspect" in args and ".Env" in " ".join(args):
+        return "környezet kiírása (docker inspect; `--format '{{.State.Status}}'` mehet)"
+    return "a token kiírása (%s %s)" % (name, args[0]) if _prints_token(name, args) else None
+
+
+def _prints_token(name, args):
+    words = [a for a in args if not a.startswith("-")]
+    return (name == "gh" and words[:2] in (["auth", "token"], ["auth", "git-credential"]) or
+            name == "gh" and words[:2] == ["auth", "status"] and bool({"-t", "--show-token"} & set(args)) or
+            name == "git" and words[:2] == ["credential", "fill"] or
+            name == "security" and words[:1] in (["find-generic-password"], ["find-internet-password"], ["dump-keychain"]) and
+            any(re.fullmatch(r"-[gw]+|-d", a) for a in args))
+
+
+#: `T=$(gh auth token)`: változóba kerül, nem a kimenetre (a változó kiírását a titok_valtozo nézi).
+CAPTURED = re.compile(r"(?<![\w-])(\w+=)(\"?)\$\(\s*gh auth token\s*\)\2")
 
 
 #: ps: a kapcsoló UTÁNI szó érték (formátum, pid-, user-lista), nem BSD-csoport. 11-09: a

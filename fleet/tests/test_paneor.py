@@ -67,7 +67,7 @@ class PaneOr(unittest.TestCase):
         """Ha valaki a pane-guard.mjs mintáit átírja, ez a proxy is igazítandó."""
         js = (ROOT / "bridge" / "lib" / "pane-guard.mjs").read_text()
         q = re.search(r"const QUESTION = /(.*)/;", js).group(1)
-        y = re.search(r"const YES_OPTION = /(.*)/m;", js).group(1)
+        y = re.search(r"const YES_OPTION = /(.*)/;", js).group(1)
         self.assertTrue(q.startswith(paneor.MINTAK[0][0].decode()), q)
         self.assertIn("Yes", y)
         self.assertIn(b"Yes", paneor.MINTAK[1][0])

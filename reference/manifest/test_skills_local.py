@@ -1,6 +1,7 @@
 """The brain's skills live in the repo (.claude/skills/<name>/SKILL.md), in the USER's language:
 downloaded once with the tools, installed without the network, never overwritten silently."""
 import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed at exit)
+import json
 import pathlib
 import shutil
 import socket
@@ -14,7 +15,7 @@ RELEASE = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 import mentat_verify  # noqa: E402
 
-SHIPPED = ("develop", "subagent", "status", "backlog", "model", "bug-report", "terv")
+SHIPPED = ("develop", "subagent", "status-mentat", "backlog", "model-mentat", "bug-report", "terv")
 
 
 def installed_bin(lang):
@@ -78,10 +79,10 @@ class Install(unittest.TestCase):
 
     def test_a_new_release_replaces_an_untouched_skill(self):
         self.skills.install(self.root, "hu", self.bin / "skills")
-        new = self.bin / "skills" / "status" / "SKILL.hu.md"
+        new = self.bin / "skills" / "status-mentat" / "SKILL.hu.md"
         new.write_text(new.read_text(encoding="utf-8") + "\nÚj lépés.\n", encoding="utf-8")
         log = self.skills.install(self.root, "hu", self.bin / "skills")
-        self.assertTrue(self.dst("status").read_text(encoding="utf-8").endswith("Új lépés.\n"))
+        self.assertTrue(self.dst("status-mentat").read_text(encoding="utf-8").endswith("Új lépés.\n"))
         self.assertTrue(any("status" in l for l in log))
 
     def test_a_hand_edited_skill_is_kept_and_the_difference_is_named(self):
@@ -97,6 +98,40 @@ class Install(unittest.TestCase):
         self.assertIn("diff", said[0])
         self.assertIn(str(new), said[0])
         self.assertEqual(self.skills.install(self.root, "hu", self.bin / "skills"), said)   # said again, still kept
+
+    def before_the_rename(self):
+        """What 0.9.3 left: two skills under names that Claude Code's own /model and /status win over."""
+        self.skills.install(self.root, "hu", self.bin / "skills")
+        state = self.skills._state(self.root)
+        for old, new in self.skills.RENAMED.items():
+            self.dst(old).parent.mkdir()
+            self.dst(new).replace(self.dst(old))
+            state[old] = state.pop(new)
+        (self.root / self.skills.STATE).write_text(json.dumps(state), encoding="utf-8")
+
+    def test_a_renamed_skill_does_not_stay_under_its_old_name(self):
+        self.before_the_rename()
+        for args in (["init", "-q"], ["add", ".claude"]):
+            subprocess.run(["git", "-C", str(self.root), *args], check=True)
+        log = self.skills.install(self.root, "hu", self.bin / "skills")
+        sys.modules.pop("mentat_scaffold", None)
+        import mentat_scaffold
+        self.addCleanup(sys.modules.pop, "mentat_scaffold", None)
+        own = mentat_scaffold.own_files(self.root, "hu")
+        for old, new in (("model", "model-mentat"), ("status", "status-mentat")):
+            self.assertFalse(self.dst(old).parent.exists())
+            self.assertTrue(self.dst(new).is_file())
+            self.assertTrue(any("skills/%s/" % old in l and new in l for l in log), log)
+            self.assertNotIn(old, self.skills._state(self.root))
+            self.assertIn(".claude/skills/%s/SKILL.md" % old, own, "the upgrade commits the removal")
+
+    def test_a_renamed_skill_the_user_edited_stays_and_is_named(self):
+        self.before_the_rename()
+        self.dst("model").write_text("A saját szövegem.\n", encoding="utf-8")
+        log = self.skills.install(self.root, "hu", self.bin / "skills")
+        self.assertEqual(self.dst("model").read_text(encoding="utf-8"), "A saját szövegem.\n")
+        self.assertTrue(any("skills/model/" in l and "model-mentat" in l for l in log), log)
+        self.assertFalse(self.dst("status").exists())
 
 
 class Scaffold(unittest.TestCase):
@@ -119,9 +154,9 @@ class Scaffold(unittest.TestCase):
             sys.path.remove(str(bin_dir))
             sys.modules.pop("mentat_scaffold", None)
         self.assertIn(".claude/skills/develop/SKILL.md", own)
-        (root / ".claude" / "skills" / "model" / "SKILL.md").unlink()
+        (root / ".claude" / "skills" / "model-mentat" / "SKILL.md").unlink()
         r = run("--check")
-        self.assertIn("skills/model", r.stdout + r.stderr)
+        self.assertIn("skills/model-mentat", r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

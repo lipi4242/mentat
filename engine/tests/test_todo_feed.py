@@ -160,6 +160,7 @@ class TestFile(FeedCase):
 
 
 class TestInstance(FeedCase):
+    @unittest.skipIf(os.name == "nt", "no 127.1 short form")
     def test_another_api_starts_at_zero_and_reads_everything(self):
         self.changes()
         self.cli("changes", "--ack", "9")
@@ -169,6 +170,7 @@ class TestInstance(FeedCase):
         q = [p for m, p in self.srv.calls if "/changes" in p][-1]
         self.assertIn("since=0", q)
 
+    @unittest.skipIf(os.name == "nt", "no 127.1 short form")
     def test_an_ack_is_for_this_api_only(self):
         self.changes()
         os.environ["TODO_API"] = os.environ["TODO_API"].replace("127.0.0.1", "127.1")

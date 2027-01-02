@@ -81,6 +81,8 @@ class TestNew(CasesCase):
     def test_refuses_overwrite_bad_date_and_series_without_anchor(self):
         self.assertEqual(self.new("A", "--due", "2026-10-20", "--slug", "x")[0], 0)
         self.assertEqual(self.new("A", "--due", "2026-10-20", "--slug", "x")[0], 2)
+        for slug in ("../kint", "/tmp/kint", "a/b", "..", ".rejtett"):   # a file name, never a path
+            self.assertEqual(self.new("A", "--due", "2026-10-20", "--slug", slug)[0], 2, slug)
         self.assertEqual(self.new("B", "--due", "holnap")[0], 2)
         self.assertEqual(self.new("C", "--due", "2026-10-20", "--recurrence", "monthly:10")[0], 2)
         rc, out, _ = self.new("D", "--due", "2026-11-10", "--recurrence", "monthly:10",

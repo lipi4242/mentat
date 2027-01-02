@@ -7,7 +7,7 @@
 to be current (before the cut it checks the shape only). release.json "files" maps every file the
 curl step of initialization.md puts in .mentat/bin/ to its sha256 (each there and unchanged; a
 .en.md/.hu.md needs one language); "files_known" every tool .py the release ships: any other .py
-under .mentat/bin/, or a changed one, is a stop with its name, never a delete. verify(bin_dir) ->
+under .mentat/bin/, or a changed one, is a stop with its name, never a delete (but a __pycache__ is emptied). verify(bin_dir) ->
 None or the one problem: the first mismatch asks for ONE clean re-download, the second ends the
 install; it is never the USER's to waive. The dev tree is not checked; an installed copy without
 a list is a stop. Run it with `python3 -I`; mentat_init/mentat_upgrade load it by path BEFORE the
@@ -19,6 +19,7 @@ import hashlib
 import json
 import pathlib
 import re
+import shutil
 import sys
 for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI code page, not UTF-8
     getattr(_s, "reconfigure", lambda **k: None)(encoding="utf-8", errors="replace")
@@ -53,14 +54,9 @@ def generate(tree):
     return {d: sha(tree / s) for d, s in sorted(pairs.items())}
 
 
-def is_test_only(name):
-    """test_*.py and the _*.py test support (fakes, fixtures, _tmp_run): never on a user's machine."""
-    return name.startswith(("test_", "_"))
-
-
-def known(tree):
+def known(tree):  # test_*.py and the _*.py test support never reach a user's machine
     tools = [p for d in TOOL_DIRS for p in sorted((pathlib.Path(tree) / d).glob("*.py"))
-             if not is_test_only(p.name)]
+             if not p.name.startswith(("test_", "_"))]
     return {p.name: sha(p) for p in sorted(tools, key=lambda p: p.name)}
 
 
@@ -120,8 +116,11 @@ def _problem(bin_dir, installed):
         return GAP % ", ".join(missing)  # a network failure is not a mismatch: no strike
     bad = [d for d, h in files.items() if (bin_dir / d).is_file() and sha(bin_dir / d) != h]
     listed = {(bin_dir / d).resolve() for d in files}
+    for p in [x for x in bin_dir.rglob("__pycache__") if x.is_dir() and not x.is_symlink()]:
+        shutil.rmtree(p, ignore_errors=True)  # a cached .pyc runs in place of the checked .py; Python makes a new one
+    bad += [str(p.relative_to(bin_dir)) for p in bin_dir.rglob("*") if p.suffix in (".pyc", ".so", ".pyd") or p.name == "__pycache__"]
     for p in sorted(bin_dir.rglob("*.py")):
-        if "__pycache__" not in p.parts and p.resolve() not in listed and tools.get(p.name) != sha(p):
+        if p.resolve() not in listed and tools.get(p.name) != sha(p):
             bad.append(str(p.relative_to(bin_dir)))
     if bad:  # never deleted: the files stay for whoever looks at it
         return _strike(bin_dir, ", ".join(sorted(bad)))

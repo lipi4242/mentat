@@ -2,6 +2,44 @@
 
 A `capability-log.json`-ból generált fájl, kézzel ne írd.
 
+## 0.9.4 (2027-01-02)
+
+### Memória és tudás
+
+- A klónozott repó nem hoz utasítást. A `CLAUDE.md`, az `AGENTS.md`, a `.claude/` és az `.mcp.json` kimarad, hacsak a forrásnál nem állítasz be `utasitasok: true`-t. (Javult: `takeover`)
+
+### Proaktivitás és ütemezés
+
+- Háttérben futó ütemezés Windowson. A motor Windowsra is telepíthető, és óránként fut, amíg be vagy jelentkezve, ablak és rendszergazdai jog nélkül. Windows Serveren kipróbálva, otthoni Windows 11-en még nem. (Bővült: `engine.schedule`)
+- Az idegen szöveg adatként érkezik. A bekötött forrásokból jövő címek, fájlnevek és commit-tárgyak megtisztítva, megjelölve érkeznek. Ha van bizalmi lista, a rajta kívüli ember teendőjének szövegét az asszisztens nem látja, az ébresztő sorban sem. (Javult: `engine.todo`, `engine.core`)
+- A token csak oda megy, ahová beállítottad. A teendő- és ügykezelő eszközök a tokennel nem követnek átirányítást, és titkosítatlan címre a nyilvános hálón nem küldenek semmit. (Javult: `engine.todo`)
+- Az archivált lista hallgat. Az asszisztensek nem kapnak jelzést arról, ami egy archivált lista alatt van. Újranyitáskor minden visszajön. (Javult: `engine.todo`)
+- Az indulás nem ismétli az ütemezett kört. Linuxon a kettő ugyanabban a pillanatban kiadhatta ugyanazt a munkát. (Javult: `engine.schedule`)
+
+### Biztonság és kontroll
+
+- Induláskor megnevezi, mi új, ami magától fut. Az új vagy megváltozott parancsot, segédágenst, skillt, hookot vagy MCP-szervert a következő induláskor megnevezi. Amiről az asszisztens nem tudja, honnan jött, azt nem használja, és szól róla. (Új: `guard`)
+- Az őrök minden parancsfuttatást látnak. Ami az egyik eszközben megállt, egy másikon (Monitor, PowerShell) átmehetett. Most minden parancsot futtató eszközre ugyanaz a szabály áll, és az útvonal ott számít, ahová tényleg vezet. (Javult: `guard`)
+- Csak a te válaszod számít igennek. Az őr csak arra a hívásra jegyez fel hozzájárulást, amiről téged kérdezett. Ha egy másik Claude kikapcsolt védelemmel indulna, előbb téged kérdez. (Javult: `guard`)
+- A titok-őr több olvasási módot ismer. Felismeri a kulcsfájlt a parancsok többi alakjában is, több belépőfájlt ismer, és azokat a programokat is, amelyek kiírják a tokenjüket. Kevesebb olyan fájlt állít meg, ami csak hasonlít egy kulcsra. (Javult: `guard`)
+- A címed nem megy más tárolójába. Az identitás-kapu minden GitHub-tárolót és Google-tárhelyet a tiédnek vett. Most kérdez, mielőtt az e-mail-címed más tulajdonoséba kerülne, akkor is, ha a valódi célt proxy vagy fejléc takarja. (Javult: `guard`)
+- Az eszközök nélküli asszisztens megjavítja magát. Egy másik gépre húzott `git pull` után az őr megvolt, az eszközei nem, és az asszisztens megállt. Most tudja a két lépést. A félbemaradt frissítés is megmondja, hogyan tovább, és hogy semmit nem kell visszaállítani. (Javult: `guard`)
+
+### Működés és rugalmasság
+
+- Modellválasztó, ami végigvezet. Kérd meg az asszisztenst, hogy váltson modellt: megmutatja, mi fut most, hová vagy belépve, és a modelleket a mért eredményükkel és az árukkal. A belépés a szolgáltató saját oldalán megy, kulcs nem jut át az asszisztensen. Ha az új modell nem válaszol, a régi áll vissza. (Bővült: `mentat.model`)
+- `model-mentat` és `status-mentat`. A Claude Code saját `/model` és `/status` parancsa eltakarta a miénket. A két skill új nevet kapott; a frissítés a régi mappát törli, kivéve, ha átírtad. (Javult: `mentat.model`, `mentat.status`)
+- Szól, ha az emlékezetéről nincs másolat. Beállításkor az asszisztens privát másolatot ajánl az emlékezetéről a gépen kívülre. Amíg nincs ilyen, az állapota kiírja. (Új: `mentat.status`)
+- Az idegen szöveg adatként érkezik. A bekötött forrásokból jövő címek, fájlnevek és commit-tárgyak megtisztítva, megjelölve érkeznek. Ha van bizalmi lista, a rajta kívüli ember teendőjének szövegét az asszisztens nem látja, az ébresztő sorban sem. (Javult: `fleet`)
+- A Telegram-híd megmondja, kitől jön a szöveg. A továbbított szöveg jelölve érkezik, és egy továbbított „igen” nem dönt el semmit. Név nem utánozhat más feladót. Idegen nevét és szövegét nem őrzi meg. Az engedélykérés kimondja, hogy magát a parancsot nem mutatja. (Javult: `fleet`)
+- A token csak oda megy, ahová beállítottad. A teendő- és ügykezelő eszközök a tokennel nem követnek átirányítást, és titkosítatlan címre a nyilvános hálón nem küldenek semmit. (Javult: `fleet`)
+- A szerverfrissítés megnézi, ki készítette a kiadást. A váltás előtt összeveti a kiadás aláírt igazolását, és megáll, ha nem egyezik. Ehhez belépett `gh` kell a szerveren; nélküle kiírja, hogy nem tudta ellenőrizni. (Új: `fleet`)
+- Az ágens csak a saját kulcsaival indul. Egy szerveren az ágensek az elsőként induló kulcsait is megkapták. Egy közös fiókban a fájljaikat továbbra is olvashatják. (Javult: `fleet`)
+- Mentat Admin: zártabb oldalak, korlátok, biztonságosabb visszaállítás. Más oldal nem ágyazhatja be a lapokat, és nem futtathat bennük kódot. Egy hívás legfeljebb 1 MB, egy import 10 MB. A nem illő mentést még írás előtt visszautasítja. (Javult: `admin`)
+- Az archivált lista hallgat. Az asszisztensek nem kapnak jelzést arról, ami egy archivált lista alatt van. Újranyitáskor minden visszajön. (Javult: `admin`)
+- Az eszközök nélküli asszisztens megjavítja magát. Egy másik gépre húzott `git pull` után az őr megvolt, az eszközei nem, és az asszisztens megállt. Most tudja a két lépést. A félbemaradt frissítés is megmondja, hogyan tovább, és hogy semmit nem kell visszaállítani. (Javult: `mentat.init`)
+- A szerver elvégzi a kör utáni lépéseket. Az ötperces ellenőrzés kihagyta az utolsó lépéseit: a frissítéskor épp dolgozó ágensek befejezését és a lemaradt kiadás jelzését. Az új ágens sem áll meg többé a Claude Code első indításkor feltett kérdésénél. (Javult: `fleet`)
+
 ## 0.9.3 (2026-12-28)
 
 ### Biztonság és kontroll

@@ -97,3 +97,10 @@ def targets(cmd, cwd):
     if PY_WRITE.search(cmd):
         out += [_abs(p, cwd) for p in literals(cmd)]
     return out
+
+
+def as_shell(tool, inp):
+    """Minden eszköz, ami `command`-ot futtat (Monitor, PowerShell és ami még jön), Bash-ként ítélendő:
+    a szabály a parancsra szól, nem az eszköz nevére. Az MCP-eszközök parancsa nem ezen a gépen fut."""
+    runs = isinstance(inp, dict) and isinstance(inp.get("command"), str)
+    return "Bash" if runs and not str(tool).startswith("mcp__") else tool

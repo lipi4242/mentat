@@ -41,6 +41,7 @@ Csak akkor olvasd, ha a setup egy lépésnél megállt, és a kiírt sor nem el�
    | `.claude.json` | `hasCompletedOnboarding`, `theme` (ha nincs) | téma, bevezető |
    | `.claude.json` | `projects[<workdir>].hasTrustDialogAccepted` | workspace trust |
    | `.claude.json` | `remoteDialogSeen` | Remote Control |
+   | `.claude.json` | `fullscreenUpsellSeenCount` (legalább 3) | teljes képernyős megjelenítő (2.1.358) |
    | `settings.json` | `skipDangerousModePermissionPrompt` | Bypass Permissions |
    | `settings.json` | `hooks.SessionStart` → `bin/capture-session-id.sh` | — (a `--resume` alapja) |
 

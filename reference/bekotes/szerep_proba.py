@@ -5,15 +5,13 @@
 
 Reads the tool calls of the agent's last sessions (its own transcripts) and asks the guard about each:
 the same checks as a live call, without the log. Prints counts and places, never a command's text.
-Places outside the folder come with the one request that opens them (szerep_kerelem.py): an agent
-that already works gets one question to its USER after an upgrade, not a refusal a day later.
+The places it uses most outside the folder come with the one request that opens them (szerep_kerelem.py):
+one question to the USER after an upgrade, not a refusal a day later and not a list of everything it ever saw.
 Claude Code's memory folder (~/.claude/projects/*/memory) cannot be read after an upgrade, whatever the
 USER answers (szerep_hook.NATIVE_DENY): its notes are counted, to be copied to the agent's notes before.
 """
 import argparse
 import collections
-import glob
-import json
 import os
 import pathlib
 import re
@@ -24,45 +22,19 @@ for _s in (sys.stdin, sys.stdout, sys.stderr):  # Windows: a pipe is the ANSI co
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import szerep_kapu as kapu  # noqa: E402
+import szerep_kapu_id as kapu_id  # noqa: E402
 import szerep_kint as kint  # noqa: E402
 from szerep_engedely import load  # noqa: E402
 from szerep_kerelem import refused  # noqa: E402
+from szerep_lepesek import calls, own  # noqa: E402
 from szerep_szoveg import kind  # noqa: E402
 
 TEMP = tuple(p + "/" for p in kint.SHARED[:2])
 OWN_TEMP = re.compile(r"/claude-\d+/s/\d+/scratchpad(/|$)")  # a past session's own scratch: open for it when it ran
 BRIDGE = re.compile(r"/\.config/[^/]+/sub-etha/")  # a fleet agent's own one is open (szerep_kint, .claude/fleet.json)
-MOST_CALLS = 3000
+HARNESS = re.compile(r"/\.claude[^/]*/(settings[^/]*\.json|history\.jsonl|\.credentials\.json)$")  # never worth a request
+MOST_ASKED = 8
 PARTLY = ": a part of it is open already; ask for more only if the work needs it"
-
-
-def own(root, *what):
-    """The files Claude Code keeps for this folder: transcripts, or the memory notes."""
-    base = os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude")
-    slugs = {re.sub(r"[^A-Za-z0-9]", "-", f) for f in kint.forms(root)}
-    return sorted((f for s in slugs for f in glob.glob(os.path.join(base, "projects", s, *what))), key=os.path.getmtime)
-
-
-def calls(root, sessions):
-    """[(session id, cwd, tool, input)], each different call once, newest sessions."""
-    files = own(root, "*.jsonl")
-    out, seen = [], set()
-    for f in files[-sessions:]:
-        with open(f, encoding="utf-8", errors="replace") as h:
-            for line in h:
-                if '"tool_use"' not in line:
-                    continue
-                try:
-                    d = json.loads(line)
-                    parts = [c for c in d["message"]["content"] if c.get("type") == "tool_use" and isinstance(c.get("input"), dict)]
-                except (ValueError, KeyError, TypeError, AttributeError):
-                    continue
-                for c in parts:
-                    key = json.dumps([c.get("name"), c["input"]], sort_keys=True)
-                    if key not in seen:
-                        seen.add(key)
-                        out.append((os.path.basename(f)[:-6], d.get("cwd") or str(root), str(c.get("name")), c["input"]))
-    return out[-MOST_CALLS:]
 
 
 def opened(root):  # the places the USER opened for good
@@ -87,6 +59,12 @@ def temporary(path):
     return (kint.exact(path) + "/").startswith(TEMP)
 
 
+def pointless(root, path):
+    """No request for these: temporary, closed whatever the USER says, Claude Code's own, or a folder with the agent in it."""
+    return temporary(path) or closed(path) or HARNESS.search(kint.exact(path)) or refused(path) or \
+        pathlib.Path(kint.exact(path)) in pathlib.Path(kint.exact(root)).parents
+
+
 def closed(path):
     """A memory note Claude Code itself refuses to read (NATIVE_DENY): no request opens it."""
     home = re.escape(os.path.expanduser("~/.claude").replace(os.sep, "/"))
@@ -96,17 +74,21 @@ def closed(path):
 def rehearse(root, todo):
     """(stopped calls, kind -> count, place -> [count, writes?], calls with only paths nobody can open)"""
     stopped, kinds, places, loose = 0, collections.Counter(), {}, 0
-    given = opened(root)
+    given, load_ids = opened(root), kapu_id.ident.load
+    ids = load_ids(extra_dirs=[str(root)], gh=False)  # once, not at each call: it asks git twice
     for sid, cwd, tool, inp in todo:
         try:
+            kapu_id.ident.load = lambda **_: ids
             k = kapu.dangerous(root, tool, inp, cwd)
             out = [(p, op) for p, op, ok in kint.outside(root, tool, inp, cwd, sid) if not ok and not OWN_TEMP.search(p)]
             memory = any(op == "olvas" and closed(p) for p, op in kint.paths(tool, inp, cwd))
         except Exception:  # noqa: BLE001 (one odd old call must not end the rehearsal)
             continue
+        finally:
+            kapu_id.ident.load = load_ids
         stopped += bool(k or out or memory)
         kinds.update(k)
-        asked = {(place(p, given) if os.path.lexists(p) else kint.exact(p), op) for p, op in out if not (temporary(p) or closed(p) or refused(p))}
+        asked = {(place(p, given) if os.path.lexists(p) else kint.exact(p), op) for p, op in out if not pointless(root, p)}
         for spot, op in asked:
             got = places.setdefault(spot, [0, False])
             got[0], got[1] = got[0] + 1, got[1] or op == "ir"
@@ -131,15 +113,21 @@ def main(argv=None):
     if bridge:
         print("BRIDGE %d× its Telegram bridge: .claude/fleet.json is missing or names another agent; without "
               "`fleet join` it cannot answer once the guard is in" % sum(bridge))
-    for spot, (n, ir) in sorted(places.items(), key=lambda x: -x[1][0]):
+    order = sorted(places, key=lambda s: -places[s][0])
+    most = [s for s in order if not partly(s, given)][:MOST_ASKED]
+    rare = [places[s][0] for s in order if s not in most and not partly(s, given)]
+    for spot in (s for s in order if s in most or partly(s, given)):
+        n, ir = places[spot]
         print("PLACE %d× %s (%s)%s" % (n, spot, "ir" if ir else "olvas", PARTLY if partly(spot, given) else ""))
+    if rare:
+        print("LATER %d× %d more places, rarely used: not asked for now, one by one when a task needs it" % (sum(rare), len(rare)))
     notes = [f for f in own(root, "memory", "*.md") if closed(f)]
     if notes:
         print("MEMORY %d notes in %s: cannot be read once the guard is in" % (len(notes), os.path.dirname(notes[0])))
     if loose:
         print("OTHER %d× only a temporary, missing or never-opened path (nothing to ask for)" % loose)
     for ir in (False, True):
-        ask = [s for s, (_, w) in sorted(places.items()) if w == ir and not partly(s, given)]
+        ask = [s for s in sorted(most) if places[s][1] == ir]
         if ask:
             print("ASK python3 .mentat/bin/bekotes/szerep_kerelem.py ker %s%s --miert \"<why, in the USER's language>\""
                   % (" ".join(shlex.quote(s) for s in ask), " --ir" if ir else ""))

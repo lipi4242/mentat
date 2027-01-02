@@ -111,3 +111,15 @@ def unit_env_files(agent: str, home: Path | None = None) -> list[Path]:
             if m:
                 out.append(Path(m.group(1).replace("%h", str(h)).replace("${HOME}", str(h))))
     return sorted(set(out))
+
+
+def claude_roots(home: Path) -> list[Path]:
+    """Minden ~/.claude* gyökér egyszer; a symlinkelt a valódi helyén, a HOME-on kívüli soha."""
+    dirs, out = [p for p in home.glob(".claude*") if p.is_dir()], {home / ".claude"}
+    for p in sorted(dirs, key=Path.is_symlink):
+        if p.resolve() not in {q.resolve() for q in out} and p.resolve().is_relative_to(home.resolve()):
+            out.add(p.resolve() if p.is_symlink() else p)
+    cfg = os.environ.get("CLAUDE_CONFIG_DIR")
+    if cfg and Path(cfg).resolve().is_relative_to(home.resolve()):  # a megadott HOME-on kívülre soha
+        out.add(Path(cfg))
+    return sorted(out)

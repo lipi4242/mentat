@@ -99,7 +99,7 @@ test("2. darab timeout -> exit 5, harom lista, stdout csak a confirmed", { timeo
   const tg = await fakeTelegram(["ok", "hang", "ok"]);
   const dir = tempDir("sc-");
   const r = await runSend(["--chat", "-100", "--", longText()],
-    { SUBETHA_TELEGRAM_API: tg.url, BRIDGE_INBOX_DIR: dir, SUBETHA_SEND_TIMEOUT_MS: "300" });
+    { SUBETHA_TELEGRAM_API: tg.url, BRIDGE_INBOX_DIR: dir, SUBETHA_SEND_TIMEOUT_MS: "3000" });
   tg.close();
   assert.equal(r.code, 5, r.stderr);
   assert.equal(tg.bodies.length, 2);

@@ -66,8 +66,39 @@ What matters most, by part:
 
 ## Known limits
 
-The role guard (`MENTAT_ROLE`, `reference/bekotes/szerep_guard.py`) protects against
-accidental access; it is not a security boundary. A role that sets out to get around it can
-delete the agent's `.mentat/` folder (or run `git clean -fdx`), after which the guard no longer
-runs, or start a nested session under another role (`MENTAT_ROLE=<other> claude -p`). Physically
-separating the data (a role sees only what is mounted for it) is planned for a later release.
+These are known and accepted. None of them can be used from outside without a token or
+a seat on the machine. This is the one list: the README and the changelog point here.
+
+### Security
+
+| Limit | What it means for you | Planned |
+|---|---|---|
+| One system user per server | Every agent on a server, and every test a gate runs there, runs as the same operating-system user. If that user may use `sudo`, so can every agent. The secrets gate, the manager's claim and the release gates keep well-behaved code apart; they are not a boundary against malicious code on the same server, which can read the other agents' tokens and files. Do not put an agent you do not trust on a server with one you do. | A separate system user for each agent |
+| The secrets gate is a guardrail, not a boundary | It stops mistakes and the usual commands. An agent that deliberately evades it (an interpreter, a path decoded at run time, a config the agent can write) is not stopped. | A separate system user for each agent |
+| The role guard is a guardrail, not a boundary | `MENTAT_ROLE` (`reference/bekotes/szerep_guard.py`) protects against accidental access. A role that sets out to get around it can run a script that swaps the guard's files in `.mentat/` for its own, start a nested session under another role, or forge your recorded reply and so open a folder it asked for. Deleting the folder alone leaves the agent read-only. | A role sees only what is mounted for it |
+| Todo text written by others reaches the agent as data | Without a trusted list, everyone who can write to the board counts as trusted; `fleet doctor` warns about this. With a list (`components.engine.todo_trusted`, or `fleet todo-trust` on a server) the scheduled prompts and the wake-up line only say that a stranger's item exists. When the agent reads the store itself (`changes`, `item show`) it still sees what others wrote, cleaned and framed as data, and a model can still read a sentence in it. | — |
+| The approval button on Telegram does not show the command | The question carries the agent's own description and the reason a guard stopped it. The command itself is left out, because it may hold a secret, and the question says so. An agent misled by something it read can describe a step wrongly: when a question surprises you, choose "not now" or look at it on the computer. Everyone on the bridge's allowlist can answer, unless you name who may (`BRIDGE_DIALOG_ANSWER_IDS`). | Showing the command with secrets removed |
+| A bug report's yes cannot prove a person said it | The hash ties the post to the exact draft, but the agent computes it and passes on your answer. The scrubber is not complete, which is why you read every draft. | Further scrub patterns |
+| Release tags are not signed, the plugin marketplace has no ref pin | Tags cannot be moved or deleted, and every release has `SHA256SUMS` and a provenance attestation. `fleet box-upgrade` checks the attestation before it switches, but only where the `gh` command is installed and signed in; otherwise it goes on, and its plan, summary and receipt say that the origin was not checked. `claude plugin update` takes whatever the repository's main branch holds. That branch receives releases only. | An option that refuses an unchecked release |
+| Some security-relevant parts merge after automated gates only | The role guard and the bug-report scrubber can be merged without a human review once their gates are green. The bridge, the secrets gate, the sign-in code and the release tools need one. Publishing always needs a person. | Human review for these parts |
+| An agent can rewrite the record that would show a change to its settings | `fleet doctor` compares each Claude home with a fingerprint saved on the same server, by the same user. It shows accidental changes, not a deliberate one. | A separate system user for each agent |
+| Codex runs without Mentat's guards | Neither the secrets gate nor the role guard runs in Codex. Pi and OpenCode have the secrets and personal-details gates, except on Windows. | The gates in Codex and on Windows |
+| No penetration test yet | The 0.6.0 notes planned a full penetration test before 1.0. It has not been done. What we do: a security review of the risky parts before larger releases, and a test that stays for what it finds. Nobody outside the project has tested it. | An independent test |
+
+### Product
+
+- **Windows:** the brain works on Windows, Mac and Linux. The always-on server side (the fleet,
+  the Telegram bridge) runs on Linux only.
+- **A desktop ticks only while it is awake:** the engine's scheduled work (a morning summary,
+  reminders) runs hourly through LaunchAgent on a Mac, systemd or cron on Linux, and Task Scheduler
+  on Windows. A computer that is off or asleep does nothing until it wakes.
+- **Your agent's memory is one folder.** Nothing copies it off your computer until you give it a private
+  repository or your own backup covers the folder.
+- **Gmail:** the agent can send mail and see message headers (`gmail.send`, `gmail.metadata`). It
+  cannot read mail bodies and does not delete.
+- **Google Drive and Sheets:** if you connect them, the sign-in covers your whole Drive and every
+  spreadsheet, not one folder (`drive`, `spreadsheets`). The product's own tool only shares, reads
+  and writes tables, but the saved sign-in (`.secrets/google/`) could do more. Connect only what you
+  need, and remember that a copy of the agent's folder carries this sign-in.
+- **The admin app is a preview:** it ships in `admin/` as a preview, outside these
+  guarantees and this support policy.

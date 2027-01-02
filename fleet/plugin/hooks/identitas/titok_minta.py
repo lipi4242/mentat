@@ -15,6 +15,7 @@ import re
 import titok_belepes
 import titok_mentes
 from titok_kizaras import _skipped
+from ut_nev import true_case
 
 STRONG = re.compile(r"^(\.env(\..*)?|.*\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519)(\..*)?|"
                     r".*service[-_]?account.*\.json|\.?credentials(\..*)?)$", re.I)
@@ -225,7 +226,7 @@ def _file(p, lel, rec, skip=(), cwd=None):
             return "más projekt memóriája: a cwd (%s) nem a session projektje (%s); a `cd` nem teszi sajáttá" % (
                 cwd, session_dir(cwd))
         return "átirat"
-    if re.match(r"^/proc/[^/]+/environ$", p):
+    if re.match(r"^/proc/.+/environ$", p):
         return "környezet"
     if os.path.isdir(p):
         return _tree(p, lel, skip, cwd) if rec else None
@@ -281,9 +282,8 @@ def _first(d, x):
 
 def resolve(path, cwd):
     p = path.replace("${HOME}", "~").replace("$HOME", "~")
-    if "$" in p or "`" in p:
-        return None
-    return os.path.realpath(os.path.join(cwd or os.getcwd(), os.path.expanduser(p)))
+    return None if "$" in p or "`" in p else true_case(
+        os.path.realpath(os.path.join(cwd or os.getcwd(), os.path.expanduser(p))))
 
 
 def _stores():

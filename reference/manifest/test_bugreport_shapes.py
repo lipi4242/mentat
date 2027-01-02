@@ -6,7 +6,6 @@ import _tmp_run  # noqa: F401  (first: every temp folder of the run is removed a
 import contextlib
 import io
 import json
-import os
 import pathlib
 import subprocess
 import sys
@@ -17,6 +16,7 @@ from unittest import mock
 HERE = pathlib.Path(__file__).resolve().parent
 TOOL = HERE / "mentat_bugreport.py"
 sys.path.append(str(HERE))
+import _no_gh  # noqa: E402
 import mentat_bugreport as cli  # noqa: E402
 import mentat_bugreport_redact as red  # noqa: E402
 
@@ -66,6 +66,18 @@ SHAPES = [
     ("plural key json", '"passwords": "Osz2026x"', "Osz2026x"),
     ("plural key yaml", "secrets: Tel2026x", "Tel2026x"),
     ("name/value json", '{"name": "API_KEY", "value": "Rozsa77"}', "Rozsa77"),
+    # security review (2026-10): a secret by its shape alone, in a URL or a log line, no key name near
+    ("slack webhook", "POST https://hooks." + "slack.com/services/T0AB12/B0CD34/dmyHook0028 404", "dmyHook0028"),
+    ("discord webhook", "https://discord.com/api/web" + "hooks/123456/dmyHook0029", "dmyHook0029"),
+    ("bot path", "https://api.telegram.org/bot" + "dmyBot0030abcd/getMe", "dmyBot0030abcd"),
+    ("path token", "GET https://api.example.com/v1/hooks/dmyPathToken0031Abcd/run", "dmyPathToken0031Abcd"),
+    ("google access", "sent ya29" + ".dmyGoogle0032abc", "dmyGoogle0032abc"),
+    ("google refresh", "got 1//0" + "dmyRefresh0033abc", "dmyRefresh0033abc"),
+    ("signed link", "https://x.example.com/f?X-Amz-Expires=60&X-Amz-Signature=dmySig0034", "dmySig0034"),
+    ("sas link", "https://x.example.com/f?sv=1&sig=dmy%2BSig0035", "Sig0035"),
+    ("sign-in code", "GET /cb?code=dmyCode0036x", "dmyCode0036x"),
+    ("dotted token", "pat." + "dmyDotted0037Abcdef" + "ghijklmnopqrstuvwx", "dmyDotted0037"),
+    ("aws secret", "using dmy/Aws0038+Abcdefghijklmnopqrstuvwxyz01", "Aws0038"),
     ("name/value yaml", "env:\n  - name: DB_PASSWORD\n    value: Kerti55\n", "Kerti55"),
 ]
 
@@ -77,7 +89,7 @@ class Shapes(unittest.TestCase):
         cls.repo = cls.tmp / "agent"
         cls.repo.mkdir()
         subprocess.run(["git", "init", "-q", str(cls.repo)], check=True)
-        cls.env = dict(os.environ, HOME=str(cls.tmp / "home"), PATH="/usr/bin:/bin")
+        cls.env = _no_gh.env(HOME=str(cls.tmp / "home"))
 
     def test_redact_removes_every_shape_and_leaves_no_residue(self):
         for shape, text, value in SHAPES:
@@ -85,6 +97,13 @@ class Shapes(unittest.TestCase):
                 out = red.redact(text)[0]
                 self.assertNotIn(value, out)
                 self.assertEqual(red.residue(out), [], out)
+
+    def test_what_a_report_needs_stays(self):
+        for text in ("https://github.com/lipi4242/mentat/blob/main/reference/manifest/mentat_upgrade.py#L31",
+                     "https://docs.example.com/guides/how-to-upgrade-from-0-9-1-to-the-latest?page=2",
+                     "GET /cb?code=404&state=ok", "File brain/release/reference/manifest/test_bugreport_shapes.py, line 12",
+                     "ModuleNotFoundError: No module named mentat_bugreport_redact"):
+            self.assertEqual(red.redact(text)[0], text)
 
     def test_residue_flags_every_shape_unredacted(self):
         for shape, text, _ in SHAPES:
@@ -132,7 +151,7 @@ class RealInstallNames(unittest.TestCase):
         for key, value in (("user.name", "Dmy Kovaxa"), ("user.email", FAMILY_MAIL)):
             subprocess.run(["git", "-C", str(self.repo), "config", key, value], check=True)
         (self.repo / "mentat.json").write_text(json.dumps({"schema": 1, "agent": {"name": "media-agent"}}), encoding="utf-8")
-        self.env = dict(os.environ, HOME=str(self.repo.parent / "home"), PATH="/usr/bin:/bin")
+        self.env = _no_gh.env(HOME=str(self.repo.parent / "home"))
 
     def test_unit_parts_rule(self):
         self.assertEqual(red.residue(cli.shape.FOOTER, ["media-agent"]), [])

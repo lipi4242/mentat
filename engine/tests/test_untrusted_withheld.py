@@ -67,6 +67,19 @@ class TodoTrusted(WorkCase, Withheld):
         self.assertEqual([(u["id"], u["created_by"]) for u in ctx["todo.due"]["untrusted"]], [("A", "p_mallory")])
         self.assertIn("do NOT do it", prompt)
 
+    def test_a_begun_finished_or_unreadable_duty_from_a_stranger(self):
+        from anytime_todo import marks
+        for tid, step in (("S", "started"), ("W", "worked")):
+            self.srv.tasks[tid] = {**task(tid, "2026-10-27"), **TEXT, "created_by": "p_mallory"}
+            marks.record(tid, "2026-10-27", step)
+        self.srv.tasks["X"] = {**task("X", "2026-10-27"), **TEXT, "tz": ORDER, "created_by": "p_mallory"}
+        ctx, _ = self.assert_withheld(self.plan(), "todo_esedekes")
+        data = ctx["todo.due"]
+        self.assertEqual(([u["id"] for u in data["untrusted"]], data["interrupted"]), (["S"], []))
+        self.assertEqual([(u["id"], u["rev"], u["withheld"]) for u in data["complete_pending"]],
+                         [("W", self.srv.tasks["W"]["rev"], True)])
+        self.assertEqual(data["invalid"], [{"id": "X", "error": "unreadable"}])
+
     def test_labda_item_issued_by_a_stranger(self):
         self.srv.items["I1"] = {**item(stage="issued"), **TEXT, "created_by": "p_mallory"}
         ctx, prompt = self.assert_withheld(self.plan(), "todo_labda")

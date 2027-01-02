@@ -28,7 +28,10 @@ const quiet = () => {};
 
 function agentOf(env, cwd) {
   if (env.FLEET_AGENT) return env.FLEET_AGENT;
-  try { return JSON.parse(readFileSync(join(cwd, ".claude", "fleet.json"), "utf8")).agent || ""; } catch { return ""; }
+  try { // csak név-alakú érték: a repó fájljából token- és állapotfájl útja lesz
+    const a = JSON.parse(readFileSync(join(cwd, ".claude", "fleet.json"), "utf8")).agent;
+    return typeof a === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(a) ? a : "";
+  } catch { return ""; }
 }
 
 export async function runOnce({ argv = process.argv.slice(2), env = process.env, input = "", fetchFn, now = Date.now } = {}) {
@@ -43,7 +46,7 @@ export async function runOnce({ argv = process.argv.slice(2), env = process.env,
     if (h.todo_wake === "on" && now() - Number(h.todo_last_poll_ok || 0) < STALE_MS) return [];
   }
   const dir = join(env.XDG_STATE_HOME || join(env.HOME, ".local", "state"), "mentat", "todo", agent || env.TODO_HANDLE);
-  const todo = parseTodoConfig(env, dir, { agent, stateFile: join(dir, "todo-state.json") });
+  const todo = parseTodoConfig(env, dir, { agent, stateFile: join(dir, "todo-state.json"), root: cwd });
   if (!todo.enabled) return todo.reason && start ? [`[todo] a todo-figyelés KI: ${todo.reason} ${NOTE}`] : [];
   // Egy futason belul minden uj esemeny egy sor (coalesce 0: nincs kovetkezo kor, amire varni lehetne).
   const CFG = { todo: { ...todo, coalesceMs: 0 }, healthFile: join(dir, "health.json"), inboxDir: join(dir, "log") };

@@ -17,6 +17,7 @@ from pathlib import Path
 from fleet import TEMPLATES_DIR, BRIDGE_DIR
 from fleet.names import is_valid_unit
 from fleet.registry import is_dormant
+from fleet.render import validate_for_render
 from fleet.install import backup, UNIT_DIR
 
 _STAMP_PREFIX = "// fleet-bridge "
@@ -101,6 +102,8 @@ def install_bridge(entry: dict, *, root: Path = BRIDGE_DIR,
     unit_name = (entry.get("bridge") or {}).get("unit") or f"{agent}-telegram-bridge.service"
     if not is_valid_unit(unit_name):
         raise ValueError(f"{agent}: érvénytelen bridge.unit: {unit_name!r}")
+    if problems := validate_for_render(entry):
+        raise ValueError(f"{agent!r}: a híd-unit nem írható meg: " + "; ".join(problems))
     dest_root = Path(dest_root) if dest_root else (Path.home() / ".config")
     dest = dest_root / agent / "sub-etha"
     copy_bridge(dest, root=root)

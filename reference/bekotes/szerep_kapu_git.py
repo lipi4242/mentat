@@ -1,4 +1,6 @@
-"""git options that rewrite history or settings (for szerep_kapu._bash): force-push, -c, config, sparse-checkout."""
+"""For szerep_kapu._bash: git options that rewrite history or settings (force-push, -c, config,
+sparse-checkout), and a nested Claude without the guard."""
+import os
 
 
 def _git(words, root, cwd):
@@ -16,3 +18,16 @@ def _git(words, root, cwd):
     if sub == "sparse-checkout" and rest[:1] != ["list"]:
         out.append("git-config")
     return out
+
+
+#: flags that take the project's guard, or every question, away from a nested Claude
+UNGUARDED = ("--dangerously-skip-permissions", "--allow-dangerously-skip-permissions", "--bare", "--settings",
+             "--setting-sources")
+
+
+def child(name, words, root, wd):
+    """`claude …` started without this project's guard: by a flag, or from a folder where its hooks are not read."""
+    if name != "claude" or words[1:] in (["--version"], ["-v"], ["--help"], ["-h"]):
+        return []
+    loose = any(w.split("=")[0] in UNGUARDED or "bypassPermissions" in w for w in words[1:])
+    return ["gyerek"] if loose or os.path.realpath(wd or ".") != os.path.realpath(root) else []

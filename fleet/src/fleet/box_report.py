@@ -22,6 +22,7 @@ def record(ctx: Ctx, out: dict) -> dict:
     st = ctx.state
     return {"at": datetime.datetime.now().isoformat(timespec="seconds"), "to": ctx.tag,
             "from": st.get("prev_tag") or st.get("prev_sha"), "layout": st.get("layout"),
+            "origin": st.get("origin"),     # verified | skipped: <ok> | null (nem volt mit letölteni)
             "result": out["result"], "error": out.get("error"),
             "agents": [{"agent": a["agent"], "result": a["result"], "did": a.get("did", [])}
                        for a in ctx.agents],
@@ -43,7 +44,11 @@ def write_receipt(ctx: Ctx, out: dict, plan_lines: list[str]) -> None:
 
 
 def format_summary(ctx: Ctx, out: dict) -> str:
-    lines = [f"box-upgrade → {ctx.tag}: {HEAD.get(out['result'], out['result'])}"]
+    unchecked = str(ctx.state.get("origin") or "").partition("skipped: ")[2]
+    lines = [f"box-upgrade → {ctx.tag}: {HEAD.get(out['result'], out['result'])}"
+             + (" — A KIADÁS EREDETE ELLENŐRIZETLEN" if unchecked else "")]
+    if unchecked:
+        lines.append(f"  ⚠ nem tudtam megnézni, ki készítette a letöltött kiadást: {unchecked}")
     if out.get("error"):
         lines.append(f"  ! {out['error']}")
     for a in ctx.agents:

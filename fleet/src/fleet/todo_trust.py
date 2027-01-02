@@ -101,6 +101,18 @@ def check(agents: list[dict], *, home: Path) -> list[dict]:
     return out
 
 
+def warnings_for(e: dict, home: Path | None = None) -> list[str]:
+    """A `fleet doctor` sora: van todo-bekötés, de nincs lista, tehát bárki tétele megbízhatónak számít."""
+    home = home or Path.home()
+    h = handle_of(e["agent"], home)
+    if not (cfg_dir(home) / f"{h}.token").exists() or _value(cfg_dir(home) / "trusted", h):
+        return []
+    if e.get("workdir") and _manifest_list(Path(str(e["workdir"]).replace("%h", str(home)))) is not None:
+        return []
+    return [f"nincs megadva, kinek a teendőit végezheti el ({h}): most bárkiét elvégzi, aki a táblára írhat; "
+            f"javítás: fleet todo-trust set {h} --trust <te>,<menedzser>"]
+
+
 def set_list(handle: str, principals: list[str], *, home: Path, apply: bool = False,
              now: float | None = None) -> dict:
     for x in [handle, *principals]:

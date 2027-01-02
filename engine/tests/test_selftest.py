@@ -79,7 +79,7 @@ class TestSelftest(unittest.TestCase):
         self.assertLess(len(lines), 6, r.stdout)
         self.assertIn("test_b.T.test_bad", r.stdout)
         self.assertIn("AssertionError: x", r.stdout)
-        repro = next(l.split("repro:", 1)[1].strip() for l in lines if "repro:" in l)
+        repro = next(l.split("repro:", 1)[1].strip() for l in lines if "repro:" in l).split("   #")[0]
         again = subprocess.run(repro, shell=True, cwd=repo, capture_output=True, text=True,
                                env=dict(os.environ, PYTHONPATH=str(repo)), timeout=120)
         self.assertEqual(again.returncode, 1)

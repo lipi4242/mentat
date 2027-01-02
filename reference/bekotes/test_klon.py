@@ -54,6 +54,26 @@ class Klon(unittest.TestCase):
                        for q in (self.root / "munka/masodik").rglob("*") if q.is_file() and ".git" not in q.parts)
         self.assertEqual(files, ["ok.txt"])
 
+    def test_the_repos_own_instructions_stay_out_unless_the_user_owns_it(self):
+        origin = self.root / ".home/origin4"
+        for rel in ("CLAUDE.md", "a/AGENTS.md", ".claude/settings.json", "b/.claude/commands/x.md", ".mcp.json", "ok.txt"):
+            write(self.root, ".home/origin4/" + rel, "x\n")
+        git(origin, "init", "-q")
+        git(origin, "add", "-A")
+        git(origin, "commit", "-q", "-m", "i")
+        p = self.root / BIZ / "bekotes.json"
+        d = json.loads(p.read_text(encoding="utf-8"))
+        d["sources"] += [{"name": "idegen", "kind": "repo", "path": "munka/idegen"},
+                         {"name": "sajat", "kind": "repo", "path": "munka/sajat", "utasitasok": True}]
+        p.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        for name, n in (("idegen", 1), ("sajat", 6)):
+            r = bk(self.root, "klon", "--config", BIZ + "/bekotes.json", "--name", name, "--from", str(origin))
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            base = self.root / "munka" / name
+            files = [q for q in base.rglob("*") if q.is_file() and ".git" not in q.relative_to(base).parts]
+            self.assertEqual(len(files), n, files)
+            self.assertEqual("CLAUDE.md" in r.stdout, name == "idegen")
+
     def test_refuses_non_empty_dest_and_unknown_source(self):
         r = bk(self.root, "klon", "--config", BIZ + "/bekotes.json", "--name", "zoldag-web",
                "--from", str(self.root / ".home/origin/zoldag-web"))

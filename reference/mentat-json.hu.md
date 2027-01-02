@@ -85,7 +85,7 @@ saját szekciójában nincs hiba. Hibás bejegyzésű elem = nincs jelen.
 | flotta + admin | fleet plugin: kívánt és megfigyelt állapot | flotta + admin |
 
 Minden elem ad egy `status` parancsot, ami kiírja, mit lát a két fájlból, és
-mely szinergiák élnek. Az agyé a [`status` skill](../skills/status/SKILL.hu.md).
+mely szinergiák élnek. Az agyé a [`status-mentat` skill](../skills/status-mentat/SKILL.hu.md).
 
 ## 4. release.json
 

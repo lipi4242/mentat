@@ -19,10 +19,10 @@ engine reads for recurring duties.
 
 Needs Node.js 22 or newer and git. No Cloudflare account, no agent. If you already
 have `~/src/mentat` (the engine and the fleet use the same checkout), skip the clone
-and run `git -C ~/src/mentat fetch --tags && git -C ~/src/mentat checkout v0.9.3`.
+and run `git -C ~/src/mentat fetch --tags && git -C ~/src/mentat checkout v0.9.4`.
 
 ```bash
-git clone --depth 1 --branch v0.9.3 https://github.com/lipi4242/mentat ~/src/mentat
+git clone --depth 1 --branch v0.9.4 https://github.com/lipi4242/mentat ~/src/mentat
 cd ~/src/mentat/admin
 npm ci --prefix worker && npm ci --prefix admin     # most of the time
 npm --prefix admin run build                        # the UI the worker serves
@@ -201,7 +201,10 @@ npm run restore -- --local --in ~/mentat-admin-export.json
 - `npm run migrate:local` / `migrate:remote` take a backup export into
   `config/backups/` (gitignored, like the instance file) **before** applying
   migrations, and stop if the export fails, so no schema change runs without a
-  restorable copy.
+  copy. The copy fits the schema it was taken from: if a later migration removed
+  a table or a column, `restore` says so and writes nothing, and you restore it
+  with the release that made it. On Cloudflare, D1 Time Travel is the quicker way
+  back.
 
 ## Set up your own instance (Cloudflare account)
 

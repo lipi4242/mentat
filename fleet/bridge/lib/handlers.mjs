@@ -8,6 +8,7 @@ import { isMentioned } from "./gating.mjs";
 import { pickMedia, attachmentKind } from "./media.mjs";
 import { buildTextLine, buildReactionLine } from "./lines.mjs";
 import { telegramCut } from "./tg-cut.mjs";
+import { foreignOrigin } from "./origin.mjs";
 
 function reactionEmojis(arr) {
   if (!Array.isArray(arr)) return [];
@@ -107,16 +108,15 @@ export function createHandlers({
         from_id: fromId, reply_to: replyTo, text: `${msg.caption ? sanitize(msg.caption) : ""} [media]` });
       return;
     }
-    const cut = telegramCut(msg); // a Telegram 4096-nál levágta (lib/tg-cut.mjs)
+    const cut = telegramCut(msg), foreign = foreignOrigin(msg); // a Telegram 4096-nál levágta (lib/tg-cut.mjs)
     const raw = cut ? cut.kept : rawText(msg);
     const text = sanitize(raw);
     if (!text) return;
-    const line = () => buildTextLine({ who, fromId, chatId, messageId: msg.message_id, replyTo, text: raw, edited, updateId, cut: !!cut });
-    const cmd = !edited && onHelp({ text, chatId, messageId: msg.message_id, fromId, who, replyTo, fallback: () => deliver(line()) });
+    const line = () => buildTextLine({ who, fromId, chatId, messageId: msg.message_id, replyTo, text: raw, edited, updateId, cut: !!cut, foreign });
+    const cmd = !edited && !foreign && onHelp({ text, chatId, messageId: msg.message_id, fromId, who, replyTo, fallback: () => deliver(line()) });
     // /help, sugo (lib/help.mjs) vagy /igen /nem (lib/dialog-wire.mjs, kind "dialog"): a pane-be nem megy
     if (cmd) return logInbound({ chat_id: chatId, msg_id: msg.message_id, kind: typeof cmd === "string" ? cmd : "help", from: sanitize(who), from_id: fromId, reply_to: replyTo, text });
-    // Jovahagyo webhook (3.1): minden reply, nem szerkesztett, a kapun (allowDecision + mention) atjutott
-    // uzenet; a jogosultsagot a szerver donti el (tg_from_id). A tartos sor-iras a deliver ELOTT, DOBHAT
+    // Jovahagyo webhook (3.1): minden nem szerkesztett reply, ami a kapun atjutott; a jogosultsagot a szerver donti el. A tartos sor-iras a deliver ELOTT, DOBHAT
     // (ekkor semmi nem injektalodott, az offset nem lep); a visszaadott fuggveny a kuldes — a deliver UTAN.
     let kick = null;
     if (!edited && replyTo != null) {

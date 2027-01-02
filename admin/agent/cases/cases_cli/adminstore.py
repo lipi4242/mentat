@@ -17,6 +17,7 @@ import fmwrite
 import mdstore
 import mentat_manifest as mm
 import series
+import web
 from common import CasesError, NotFound, Unavailable, case, ulid
 
 TIMEOUT_S = 15
@@ -53,7 +54,7 @@ class Admin:
         req = urllib.request.Request(self.url.rstrip("/") + path, data=data, method=method, headers={
             "X-Mentat-Token": self.token, "Accept": "application/json", "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+            with web.send(req, timeout=TIMEOUT_S) as resp:
                 return resp.status, json.load(resp)
         except urllib.error.HTTPError as e:
             if e.code in (401, 403) or e.code >= 500:

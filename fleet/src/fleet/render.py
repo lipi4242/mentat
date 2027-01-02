@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from fleet.launcher_env import ENV_KEEP
 from fleet.registry import SHARED_ACCOUNT, env_files
 
 #: Ami a renderelt unitba kerül, az systemd- ÉS shell-értelmezésen megy át.
@@ -116,8 +117,7 @@ def render_unit(entry: dict, *, template: str, fleet_root: str = "%h/src/mentat/
     A session-gate NEM itt van: az fleet-szabály, drop-inben él, hogy a
     kézzel írt unitokra is vonatkozzon (lásd install.install_drop_in).
     """
-    problems = validate_for_render(entry)
-    if problems:
+    if problems := validate_for_render(entry):
         raise ValueError("nem renderelhető: " + "; ".join(problems))
     agent = entry["agent"]
     workdir = entry["workdir"]
@@ -150,7 +150,7 @@ def render_unit(entry: dict, *, template: str, fleet_root: str = "%h/src/mentat/
     # env-fájlok UTÁN, a claude-auth.env ELŐTT; őrzött `.`, mert a dash kilép a hiányzó fájlon.
     sourced = files + extra_env_paths(entry)
     out = out.replace("@@ENV_FILE_SOURCES@@", " ".join(f"if [ -r {f} ]; then . {f}; fi;" for f in sourced))
-    out = out.replace("@@FLAGS@@", claude_flags(entry))
+    out = out.replace("@@FLAGS@@", claude_flags(entry)).replace("@@ENV_KEEP@@", ENV_KEEP)
     if "@@" in out:
         raise ValueError(f"unsubstituted placeholder remains in rendered unit for {agent!r}")
     return out

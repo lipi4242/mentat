@@ -11,6 +11,8 @@
 // pirosnak jelzi (fleet/src/fleet/kepesseg.py).
 import { readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { badTodoUrl } from "./todo-host.mjs";
+import { trustedNames } from "./todo-trust.mjs";
 
 export const DEFAULT_POLL_MS = 20_000;
 export const MAX_POLL_MS = 60_000; // AC: legfeljebb percenkent
@@ -45,7 +47,7 @@ export function readToken(file) {
   return text;
 }
 
-// opts (desktop, todo-once.mjs): { agent, stateFile } — a hid nelkuli session ugyanezzel a koddal fut.
+// opts (desktop, todo-once.mjs): { agent, stateFile, root } — a hid nelkuli session ugyanezzel a koddal fut.
 export function parseTodoConfig(env, stateDir, opts = {}) {
   const off = (reason) => ({ enabled: false, reason });
   if ((env.BRIDGE_TODO || "").toLowerCase() === "off") return off("BRIDGE_TODO=off");
@@ -56,7 +58,8 @@ export function parseTodoConfig(env, stateDir, opts = {}) {
   const agent = env.FLEET_AGENT || ("agent" in opts ? opts.agent || "" : stateDir ? basename(stateDir) : "");
   const api = (env.TODO_API || dotenv(join(cfg, "env"), "TODO_API") || "").replace(/\/+$/, "");
   if (!api) return off(null); // nincs todo ezen a boxon: csendben KI
-  if (!/^https?:\/\//.test(api)) return off("TODO_API nem http(s) URL");
+  const bad = badTodoUrl(api);
+  if (bad) return off(bad);
   const handle = env.TODO_HANDLE || (agent && dotenv(join(cfg, "handles"), agent)) || agent;
   if (!handle) return off("nincs ágens-név (FLEET_AGENT) és TODO_HANDLE");
   const tokenFile = env.TODO_TOKEN_FILE || join(cfg, `${handle}.token`);
@@ -64,6 +67,7 @@ export function parseTodoConfig(env, stateDir, opts = {}) {
   const tsDir = join(stateDir, "telegram-state");
   return {
     enabled: true, reason: null, api, handle, tokenFile,
+    trusted: trustedNames(env, dotenv(join(cfg, "trusted"), handle), opts.root),
     pollMs: num(env.BRIDGE_TODO_POLL_MS, DEFAULT_POLL_MS, 1000, MAX_POLL_MS),
     coalesceMs: num(env.BRIDGE_TODO_COALESCE_MS, DEFAULT_COALESCE_MS, 0, 5 * 60_000),
     handledMs: num(env.BRIDGE_TODO_HANDLED_MS, DEFAULT_HANDLED_MS, 60_000, 24 * 3600_000),

@@ -32,6 +32,15 @@ test("permissionDialog: nem ablak — kerdes vagy opcio onmagaban, regi ablak a 
   for (const x of [null, undefined, "", 42, {}]) assert.equal(permissionDialog(x), false);
 });
 
+test("permissionDialog: az agens sajat szamozott listaja nem ablak (a hid nem nemul el)", () => {
+  for (const x of ["Do you want to merge this?\n1. Yes, mert zold\n2. No\n\n❯ ",
+    "Do you want to proceed?\n" + "sor\n".repeat(6) + "1. Yes\n❯ 2. No", "❯ 1. Yes\nDo you want to proceed?\n"]) {
+    assert.equal(permissionDialog(x), false, x);
+  }
+  assert.equal(permissionDialog("Do you want to proceed?\n  1. Yes\n❯ 2. No"), true, "a kurzor mas opcion is allhat");
+  assert.equal(permissionDialog("Do you want to proceed?\n\n> 1. Yes\n  2. No"), true);
+});
+
 test("capturePane: hiba, dobas, nem-szoveg -> null", () => {
   assert.equal(capturePane("s", () => ({ status: 1 })), null);
   assert.equal(capturePane("s", () => { throw new Error("x"); }), null);

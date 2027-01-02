@@ -64,6 +64,7 @@ class Box(unittest.TestCase):
         p = self.wd / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
+        os.utime(p, (T0 + 1, T0 + 1))   # a próba órája: lassú futásban a valódi elszalad mellőle
         if commit:
             self.git("add", "-A"); self.git("commit", "-qm", "kiadas")
             if push:

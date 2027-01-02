@@ -3,9 +3,10 @@
     with ticklock.held() as got:
         if not got: ...   # another tick holds it: skip, do not wait
 
-`tick --lock` uses it (the macOS LaunchAgent, the macOS cron line, `tick --once`).
-The Linux cron line keeps `flock -n` on data/state/tick.lock, so this lock lives in
-its own file: the two never block each other by accident.
+Every real tick holds it while it works. `tick --lock` (the macOS LaunchAgent and cron line,
+Windows) and `tick --once` skip when it is taken; a plain tick (systemd, the Linux cron line)
+runs anyway, so a review is never lost to an hourly tick. The Linux cron line also keeps
+`flock -n` on data/state/tick.lock, its own file.
 """
 from __future__ import annotations
 

@@ -37,6 +37,7 @@ CRON = ("0 * * * * cd {root} && mkdir -p data/state data/logs && ANYTIME_REPO_RO
         "anytime_engine.tick hourly >> {root}/data/logs/anytime-tick.log 2>&1")
 
 
+@unittest.skipIf(sys.platform == "win32", "POSIX paths")
 class TestLinuxUnchanged(IsolatedTestCase):
     def setUp(self):
         super().setUp()

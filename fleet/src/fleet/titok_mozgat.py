@@ -106,6 +106,8 @@ def run(op: str, name: str, src_spec: str, dst_spec: str, approval: str, home: P
     J.check(approval, op, name, src_spec, dst_spec, home)
     src = source_file(src_spec, name, home)
     if op == "move":
+        if src.is_symlink():  # csak a linket venné el, a kulcs a régi helyén maradna
+            raise Refused(f"move: a forrás symlink ({src}) — add meg a fájl valódi útját")
         guard_move(owner_agent(src_spec, src, home))
     dst = dest_file(dst_spec, src, name, home)
     if dst.exists() and src.resolve() == dst.resolve():

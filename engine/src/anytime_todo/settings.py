@@ -132,6 +132,6 @@ def _box(handle: str | None) -> dict:
             return {}
         out["handle"] = handle
     tok = cfg / f"{handle}.token"
-    if tok.is_file():
+    if tok.parent == cfg and tok.is_file():   # a name, not a path to another file
         out["token_file"] = str(tok)
     return out

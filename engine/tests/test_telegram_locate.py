@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -53,11 +54,8 @@ class TestLocate(Base):
             shutil.copy(self.fake.script, dest / "send.mjs")
             os.environ.pop("SUBETHA_SEND_MJS")
             os.environ["SUBETHA_AGENT"] = "kata-1"
-            real, os.environ["HOME"] = os.environ["HOME"], str(home)
-            try:
+            with mock.patch.dict(os.environ, HOME=str(home), USERPROFILE=str(home)):
                 telegram.send(self.root, "hi")
-            finally:
-                os.environ["HOME"] = real
             self.assertEqual(len(self.fake.calls), 1)
         finally:
             shutil.rmtree(home, ignore_errors=True)

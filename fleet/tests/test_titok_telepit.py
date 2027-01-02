@@ -34,6 +34,18 @@ class Install(unittest.TestCase):
         self.assertTrue((self.home / ".mentat/bin/titok-kapu/current/titok_kapu.py").is_file())
         self.assertTrue(list((self.home / ".claude-vilma").glob("settings.json.bak-titok-*")))
 
+    def test_symlinkelt_gyoker_a_valodi_helyen_kap_kaput(self):
+        (self.home / "dot" / "claude-kata").mkdir(parents=True)
+        (self.home / ".claude-kata").symlink_to(self.home / "dot" / "claude-kata")
+        (self.home / ".claude-masik").symlink_to(self.home / ".claude-vilma")
+        kint = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, kint, True)
+        (self.home / ".claude-kint").symlink_to(kint)
+        self.assertEqual(T.roots(self.home), [self.home / ".claude", self.home / ".claude-vilma", self.home / "dot" / "claude-kata"])
+        T.install(self.home)
+        self.assertTrue(any("titok_kapu.py" in h["command"] for e in self.pre("dot/claude-kata") for h in e["hooks"]))
+        self.assertEqual(list(kint.iterdir()), [])
+
     def test_idempotens(self):
         T.install(self.home)
         before = self.pre(".claude-vilma")

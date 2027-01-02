@@ -35,6 +35,21 @@ describe('filters', () => {
     expect(await call('GET', '/tasks?archived=2')).toMatchObject({ status: 422, body: { error: 'archived must be 0 or 1' } });
   });
 
+  it('archived=0 leaves out everything under an archived task, and reopening it brings them back', async () => {
+    const { create, call } = await todoApp();
+    const page = await create(), child = await create({ parent_id: page.id, due_date: '2025-01-01' });
+    const grandchild = await create({ parent_id: child.id }), own = await create({ parent_id: page.id }), other = await create();
+    await call('PATCH', `/tasks/${own.id}`, { set: { archived: 1 }, expected_rev: 1 });
+    await call('PATCH', `/tasks/${page.id}`, { set: { archived: 1 }, expected_rev: 1 });
+    expect(ids((await call('GET', '/tasks?archived=0')).body)).toEqual([other.id]);
+    expect(ids((await call('GET', '/tasks?archived=0&ball=a&status=open&due_before=2026-12-31')).body)).toEqual([]);
+    expect(ids((await call('GET', '/tasks?archived=1')).body).sort()).toEqual(ids([page, own]).sort());
+    expect((await call('GET', `/tasks?parent=${page.id}`)).body).toHaveLength(2); // the old page still opens
+    expect((await call('GET', `/tasks/${child.id}`)).body.archived).toBe(0);
+    await call('PATCH', `/tasks/${page.id}`, { set: { archived: 0 }, expected_rev: 2 });
+    expect(ids((await call('GET', '/tasks?archived=0')).body).sort()).toEqual(ids([page, child, grandchild, other]).sort());
+  });
+
   it('older_than=DAYS compares updated_at, inclusive at the boundary; non-numbers are 422', async () => {
     const { create, call, raw } = await todoApp();
     const old = await create(), edge = await create(), fresh = await create();

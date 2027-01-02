@@ -4,14 +4,13 @@ Minden hívás (ok, válasz): ok csak 200-ra. Nem elérhető Worker → (False, 
 A hívó a `code`-ból dönt (stale, expired, draining, must_assess, budget…); a titok nem kerül ki.
 """
 from __future__ import annotations
-import urllib.request
 
 from fleet import flotta_http, flotta_report
 
 
 class Worker:
     def __init__(self, incident: str, claim: dict, cfg: tuple[str, str] | None = None,
-                 opener=urllib.request.urlopen):
+                 opener=None):
         self.incident, self.fence, self.secret = incident, claim["fence"], claim["claim"]
         self.cfg = cfg or flotta_report.config()
         self.opener = opener

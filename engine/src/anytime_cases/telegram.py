@@ -75,7 +75,7 @@ def send(root: Path, text: str) -> None:
         raise SendError("node not found on PATH (send.mjs needs it)")
     cmd = [node, script, "--chat", chat, "--text-stdin", "--why", WHY]
     try:
-        r = subprocess.run(cmd, input=text, text=True, encoding="utf-8",
+        r = subprocess.run(cmd, input=text.encode("utf-8"),   # bytes: Windows would send \r\n
                            capture_output=True, timeout=TIMEOUT_S,
                            env={**os.environ, "TELEGRAM_BOT_TOKEN": token})
     except subprocess.TimeoutExpired:
@@ -84,7 +84,7 @@ def send(root: Path, text: str) -> None:
         raise SendError(f"send.mjs could not run: {str(e).replace(token, '***')}") from None
     if r.returncode in (0, 3):   # 3: sent, only the bridge's own log was not written
         return
-    err = (r.stderr or "").replace(token, "***")[:300]
+    err = (r.stderr or b"").decode("utf-8", "replace").replace(token, "***")[:300]
     note = f" (bizonytalan, {UNSURE})" if r.returncode == 5 else ""
     raise SendError(f"send.mjs exit {r.returncode}{note}: {err}")
 

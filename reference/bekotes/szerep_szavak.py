@@ -3,6 +3,7 @@
 Variables: `S=/x; cat $S/y` reads /x/y. Only a plain value counts; a computed one, a loop variable
 and `read` make the name unknown, and then the word stays as written.
 """
+import os
 import re
 import shlex
 
@@ -80,3 +81,14 @@ def sends(name, words):
     query = name == "curl" and not files and any(  # -G on its own: not the value of a flag before it (`-H -G`, `-oG`)
         re.fullmatch(r"--get|-[#sSfLkgviN]*G", w) and not re.fullmatch(r"-\w*[HouAebxwXTcmKErdF]", p) for p, w in pairs)
     return bool(data) and not query
+
+
+SECRET = re.compile(r"^(\.env.*|.*\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519).*|\.netrc|\.npmrc|"
+                    r"\.pypirc|credentials(\.json)?|\.credentials\.json|claude-auth\.env|settings\.local\.json)$", re.I)
+STORE = re.compile(r"(^|/)\.secrets/+[^/]", re.I)  # the product's own sign-ins (.secrets/google/token.json)
+
+
+def secret(word):
+    """The word names a file that holds a key or a sign-in."""
+    w = str(word).replace("\\", "/").rstrip("/")
+    return bool(SECRET.match(os.path.basename(w)) or STORE.search(w))

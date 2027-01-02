@@ -11,7 +11,7 @@ Nyisd meg a Claude Code-ot az ágens mappájában, és beszélj vele úgy, mint 
 - Munkavégzés és projektek. A „Csináljunk egy kis eszközt, ami ...” a `projects/` alatt kap helyet. Egy nagy, nem teljesen tisztázott kérés rögzített eljáráson megy át: előbb kérdések, aztán elfogadási feltételek, utána a munka.
 - Kapcsolat a külvilággal. „Hívd meg hármukat a csütörtöki megbeszélésre”, „oszd meg a táblázatot ...-val”: a Google saját könyvtárán át, rejtett vendéglistával, az egyeztetett címzettekhez mérve.
 - Biztonság és kontroll. „Küldd el hármuknak a nyitott tételek listáját.” Listánál, exportnál és többeknek szóló üzenetnél előbb leírja, miben egyeztetek (mely sorok, mi marad ki, ki kapja, mely napokra), és megvárja az igenedet. Küldés előtt a kész anyagot ehhez méri; ha valami nem egyezik, nem megy ki. A nehezen visszacsinálható lépések előtt is rákérdez: ha a mappáján kívül olvasna vagy törölne, ha force-pusholna, ha közvetlenül adatbázisba írna, vagy ha az e-mail-címedet egy nem a tiédnek számító szolgáltatáshoz küldené. Ha nincs kitől kérdeznie (ütemezett futás egy szerveren), ezeket nem csinálja meg.
-- Működés és rugalmasság. „Van már erre valami?” Mielőtt bármi újat építene, megnézi, mit tud már a csomag és a saját projektjeid (`where --find`). „Mi van itt telepítve?” A `status` a `mentat.json`-ból válaszol.
+- Működés és rugalmasság. „Van már erre valami?” Mielőtt bármi újat építene, megnézi, mit tud már a csomag és a saját projektjeid (`where --find`). „Mi van itt telepítve?” A `status-mentat` a `mentat.json`-ból válaszol.
 
 ## Hol futhat
 
@@ -21,7 +21,7 @@ Az agy egy privát git repó, ezért ugyanaz az ágens több helyen is élhet. E
 |---|---|---|
 | A saját gépeden | Claude Code (asztali alkalmazás vagy terminál); Windowson a Git for Windows is | Kezdésnek. Nem technikai felhasználónak is működik, a telepítés néhány perc. |
 | Több gépen | Ugyanaz a privát repó (például GitHubon) mindegyiken klónozva; az ágens gitbe ment, a másik gépen kezdés előtt lehúzod a változásokat | Egy embernek laptoppal és asztali géppel, vagy egy ágensnek, aki több családi gépen segít. |
-| Szerveren, folyamatosan | Egy Linux szerver a [flotta](https://github.com/lipi4242/mentat/tree/v0.9.3/fleet) futtatójával; Telegram a beszélgetéshez | Ütemezve dolgozik, és a telefonodon is válaszol, akkor is, ha a géped ki van kapcsolva. |
+| Szerveren, folyamatosan | Egy Linux szerver a [flotta](https://github.com/lipi4242/mentat/tree/v0.9.4/fleet) futtatójával; Telegram a beszélgetéshez | Ütemezve dolgozik, és a telefonodon is válaszol, akkor is, ha a géped ki van kapcsolva. |
 | Több session egy gépen | Több Claude Code session ugyanabban a mappában; ha kell, sessionönként egy szerep (`MENTAT_ROLE=<szerep> claude`) | Két dolgon egyszerre dolgozni. A sessionök egy közös hosszú távú memóriát használnak. |
 | Telefonról vagy webről | `/rc` (remote control) a sessionben | A gépen elindított session folytatása máshonnan. |
 

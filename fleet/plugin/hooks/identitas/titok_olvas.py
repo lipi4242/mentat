@@ -5,25 +5,27 @@ xargs, plusz a környezet kiírása (env, printenv, ps e, show-environment, /pro
     bash(cmd, cwd, lel) -> ok-szöveg | None
 
 A korábban adott értéket behelyettesíti (`F=út; cat "$F"`), a `dd if=` forrását is nézi; páratlan
-idézőjelnél (`echo don't`) szóközös bontással dönt, nem tilt magától. Ami csak listáz (ls, stat, fleet …), szabad; de ha ugyanabban a sorban egy olvasó parancs
-változón ($f) vagy xargs-on át kapja a listázott titkot, az tilt.
+idézőjelnél (`echo don't`) szóközös bontással dönt, nem tilt magától. Ami csak listáz (ls, stat …), szabad; de ha
+ugyanabban a sorban egy olvasó parancs változón ($f) vagy xargs-on át kapja a listázott titkot, az tilt.
 """
 import os
 import re
 
+import titok_alak
 from bash_szavak import subst, tokens
-from titok_kod import PROC, code, envdump, search_args
+from titok_kod import CAPTURED, PROC, code, envdump, search_args
 from titok_kiut import grep_form
 from titok_kizaras import _excludes, _find_roots
 from titok_minta import _static as static, resolve, secret
 from titok_nemut import BARE, bare_runtime, env_cmd, env_test, gh_file, in_store, program_args
+from titok_szuro import no_globs, rg
 from titok_valtozo import leak
 from vedett import HEREDOC, INTERP, PREFIX, SEP, SHELLS
 
 LISTERS = {"ls", "stat", "test", "[", "echo", "printf", "realpath", "readlink", "basename", "dirname", "du",
            "wc", "file", "find", "for", "tree"}
 NOREAD = {"fleet", "mkdir", "true", "false", "cd", "pwd", "which", "type", "chmod", "touch", "date", "sleep",
-          "exit", "unset", "trap", "wait", "kill", "pkill", "jobs"}
+          "exit", "unset", "trap", "wait", "kill", "pkill", "jobs", "ssh", "mosh"}
 KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}", "done", "fi"}
 GIT_SAFE = {"add", "rm", "mv", "status", "commit", "push", "pull", "fetch", "checkout", "switch", "branch",
             "merge", "rebase", "ls-files", "check-ignore", "worktree", "stash", "tag", "remote", "config",
@@ -138,7 +140,7 @@ def _chdir(name, args, cwd, state):
     elif dest == "-":
         new = state.get("oldpwd")
     else:
-        new = resolve(_at(dest or "~", state), cwd) if not state.get("lost") or (dest or "~").startswith(("/", "~")) else None
+        new = titok_alak.one(resolve(_at(dest or "~", state), cwd)) if not state.get("lost") or (dest or "~").startswith(("/", "~")) else None
         if name == "pushd" and new:
             stack.append(here)
     state["oldpwd"], state["cwd"], state["lost"] = here, new, new is None
@@ -202,18 +204,16 @@ def _command(words, cwd, lel, state):
     if name in ("cd", "pushd", "popd"):
         _chdir(name, args, cwd, state)
         return None
-    if name == "dd":
-        args = [a[3:] for a in args if a.startswith("if=")]
+    args = [a[3:] for a in args if a.startswith("if=")] if name == "dd" else args
     args = program_args(name, search_args(name, args))  # grep MINTA, sed- és awk-program nem út
-    why = envdump(name, args)
+    why = envdump(name, args) or rg(name, args, state.get("cands") or [state.get("cwd") or cwd], lel) or titok_alak.read(
+        name, orig[1:], lambda p: _rel_secret(p, cwd, lel, state), lambda c: bash(c, cwd, lel))
     if why:
         return why
-    if name == "xargs":
-        state["var_reader"] = True
+    state["var_reader"] = state.get("var_reader") or name == "xargs"
+    args = no_globs(name, args)
     if name in PREFIX and args:
         return _command(env_cmd(args) if name == "env" else args, cwd, lel, state)
-    if name in ("ssh", "mosh"):
-        return None
     if name in SHELLS | {"eval"}:
         body = args[args.index("-c") + 1] if "-c" in args and args.index("-c") + 1 < len(args) else \
             " ".join(args) if name == "eval" else None
@@ -279,7 +279,7 @@ def bash(cmd, cwd, lel, state=None):
     why = leak(cmd)  # kulcs-változó kiírása (12-17), a behelyettesítés előtt
     if why:
         return why
-    cmd = subst(cmd)  # `F=~/.config/x/x.env; cat "$F"`
+    cmd = subst(CAPTURED.sub(r"\1x", cmd))  # `F=~/.config/x/x.env; cat "$F"`
     if PROC.search(cmd):
         return "környezet kiírása (/proc/*/environ)"
     for inner in _subs(_literal_heredocs_out(cmd)):
@@ -302,7 +302,7 @@ def bash(cmd, cwd, lel, state=None):
                 return why
             i = j
         i += 1
-    toks = tokens(" ; ".join(kept))  # páratlan idézőjel: szóközös bontás, csak valódi találat tilt
+    toks = tokens(titok_alak.joined(" ; ".join(kept)))  # páratlan idézőjel: szóközös bontás, csak valódi találat tilt
     words, k = [], 0
     while k <= len(toks):
         tok = toks[k] if k < len(toks) else ";"

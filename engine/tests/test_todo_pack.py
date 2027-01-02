@@ -132,6 +132,7 @@ class TestApiDown(PackCase):
         self.state.mark_run(ctx["outage"]["mark"])
         self.assertIsNone(self.action(T + timedelta(minutes=10)))
 
+    @unittest.skipIf(os.name == "nt", "no POSIX file modes")
     def test_insecure_token_file_is_an_error_without_a_request(self):
         self.srv.down = False
         self.configure(mode=0o644)

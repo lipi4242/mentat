@@ -2,6 +2,44 @@
 
 Generated from `capability-log.json` - do not edit by hand.
 
+## 0.9.4 (2027-01-02)
+
+### Memory and knowledge
+
+- A cloned repo brings no orders. Its `CLAUDE.md`, `AGENTS.md`, `.claude/` and `.mcp.json` are left out, unless you set `utasitasok: true` on that source. (Improved: `takeover`)
+
+### Proactivity and scheduling
+
+- A background schedule on Windows. The engine installs on Windows and runs every hour while you are signed in, without a window and without administrator rights. Tried on a Windows Server machine, not yet on Windows 11 at home. (Extended: `engine.schedule`)
+- A stranger's text arrives as data. Titles, file names and commit subjects from a connected source arrive cleaned and marked. With a trusted list set, an assistant does not see the text of a todo written by somebody off the list, in the wake-up line either. (Improved: `engine.todo`, `engine.core`)
+- A token goes only where it was set for. The todo and cases tools do not follow a redirect with the token, and send nothing over plain http to a public address. (Improved: `engine.todo`)
+- An archived list is silent. Assistants no longer get reminders about what is under an archived list. Reopen it and everything comes back. (Improved: `engine.todo`)
+- A session start does not repeat a scheduled round. On Linux both could hand out the same work at the same moment. (Improved: `engine.schedule`)
+
+### Safety and control
+
+- The session start names what is new and runs by itself. A new or changed command, helper agent, skill, hook or MCP server is named at the next start. What the assistant cannot account for, it does not use, and tells you about. (New: `guard`)
+- The guards see every way to run a command. A command stopped in one tool could pass through another one (Monitor, PowerShell). Now every tool that runs a command is judged the same way, and a path is measured where it ends up. (Improved: `guard`)
+- Only your answer counts as your yes. The guard records consent only for the very call you were asked about. Starting another Claude with the protection off asks you first. (Improved: `guard`)
+- The secret guard knows more ways to read a key. It recognises a key file in the other forms a command can name it, more sign-in files, and the programs that print their own token. It stops fewer files that only look like a key. (Improved: `guard`)
+- Your address does not go to somebody else's repo. The identity gate treated every GitHub repo and Google bucket as yours. Now it asks before your e-mail address is written into another owner's, also when the real target is hidden behind a proxy or a header. (Improved: `guard`)
+- An assistant without its tools repairs itself. After a `git pull` onto a second computer the guard was there, its tools were not, and the assistant stopped. Now it knows the two steps. A stopped upgrade also says how to go on, and that nothing has to be undone. (Improved: `guard`)
+
+### Operation and flexibility
+
+- A model picker that takes you through it. Ask the assistant to switch model and it shows what runs now, where you are signed in, and the models with their measured result and current price. It opens the provider's own sign-in page, so no key passes through the assistant. If the new model does not answer, the old one comes back. (Extended: `mentat.model`)
+- `model-mentat` and `status-mentat`. Claude Code has its own `/model` and `/status`, and they hid ours. The two skills have new names; the upgrade removes the old folders, unless you changed them. (Improved: `mentat.model`, `mentat.status`)
+- It says when its memory has no copy. At setup the assistant offers a private copy of its memory outside this computer. Until there is one, its status says so. (New: `mentat.status`)
+- A stranger's text arrives as data. Titles, file names and commit subjects from a connected source arrive cleaned and marked. With a trusted list set, an assistant does not see the text of a todo written by somebody off the list, in the wake-up line either. (Improved: `fleet`)
+- The Telegram bridge says who a text comes from. Forwarded text is marked, and a forwarded "yes" decides nothing. A name cannot imitate another sender. A stranger's name and text are not kept. The approval question says that the command itself is not shown. (Improved: `fleet`)
+- A token goes only where it was set for. The todo and cases tools do not follow a redirect with the token, and send nothing over plain http to a public address. (Improved: `fleet`)
+- A server upgrade checks who built the release. It compares the release's signed record before it switches, and stops when that does not match. It needs a signed-in `gh` on the server; without one it says that it could not check. (New: `fleet`)
+- An agent starts with its own keys only. Agents on one server also got the keys of the one that started first. Under one account they can still read each other's files. (Improved: `fleet`)
+- Mentat Admin: closed pages, limits, safer restore. Other sites cannot frame the pages or run scripts in them. One call carries at most 1 MB, an import 10 MB. A backup that does not fit is refused before anything is written. (Improved: `admin`)
+- An archived list is silent. Assistants no longer get reminders about what is under an archived list. Reopen it and everything comes back. (Improved: `admin`)
+- An assistant without its tools repairs itself. After a `git pull` onto a second computer the guard was there, its tools were not, and the assistant stopped. Now it knows the two steps. A stopped upgrade also says how to go on, and that nothing has to be undone. (Improved: `mentat.init`)
+- A server does what follows its round. The five-minute check skipped its last steps: finishing agents that were busy during an upgrade, and the alert about a missed release. A new agent also no longer stops at Claude Code's first-start question. (Improved: `fleet`)
+
 ## 0.9.3 (2026-12-28)
 
 ### Safety and control

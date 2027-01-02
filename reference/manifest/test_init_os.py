@@ -124,7 +124,7 @@ class ProbeEnv(unittest.TestCase):
     AROUND = {"CLAUDECODE": "1", "FLEET_AGENT": "terem-agent", "THUFIR_AGENT": "terem-agent", "KEPT": "yes"}
 
     def test_every_probe_starts_without_the_marks_of_the_session_around_it(self):
-        import mentat_model
+        import mentat_model_use
         import mentat_upgrade_blocks as blocks
         from types import SimpleNamespace
         seen = []
@@ -140,7 +140,7 @@ class ProbeEnv(unittest.TestCase):
                 mock.patch.object(checks, "_guard_probe", return_value=None):
             blocks.check(root, "hu", a)
             checks.selftest(root, "hu", False, True, "Terem", "Anna")
-            mentat_model.probe(root, "m")
+            mentat_model_use.probe(root, "m")
         self.assertEqual(len(seen), 3)
         for env in seen:
             self.assertEqual([k for k in self.AROUND if k in env], ["KEPT"])

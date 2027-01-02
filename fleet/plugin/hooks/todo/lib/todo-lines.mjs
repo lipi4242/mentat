@@ -14,7 +14,9 @@ export function wakeId(entries) {
   return Math.max(...entries.map((e) => Number(e.seq) || 0));
 }
 
-const what = (e) => `${safeRef(e.ref)} ${safeVerb(e.verb)}: ${safeBy(e.by)} cím: «${safeTitle(e.title)}»`;
+// Idegen (a bizalmi listan nem szereplo) letrehozo cime nem kerul a sorba (lib/todo-trust.mjs).
+const titled = (e) => (e.withheld ? "cím rejtve (nem megbízott létrehozó)" : `cím: «${safeTitle(e.title)}»`);
+const what = (e) => `${safeRef(e.ref)} ${safeVerb(e.verb)}: ${safeBy(e.by)} ${titled(e)}`;
 
 export function buildTodoLine(entries, { slowed = [] } = {}) {
   const id = wakeId(entries);
@@ -25,7 +27,7 @@ export function buildTodoLine(entries, { slowed = [] } = {}) {
   const slow = slowed.length ? ` || LASSÍTVA (sok tartalom nélküli oda-vissza): ${slowed.map(safeRef).join(", ")}` : "";
   if (entries.length === 1) {
     const e = entries[0];
-    return `[Todo | ${first} | ${safeVerb(e.verb)}: ${safeBy(e.by)} | wake=${id}]: cím: «${safeTitle(e.title)}»${slow}${hint}`;
+    return `[Todo | ${first} | ${safeVerb(e.verb)}: ${safeBy(e.by)} | wake=${id}]: ${titled(e)}${slow}${hint}`;
   }
   const shown = entries.slice(0, MAX_ITEMS).map(what);
   const more = entries.length > MAX_ITEMS ? ` ; …és még ${entries.length - MAX_ITEMS} (mentat-todo changes)` : "";

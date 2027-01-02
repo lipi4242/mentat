@@ -104,7 +104,7 @@ its own section. An element with an invalid entry is treated as absent.
 | fleet + admin | fleet plugin: desired and observed state | fleet + admin |
 
 Every element ships a `status` command that prints what it sees in the two
-files and which synergies are live. The brain's is the [`status` skill](../skills/status/SKILL.en.md).
+files and which synergies are live. The brain's is the [`status-mentat` skill](../skills/status-mentat/SKILL.en.md).
 
 ## 4. release.json
 

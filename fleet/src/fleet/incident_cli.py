@@ -14,7 +14,6 @@ import json
 import os
 import re
 import sys
-import urllib.request
 from pathlib import Path
 
 from fleet import CONFIG_DIR, flotta_http, flotta_report, todo_box
@@ -75,7 +74,7 @@ def _setup(a) -> tuple[str, str] | None:
     return cfg[0], tok
 
 
-def cmd_claim(a, opener=urllib.request.urlopen) -> int:
+def cmd_claim(a, opener=None) -> int:
     s = _setup(a)
     if s is None:
         return 2
@@ -92,7 +91,7 @@ def cmd_claim(a, opener=urllib.request.urlopen) -> int:
     return 0
 
 
-def cmd_release(a, opener=urllib.request.urlopen) -> int:
+def cmd_release(a, opener=None) -> int:
     s = _setup(a)
     c = load_claim(a.incident)
     if s is None or c is None:

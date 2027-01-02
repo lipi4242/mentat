@@ -26,7 +26,7 @@ try:
 except ModuleNotFoundError:  # a csomag nélkül szinkronizált fa (sync-to.sh pack nélkül)
     raise unittest.SkipTest("anytime_todo pack not present")
 
-_KEYS = ("FLEET_AGENT", "XDG_CONFIG_HOME", "HOME", "TODO_API", "TODO_HANDLE", "TODO_TOKEN_FILE")
+_KEYS = ("FLEET_AGENT", "XDG_CONFIG_HOME", "HOME", "USERPROFILE", "TODO_API", "TODO_HANDLE", "TODO_TOKEN_FILE")
 
 
 class BoxConfig(unittest.TestCase):
@@ -36,7 +36,7 @@ class BoxConfig(unittest.TestCase):
             os.environ.pop(k, None)
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        os.environ["HOME"] = str(self.tmp / "home")
+        os.environ["HOME"] = os.environ["USERPROFILE"] = str(self.tmp / "home")
         cfg = self.tmp / "home" / ".config" / "todo"
         cfg.mkdir(parents=True)
         (cfg / "env").write_text("TODO_API=https://todo.example/api/todo/v1/\n")
@@ -81,6 +81,13 @@ class BoxConfig(unittest.TestCase):
         s = settings.load(self.root)
         self.assertEqual((s.api, s.handle, s.token_file),
                          ("https://todo.example/api/todo/v1", "kata", str(self.tok)))
+
+    def test_a_handle_is_a_name_not_a_path(self):
+        other = self.tok.parent.parent / "other.token"
+        other.write_text("x" * 20)
+        for handle in ("../other", str(other)[:-len(".token")]):
+            os.environ["TODO_HANDLE"] = handle
+            self.assertIsNone(settings.load(self.root).token_file, handle)
 
     def test_the_stored_token_never_goes_to_another_api(self):
         for fleet in ("release-agent", None):

@@ -44,12 +44,17 @@ function why(d) {
   return d.hook ? "Azért kérdezem, mert egy biztonsági ellenőrzés megállított." : "";
 }
 
+// A leirast az agens irja, es egy idegen szoveg hatasa alatt mast is irhat, mint amit futtatna. A parancs
+// torzse titok miatt nem megy ki, ezert a kerdes kimondja, mit NEM lat, aki dont.
+const LIMITS = "A leírást én írtam, a pontos parancsot itt nem látod. Ha nem vártál ilyen lépést, vagy fura "
+  + "neked, válaszd a „Most ne” gombot, vagy nézd meg a gépnél.";
+
 const minutes = (ms) => (ms > 90_000 ? "Két percen" : "Egy percen");
 
 export function permissionAsk(d, call = null) {
   return join("🙋 Egy lépéshez az engedélyed kell", what(d, call),
     call?.task ? `Ehhez a feladathoz kell: ${quote(call.task)}` : "", why(d),
-    d.timedMs ? `${minutes(d.timedMs)} belül tudsz dönteni, utána kihagyom, és megyek tovább.`
+    LIMITS, d.timedMs ? `${minutes(d.timedMs)} belül tudsz dönteni, utána kihagyom, és megyek tovább.`
       : "A döntésedig állok. Ha most nem engeded, ezt a lépést kihagyom, a többit folytatom.");
 }
 export const permissionReminder = () => join("🙋 Még a döntésedre várok",

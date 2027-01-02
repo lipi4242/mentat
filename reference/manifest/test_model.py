@@ -106,6 +106,13 @@ class Model(unittest.TestCase):
         self.assertEqual(self.run_tool("use", "z-ai/glm-5.3-flash").returncode, 2)
         self.assertEqual(self.run_tool("use", "z-ai/glm-5.3-flash", "--force", "--no-probe").returncode, 0)
 
+    def test_a_model_name_cannot_carry_a_shell_command(self):
+        self.run_tool("key", stdin="sk-or-v1-" + "a" * 64)
+        for name in ("x;touch pwned", "x$(id)", "x`id`", "a b", "x\nFOO=1", "x\n", "-x/y", ""):
+            r = self.run_tool("use", "--force", "--no-probe", "--", name)
+            self.assertEqual(r.returncode, 2, (name, r.stdout, r.stderr))
+        self.assertFalse((self.root / ".mentat" / "model.env").exists())
+
     def test_committed_settings_file_is_refused(self):
         self.run_tool("key", stdin=KEY)
         (self.root / ".claude").mkdir()

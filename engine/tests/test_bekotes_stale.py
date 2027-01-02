@@ -44,7 +44,7 @@ class TestStale(BekotesCase):
     def test_mark_multi_ref_subdirs_and_memoria_skipped(self):
         (self.biz_dir / "al").mkdir()
         sub = self.biz_dir / "al" / "x.md"
-        sub.write_text("Ár (forrás: linear:ZOL-1; web:regi.txt)\r\nNincs hivatkozás\r\n")
+        sub.write_bytes("Ár (forrás: linear:ZOL-1; web:regi.txt)\r\nNincs hivatkozás\r\n".encode())
         mem = self.biz_dir / "memoria" / "b.md"
         mem.write_text("(forrás: web:regi.txt)\n")
         self.assertEqual(stale.mark(self.biz_dir, ["web:regi.txt"], "2026-10-18"), 1)
@@ -80,7 +80,7 @@ class TestGitRobust(BekotesCase):
             sources.git(Path("/x"), "log")
         argv = run.call_args.args[0]
         self.assertEqual(argv[:7], ["git", "-c", "log.showSignature=false",
-                                    "-c", "color.ui=never", "-C", "/x"])
+                                    "-c", "color.ui=never", "-C", str(Path("/x"))])
         self.assertEqual(run.call_args.kwargs.get("errors"), "replace")
 
     def test_git_output_with_invalid_utf8_does_not_crash(self):

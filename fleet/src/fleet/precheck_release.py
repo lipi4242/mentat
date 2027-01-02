@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import subprocess
-import urllib.request
 from pathlib import Path
 
 from fleet import release_work as rw
@@ -55,7 +54,7 @@ def github_prs(slugs: list[str], run=subprocess.run) -> list[dict]:
 
 
 def observe(cfg: dict, gate: dict, *, now: float, last_tick_at: float | None, home: Path,
-            run=subprocess.run, opener=urllib.request.urlopen) -> dict:
+            run=subprocess.run, opener=None) -> dict:
     """A megfigyelés: aktivitás, beküldési okok, a commit (mit léptet egy sikeres beküldés),
     a lease-foglaltság és a hibák. Nem dob: a hiba az `error` mezőbe kerül."""
     rc = cfg.get("release") or {}

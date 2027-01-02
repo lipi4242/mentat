@@ -19,6 +19,9 @@ PUBLIC_MAIL = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "liv
 BASE_HOSTS = ["localhost", "127.0.0.1", "::1", "[::1]", "github.com", "*.github.com",
               "*.githubusercontent.com", "*.googleapis.com", "accounts.google.com",
               "api.anthropic.com", "claude.ai", "*.claude.ai", "api.cloudflare.com"]
+# A Google közös címei, ahol a cím egy idegen bérlő tárolója is lehet: csak az elsofel.txt sorával első fél.
+TENANT_HOSTS = ["storage.googleapis.com", "*.storage.googleapis.com", "firebasestorage.googleapis.com",
+                "firestore.googleapis.com", "pubsub.googleapis.com", "identitytoolkit.googleapis.com"]
 # A saját fiókon dolgozó connectorok: ide a cím a saját fiók része, nem harmadik fél.
 BASE_TOOLS = ["mcp__claude_ai_Gmail__", "mcp__claude_ai_Google_Calendar__",
               "mcp__claude_ai_Google_Drive__", "mcp__plugin_telegram_telegram__"]
@@ -56,7 +59,8 @@ class Allow:
         if h.startswith("ssh:"):  # an ssh target: first party only if listed (or loopback), like any host
             h = h[4:]
         h = h.rsplit(":", 1)[0] if h.count(":") == 1 and not h.startswith("github:") else h
-        return bool(h) and any(fnmatch.fnmatchcase(h, p) for p in self.hosts)
+        tenant = any(fnmatch.fnmatchcase(h, p) for p in TENANT_HOSTS)
+        return bool(h) and any(fnmatch.fnmatchcase(h, p) for p in self.hosts if not (tenant and p in BASE_HOSTS))
 
     def tool_ok(self, tool):
         return any(tool.startswith(p) for p in self.tools)
